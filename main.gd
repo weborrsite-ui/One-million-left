@@ -8,6 +8,8 @@ func _ready():
 	stage.shot(Vector3(0,1.7,5),Vector3.ZERO)
 	stage.scene.add_child(shop)
 	shop.build([],1,{})
+	stage.scene.add_child(dog)
+	dog.create(0)
 	feed.setup(stage,shop,{})
 	_spawn()
 
@@ -20,6 +22,7 @@ func _process(dt):
 	else: controls.walk(dt,shop.walls,stage.eye)
 	npc.travel(dt)
 	npc.pose(dt,Indicator.effect(sample_id,viewing))
+	dog.animate(dt,controls.pos,Indicator.read(sample_id,"dog"),false)
 	if npc.at_till and Input.is_action_just_pressed("use"):
 		npc.queue_free()
 		_spawn()
@@ -35,6 +38,7 @@ const Indicator = preload("res://game/indicator.gd")
 var sample_id = -1
 var feed = preload("res://world/cctv.gd").new()
 var viewing = false
+var dog = preload("res://world/dog.gd").new()
 var npc
 func _spawn():
 	npc = preload("res://world/customer.gd").new()
