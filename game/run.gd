@@ -10,17 +10,23 @@ func start(profile,seed_value=0):
 	if seed_value: rng.seed = seed_value
 	else: rng.randomize()
 	s = {"version":1,"profile":profile,"cash":Economy.START,"lives":3,"time":0.,"shift":1,
-		"bought":[],"earned":0,"sales":0,"spent":0,"served":0,"caught":0,"missed":0,"mistakes":0,
-		"best":Economy.START,"shifts":0,"visits":0,"stock":Economy.STOCK,"dirt":2,"food":1,"water":1,
-		"status":"active","million":false,"story":0,"customer":{},"gap":1.5,"last_scare":-1,
-		"event":0,"event_left":0.,"next_event":45.,"pos":[3.47,1.58,.13,PI,-.1],"rng":str(rng.state),
-		"intro":true,"reminder":0,"care":0,"follow":false,"decor":false,"summary":false}
+		"tutorial":0,"equipped":false,"earned":0,"sales":0,"spent":0,"served":0,"caught":0,"missed":0,"mistakes":0,
+		"best":Economy.START,"shifts":0,"visits":0,"food":1,"water":1,
+		"status":"active","million":false,"story":0,"customer":{},"gap":.45,"last_scare":-1,
+		"event":0,"event_left":0.,"next_event":45.,"pos":[2.62,1.58,.26,0.,-.31],"rng":str(rng.state),
+		"intro":true,"reminder":0,"care":0,"follow":false,"summary":false}
 
 func load_data(saved):
 	start(saved.profile)
-	s.merge(saved,true)
+	for k in s:
+		if saved.has(k): s[k] = saved[k]
+	# Original store saves resume at the till, without replaying the first shift.
+	if not saved.has("tutorial"):
+		s.tutorial = 3
+		s.pos = [3.47,1.58,.13,PI,-.19]
+		if not s.customer.is_empty(): s.customer.scanned = []
 	rng.state = int(s.rng)
-	for key in ["lives","cash","served","missed","mistakes","shifts","shift","visits","stock","dirt","caught","story","event","last_scare","earned","spent","sales","best"]:
+	for key in ["lives","cash","served","missed","mistakes","shifts","shift","visits","caught","story","event","last_scare","earned","spent","sales","best"]:
 		s[key] = int(s[key])
 
 func save_data():
@@ -28,10 +34,16 @@ func save_data():
 	return s
 
 func level():
-	return Economy.level(s.bought)
+	return Economy.level(s.visits)
 
 func active():
 	return s.get("status","") in ["active","endless"]
+
+func read_note():
+	if s.tutorial==0: s.tutorial = 1
+
+func reached_till():
+	if s.tutorial==1: s.tutorial = 2
 
 func spawn():
 	var n = level()
@@ -43,14 +55,19 @@ func spawn():
 		var item = rng.randi_range(0,mini(11,3+2*n))
 		if not list.has(item):
 			list.append(item)
+	if s.tutorial==2:
+		abnormal = false
+		kind = 2
+		list = [0,1,2]
 	var rare = rng.randf()<Economy.RARE_CHANCE
 	s.customer = {"id":Indicator.roll(rng,n) if abnormal else Indicator.NORMAL,
-		"seed":rng.randi(),"mood":rng.randi_range(0,5),"level":n,"items":list,
-		"total":Economy.price(rng,n,s.bought,false,kind,false),
-		"reward":Economy.price(rng,n,s.bought,rare,kind,true),"special":s.event==8 or rng.randf()<.035,"ready":false}
+		"seed":rng.randi(),"mood":rng.randi_range(0,5),"level":n,"items":list,"scanned":[],
+		"total":Economy.price(rng,n,false,kind,false),
+		"reward":Economy.price(rng,n,rare,kind,true),"special":s.event==8 or rng.randf()<.035,"ready":false}
 
 func tick(dt):
 	s.time += dt
+	if s.tutorial<2: return false
 	s.event_left -= dt
 	if s.event_left<=0: s.event = 0
 	s.next_event -= dt
@@ -70,33 +87,27 @@ func spend(cost):
 	s.cash -= cost
 	s.spent += cost
 
-func buy(id):
-	if not Economy.UPGRADE.has(id) or id in s.bought or not active(): return false
-	var cost = Economy.UPGRADE[id][0]
-	if s.cash<cost: return false
-	spend(cost)
-	s.bought.append(id)
-	if id=="auto": restock()
-	return true
-
-func restock():
-	if s.event==6: return false
-	var count = Economy.capacity(s.bought)-s.stock
-	if count<=0: return false
-	spend(count*Economy.UNIT)
-	s.stock += count
-	return true
-
-func decide(repel):
+func scan(index):
 	if not active() or s.customer.is_empty() or not s.customer.ready: return ""
+	if index<0 or index>=s.customer.items.size() or index in s.customer.scanned: return ""
+	s.customer.scanned.append(index)
+	if s.customer.scanned.size()<s.customer.items.size(): return "scan"
+	return _finish(false)
+
+func shoot():
+	if not active() or not s.equipped or s.customer.is_empty() or not s.customer.ready: return ""
+	return _finish(true)
+
+func _finish(shot):
 	var abnormal = s.customer.id>=0
 	var income = 0
 	var outcome = ""
-	if repel and abnormal:
+	if abnormal: s.last_scare = (s.last_scare+rng.randi_range(1,19))%20
+	if shot and abnormal:
 		s.caught += 1
 		outcome = "caught"
 		income = s.customer.reward
-	elif repel:
+	elif shot:
 		s.mistakes += 1
 		outcome = "fine"
 		spend(Economy.FINE)
@@ -104,22 +115,18 @@ func decide(repel):
 		s.lives -= 1
 		s.missed += 1
 		s.mistakes += 1
-		s.last_scare = (s.last_scare+rng.randi_range(1,19))%20
 		outcome = "scare"
 	else:
-		if s.stock==0:
-			return "empty"
-		s.stock -= 1
 		s.served += 1
 		outcome = "sale"
-		income = int(s.customer.total*(.82 if s.dirt>=6 else 1.))
+		income = s.customer.total
 		s.sales += income
 	s.earned += income
 	s.cash += income
 	s.visits += 1
 	s.customer = {}
-	if s.visits%5==0: s.dirt = mini(8,s.dirt+1)
-	if s.stock<2 and "auto" in s.bought: restock()
+	s.tutorial = 3
+	s.equipped = false
 	s.best = maxi(s.best,s.cash)
 	s.story = Mail.chapter(s.best)
 	if s.visits%Economy.SHIFT==0:

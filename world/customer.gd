@@ -122,6 +122,7 @@ func pose(dt, effect=-1, speaking=false):
 	phase += dt*(move_speed if walking else 1.)
 	var swing = sin(phase*(5.2+.22*profile.mood))*.48 if walking else 0.
 	var pulse = sin(phase*3)
+	body.position.x = 0.
 	body.position.y = absf(swing)*.065 if walking else pulse*.006
 	body.rotation = Vector3.ZERO
 	body.scale = base_scale
@@ -160,3 +161,22 @@ func pose(dt, effect=-1, speaking=false):
 				body.rotation.y = PI
 			else:
 				body.scale.x *= 2.45
+
+var speech
+var speaking_left = 0.
+
+func say(line):
+	if not is_instance_valid(speech):
+		speech = sign_text(self,"",Vector3(0,2.21,0),.074,"ffedc6",180,TEXT)
+		speech.outline_size = 12
+		speech.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	speech.text = line
+	speaking_left = 4.5
+
+func unload(amount,dt,camera):
+	if at_till and amount>0.:
+		arms[1].rotation.x += 1.55*amount
+		body.rotation.x = -.105*amount
+	if is_instance_valid(speech):
+		speaking_left -= dt
+		speech.visible = not camera and speaking_left>0.

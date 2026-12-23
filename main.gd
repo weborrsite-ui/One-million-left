@@ -30,9 +30,12 @@ var timer = 0.
 var elapsed = 0.
 var autosave = 0.
 var selection = 0
-var item = 0
-var checks = []
-var guide_origin = ""
+var belt = preload("res://world/belt.gd").new()
+var trail
+var target_index = -1
+var delta_cash = 0
+var leaving
+var speech_delay = 0.
 var settings_origin = ""
 var page = 0
 var binding = ""
@@ -42,8 +45,6 @@ var subtitle = ""
 var subtitle_until = 0.
 var contact = ""
 var ambient_next = 12.
-var awareness_tick = 0.
-var hold_door = 0.
 var effect_left = 0.
 var defeat = ""
 var ghost
@@ -53,7 +54,6 @@ var key_ring
 var step_index = 0
 var last_clock = ""
 var sleeping = false
-var camera_origin = ""
 var exit_pending = false
 var must_rebuild = false
 var scare_effect
@@ -64,6 +64,7 @@ func _ready():
 	settings.initialize(files.read("prefs"))
 	controls.setup(cfg)
 	stage.start(self)
+	stage.scene.add_child(belt)
 	settings.apply(stage)
 	add_child(audio)
 	audio.init(cfg)
@@ -93,8 +94,9 @@ func key(id):
 	return OS.get_keycode_string(cfg[id])
 
 func transition(next):
-	if mode=="camera" or (mode=="inspect" and selection==1):
+	if mode=="camera":
 		feed.stop()
+	belt.highlight(-1)
 	mode = next
 	timer = 0.
 	controls.reset()
@@ -114,18 +116,15 @@ func rebuild():
 	if is_instance_valid(shop): shop.free()
 	shop = Shop.new()
 	stage.scene.add_child(shop)
-	shop.build(run.s.bought,run.level(),cfg)
+	shop.build(cfg)
+	trail = preload("res://world/tutorial.gd").new()
+	shop.add_child(trail)
+	trail.build(cfg.en)
+	trail.update(3,0.,controls.pos)
 	feed.setup(stage,shop,cfg)
 	must_rebuild = false
 	last_clock = ""
-	refresh_shop()
 	show_photo()
-
-func refresh_shop():
-	shop.stock = run.s.stock
-	shop.dust.visible = run.s.dirt>0
-	shop.decor.position.x = -2.05 if run.s.decor else -5.8
-	shop.update_visuals()
 
 func capture_photo():
 	if DisplayServer.get_name()=="headless": return
@@ -151,7 +150,8 @@ func make_pet(breed):
 	dog.follow = run.s.follow
 
 func clear_actors():
-	for thing in [npc,hero,tool_mesh,ghost]:
+	belt.clear()
+	for thing in [npc,hero,tool_mesh,ghost,leaving,scare_effect]:
 		if is_instance_valid(thing): thing.free()
 	npc = null
 	hero = null
@@ -247,8 +247,8 @@ func restore():
 	clear_actors()
 	rebuild()
 	make_pet(run.s.profile.breed)
-	checks.clear()
-	item = 0
+	notice_until = 0.
+	subtitle_until = 0.
 	var p = run.s.pos
 	controls.pos = Vector3(p[0],p[1],p[2])
 	controls.yaw = p[3]
@@ -265,14 +265,9 @@ func restore():
 	else: play()
 
 func make_hands():
-	tool_mesh = Node3D.new()
+	tool_mesh = preload("res://world/pistol.gd").new()
 	stage.eye.add_child(tool_mesh)
-	var hand = shop.oval(tool_mesh,Vector3(.233,-.212,-.35),Vector3(.127,.14,.322),Person.SKIN[run.s.profile.skin])
-	hand.rotation.x = -.3
-	shop.box(tool_mesh,Vector3(.223,-.146,-.42),Vector3(.126,.12,.247),"323c42")
-	for i in 3:
-		shop.box(tool_mesh,Vector3(.223,-.083,-.39-.037*i),Vector3(.082,.011,.013),"!79edce")
-	shop.drum(tool_mesh,Vector3(.223,-.151,-.563),Vector3(.134,.084,.134),"849c98").rotation.x = PI/2.
+	tool_mesh.build(Person.SKIN[run.s.profile.skin])
 	hero = Person.new()
 	stage.scene.add_child(hero)
 	hero.create({"seed":43,"level":1,"ready":true,"mood":1,"special":false,"skin":run.s.profile.skin,"hair":run.s.profile.hair},1)
@@ -304,7 +299,7 @@ func play():
 	transition("play")
 	ui.hud()
 	controls.walk(0.,shop.walls,stage.eye)
-	tool_mesh.visible = item==1
+	tool_mesh.draw_weapon(run.s.equipped)
 	hud()
 
 func pause():
@@ -346,7 +341,7 @@ func change(id,value):
 	else:
 		cfg[id] = value
 		if id in Setting.FIELDS: cfg.preset = 4
-		if id in ["texture","model","reflection","lighting","particles"]: must_rebuild = true
+		if id in ["texture","model","reflection","lighting","particles","en"]: must_rebuild = true
 	if id in ["res","dynamic"]: settings.reduced = 0
 	settings.apply(stage)
 	audio.apply(cfg)
@@ -404,7 +399,7 @@ func show_story(i):
 	elif i==1:
 		ui.story_card(t("MAMA   /   22:01","MUM   /   22:01"),t("Hier sind die Schlüssel, %s. Der Laden gehört jetzt dir. Das Licht spinnt noch. Das Bett hinter der Kasse ist für %s.","Here are the keys, %s. The shop is yours. The lights still flicker. The bed behind the counter is for %s.") % [p.name,p.dog])
 	else:
-		ui.story_card(t("PAPA   /   22:07","DAD   /   22:07"),t("Nachts kaufen hier auch andere ein. Lies mein Prüfbuch. Das Impulsgerät braucht keine Batterien.","Others come to shop at night. Read my field guide. The pulse unit never needs batteries."))
+		ui.story_card(t("PAPA   /   22:07","DAD   /   22:07"),t("Nachts kaufen hier auch andere ein. Ich habe dir hinten einen Zettel an die Wand gehängt.","Others come to shop at night. I left a note on the back wall for you."))
 
 func finish_story():
 	if mode=="loss":
@@ -415,62 +410,7 @@ func finish_story():
 		dog.destination = dog.rest
 		dog.act("sleep",6.)
 		save()
-		manual()
-
-func manual():
-	transition("manual")
-	controls.walk(0,shop.walls,stage.eye)
-	ui.manual()
-
-func guide():
-	guide_origin = mode
-	transition("guide")
-	ui.field_guide()
-
-func back_guide():
-	match guide_origin:
-		"inspect": inspect(selection)
-		"pause": pause()
-		"manual": manual()
-		"shop": management()
-		_: play()
-
-func management(tab=0):
-	transition("shop")
-	selection = tab
-	ui.ledger(tab)
-
-func buy(id):
-	var scroll = ui.scroll.scroll_vertical
-	if run.buy(id):
-		audio.play("cash")
-		rebuild()
-		save()
-		management(1)
-		ui.scroll.set_deferred("scroll_vertical",scroll)
-
-func redecorate():
-	run.s.decor = not run.s.decor
-	refresh_shop()
-	save()
-	play()
-
-func restock():
-	var result = run.restock()
-	if result:
-		refresh_shop()
-		save()
-		audio.play("cash","Effects",.68)
-	announce(t("Aufgefüllt","Restocked") if result else t("Keine Lieferung verfügbar","No delivery available"))
-	play()
-
-func clean():
-	run.s.dirt = 0
-	refresh_shop()
-	audio.play("step","Effects",.71)
-	save()
-	announce(t("Der Boden ist sauber","The floor is clean"))
-	play()
+		play()
 
 func care():
 	transition("dog")
@@ -513,56 +453,24 @@ func spawn_person():
 		npc.pause = r[2]
 		npc.rotation.y = r[3]
 		npc.bag.visible = r[4]
-	checks.clear()
+	speech_delay = .3
+	if npc.at_till: belt.put_down(run.s.customer,true)
 
 func clock_text():
 	return Indicator.display(run.s.customer.get("id",-1),int(run.s.time/6))
 
-func inspect(index=0):
-	if not is_instance_valid(npc) or not npc.at_till: return
-	transition("inspect")
-	selection = index
-	if not index in checks: checks.append(index)
-	match index:
-		0: stage.shot(Vector3(3.47,1.66,1.23),Vector3(3.47,1.42,2.59),55)
-		1:
-			feed.tune(1)
-			audio.play("static","Effects",1.,-24.)
-		2: dog_shot()
-		3:
-			stage.shot(Vector3(3.47,1.69,1.68),Vector3(3.47,1.60,2.59),51)
-			talk_left = 1.1
-			audio.play("voice","Voices",.74+.08*(npc.profile.seed%8))
-		4: stage.shot(Vector3(2.4,1.63,.65),Vector3(2.4,1.34,1.52),52)
-	npc.pose(0.,Indicator.effect(npc.profile.id,index==1))
-	ui.checkout(index)
+func read_note():
+	transition("paper")
+	ui.paper()
 
-func observe(index):
-	var client = run.s.customer
-	var id = client.id
-	var hint = ""
-	var variant = Indicator.read(id,Indicator.KINDS[index])
-	match index:
-		0,1:
-			if not cfg.symbols: return ""
-			if variant<0:
-				return t("Die Gestalt ist vollständig. Haltung und Bewegung wirken menschlich.","The figure is complete. Posture and movement look human.")
-			if index==1 and variant<4:
-				return [t("Die Person fehlt im Bild.","The customer is missing."),t("Der Kopf fehlt.","The head is missing."),t("Die Person steht verkehrt herum.","The customer is facing away."),t("Der Körper ist viel zu breit.","The body is impossibly wide.")][variant]
-			var effect = Indicator.effect(id,index==1)
-			hint = [t("Der Kopf knickt seitlich weg.","The head bends sideways."),t("Das Gesicht ist verzerrt.","The face is distorted."),t("Ein Arm dehnt sich aus.","An arm stretches."),t("Ein Auge ist verformt.","One eye is misshapen."),t("Die Gestalt springt seitwärts.","The figure jumps sideways.")][effect/4]
-		2:
-			if variant<0: return run.s.profile.dog+t(" zeigt kein Warnmuster."," shows no warning pattern.")
-			hint = [t("Knurren","Growl"),t("Ruckartige Kopfneigung","Sharp head tilt"),t("Ducken","Crouch"),t("Abruptes Wegschauen","Abrupt turn away"),t("Aufschrecken","Startle")][variant/4]
-			hint = run.s.profile.dog+"   /   "+hint+"   × "+str(1+variant%4)+t("   ·   wiederholt","   ·   repeating")
-		3:
-			return "„"+Indicator.words(client,cfg.en)+"“"
-		4: return t("Kassenuhr im 24-Stunden-Format. Gültig sind 00:00 bis 23:59.","24-hour till clock. Valid times are 00:00 to 23:59.")
-	return ("◇   " if cfg.symbols else "")+hint
+func close_note():
+	run.read_note()
+	save()
+	play()
 
-func cameras():
-	camera_origin = mode
-	switch_camera(1)
+func inbox():
+	transition("mail")
+	ui.inbox()
 
 func switch_camera(index):
 	transition("camera")
@@ -571,91 +479,123 @@ func switch_camera(index):
 	ui.camera_screen(index,feed.feeds.size())
 
 func leave_cameras():
-	if camera_origin=="inspect": inspect(1)
-	elif camera_origin=="shop": management()
-	else: play()
+	play()
 
-func resolve(repel):
-	if not is_instance_valid(npc) or not npc.at_till: return
-	var old = run.s.cash
-	var chapter = run.s.story
-	if mode=="inspect" and selection==1: feed.stop()
-	var result = run.decide(repel)
-	if result=="empty":
-		announce(t("Keine Ware. Im Laden-Menü nachbestellen.","Out of stock. Restock in Shop."))
-		play()
-		return
-	if result=="": return
-	if chapter!=run.s.story: announce(t("Neue Nachricht im Ladenmenü","New message in shop menu"),6.)
+func scan_product(index):
+	var before = run.s.cash
+	var outcome = run.scan(index)
+	if outcome.is_empty(): return
+	belt.remove_item(index)
+	audio.play("scan","Effects",1.+index*.08)
+	if outcome=="scan":
+		save()
+		hud()
+	else:
+		finish_customer(outcome,before)
+
+func shoot():
+	var before = run.s.cash
+	var outcome = run.shoot()
+	if outcome.is_empty(): return
+	audio.play("shot","Effects",.86,-9.)
+	tool_mesh.recoil = 1.
+	finish_customer(outcome,before)
+
+func finish_customer(outcome,before):
 	save()
-	refresh_shop()
-	transition("result")
+	delta_cash = run.s.cash-before
+	defeat = outcome
 	ghost = npc
 	npc = null
-	defeat = result
-	effect_left = .87
-	if result=="scare":
+	talk_left = 0.
+	subtitle_until = 0.
+	notice_until = 0.
+	belt.highlight(-1)
+	shop.receipt.text = clock_text()
+	last_clock = shop.receipt.text
+	if outcome=="sale":
+		audio.play("cash")
+		announce("+"+euro(delta_cash),2.3)
+		# No checkout screen. The customer leaves while control stays with the player.
+		if is_instance_valid(leaving): leaving.free()
+		leaving = ghost
+		ghost = null
+		leaving.at_till = false
+		leaving.path = [Vector3(.32,0,2.7),Vector3(0,0,4.35),Vector3(0,0,9.)]
+		leaving.pause = 0.
+		leaving.bag.visible = true
+		leaving.move_speed = 2.25
+		hud()
+		if run.s.status=="clinic": clinic()
+		elif run.s.summary: shift_end()
+		return
+	if outcome=="scare":
+		belt.clear()
 		scare()
 		return
-	var diff = run.s.cash-old
-	var name_tag = {"fine":t("Fehlalarm","False alarm"),"caught":t("Abgewehrt","Repelled"),"sale":t("Verkauft","Sold")}[result]
-	audio.play("pulse" if repel else "cash","Effects",1. if result!="fine" else .45)
-	stage.shot(Vector3(3.47,1.61,.12),Vector3(3.47,1.37,2.57),61)
-	ui.label(Vector2(0,size.y*.67),name_tag+"   /   "+("+" if diff>0 else "")+euro(diff),35,ui.MINT if diff>0 else ui.FIRE,ui.BOLD,size.x,1)
-	if repel:
-		tool_mesh.visible = true
-		scare_effect = shop.lamp(stage.scene,Vector3(3.47,1.78,1.94),"7de9de",1.5,2.9)
+	transition("shot")
+	effect_left = .16
+	tool_mesh.visible = true
+	if not cfg.flashes:
+		scare_effect = shop.lamp(stage.scene,stage.eye.position+(-stage.eye.global_basis.z)*.65,"ffba68",1.3,1.8)
 
 func scare():
 	transition("scare")
 	var id = run.s.last_scare
 	var kind = id/4
-	effect_left = .88 if cfg.mild else 1.34
+	effect_left = .61 if cfg.mild else (.91 if defeat=="caught" else 1.26)
 	ghost.pose(0.,[4,6,12,16,2][kind]+id%4)
-	audio.play("scare","Scare",.63+.042*id,-20. if cfg.mild else -6.)
+	audio.play("scare","Scare",maxf(.62/effect_left,.7+.039*id),-20. if cfg.mild else -6.)
 	if not cfg.mild and kind==2:
 		for node in ghost.face.get_children():
 			if node is MeshInstance3D: node.material_override = ghost.material("120e0f")
 	if kind==3 and not cfg.mild: stage.film.set_shader_parameter("feed",1.)
 	ui.rect(ui,Vector2.ZERO,size,Color("270f1570") if cfg.mild else Color("4a0b1130"))
-	ui.label(Vector2(0,size.y*.7),t("− 1 LEBEN","− 1 LIFE"),36,ui.FIRE,ui.BOLD,size.x,1)
+	if defeat=="scare":
+		ui.label(Vector2(0,size.y*.7),t("− 1 LEBEN","− 1 LIFE"),36,ui.FIRE,ui.BOLD,size.x,1)
 
 func result_frame(dt):
 	effect_left -= dt
-	if mode=="scare":
+	if mode=="shot":
+		tool_mesh.animate(dt,0.,cfg.fov)
+		if effect_left>0.: return
+		if is_instance_valid(scare_effect): scare_effect.free()
+		belt.clear()
+		if defeat=="caught":
+			scare()
+			return
+	else:
 		var id = run.s.last_scare
 		var strength = .09 if cfg.mild else 1.
 		var at = ghost.face.global_position
 		var dir = [1.,-1.,.4,-.4][id%4]
-		var distance = 1.14 if cfg.mild else .47+.12*(id%4)+.48*exp(-timer*10)
-		stage.shot(at+Vector3(dir*.14*strength,.086*sin(timer*6)*strength,-distance),at,46.+5*(id/4))
+		var distance = 1.14 if cfg.mild else .38+.055*(id%4)+.48*exp(-timer*12)
+		stage.shot(at+Vector3(dir*.112*strength,.065*sin(timer*6)*strength,-distance),at,52.+3*(id/4))
 		if cfg.shake: stage.eye.rotation.z = dir*.13*sin(timer*(7+id))*strength
 		if cfg.warp: stage.film.set_shader_parameter("panic",strength*(.45+.13*(id/4)))
-		stage.film.set_shader_parameter("light",cfg.brightness*(.85 if cfg.flashes or cfg.mild else .22+.91*absf(sin(timer*5.))))
-	elif defeat=="caught":
-		ghost.scale = Vector3(maxf(.01,effect_left),maxf(.01,effect_left)*1.13,maxf(.01,effect_left))
-		ghost.rotation.y += dt*11
-		ghost.position.y += dt*.64
-	else:
-		ghost.rotation.y = lerp_angle(ghost.rotation.y,PI*.56,minf(1,dt*6))
-		ghost.position.x -= dt*1.25
-		ghost.pose(dt)
-	if effect_left<=0.:
-		ghost.free()
-		ghost = null
-		if is_instance_valid(scare_effect): scare_effect.free()
-		stage.film.set_shader_parameter("feed",0.)
-		if run.s.status=="lost": story("loss")
-		elif run.s.status=="clinic": clinic()
-		elif run.s.summary: shift_end()
-		else: play()
+		stage.film.set_shader_parameter("light",cfg.brightness*(.85 if cfg.flashes or cfg.mild else .28+.8*absf(sin(timer*5.))))
+		if effect_left>0.: return
+	ghost.free()
+	ghost = null
+	stage.film.set_shader_parameter("feed",0.)
+	if defeat=="caught":
+		audio.play("ding","Effects",1.,-7.)
+		announce(t("Anomalie erledigt   +","Anomaly down   +")+euro(delta_cash),3.)
+		sound_caption(t("Heller Bestätigungston","High chime"))
+	elif defeat=="fine":
+		audio.play("knock","Effects",.52)
+		announce(t("Fehlentscheidung   ","Wrong target   ")+euro(delta_cash),3.)
+	if run.s.status=="lost": story("loss")
+	elif run.s.status=="clinic": clinic()
+	elif run.s.summary: shift_end()
+	else: play()
 
 func shift_end():
 	transition("summary")
 	var s = run.s
 	var p = ui.sheet(t("SCHICHT ","SHIFT ")+str(s.shifts)+t(" GESCHAFFT"," COMPLETE"),continue_shift)
 	ui.para(p,letter(s.story),24,ui.WHITE)
-	ui.para(p,t("Guthaben","Balance")+"   /   "+euro(s.cash)+"     ·     "+t("Vorrat","Stock")+"   "+str(s.stock))
+	ui.para(p,t("Guthaben","Balance")+"   /   "+euro(s.cash)+"     ·     "+t("Kunden","Customers")+"   "+str(s.visits))
 	ui.button(p,t("Nächste Schicht","Next shift"),continue_shift,1)
 	ui.button(p,t("Speichern und beenden","Save and leave"),quit_to_menu)
 
@@ -694,73 +634,94 @@ func sound_caption(line):
 		subtitle = "[ "+line+" ]"
 		subtitle_until = elapsed+2.6
 
+func aimed(at,dims,reach):
+	var eye = stage.eye
+	var p = AABB(at-dims*.5,dims).intersects_ray(eye.position,-eye.global_basis.z)
+	return p!=null and p.distance_to(eye.position)<=reach
+
 func context():
+	target_index = -1
 	if not is_instance_valid(shop): return ""
-	var p = controls.pos
-	var look = -stage.eye.global_transform.basis.z
-	var best = 0.63
-	var choice = ""
-	var targets = shop.points.duplicate()
-	targets.dog = dog.position+Vector3.UP*.43
-	for id in targets:
-		var v = targets[id]-p
-		var distance = v.length()
-		if distance>3.1: continue
-		var dot = v.normalized().dot(look)
-		if id=="till" and is_instance_valid(npc) and npc.at_till:
-			dot = maxf(dot,(npc.position+Vector3.UP*1.48-p).normalized().dot(look)+.16)
-		var score = dot-.06*distance
-		if score>best:
-			best = score
-			choice = id
-	return choice
+	if aimed(trail.NOTE,Vector3(1.,1.24,.11),2.35): return "note"
+	if controls.pos.z<1.23 and aimed(shop.points.monitor,Vector3(.9,.74,.27),2.53):
+		return "monitor"
+	if is_instance_valid(npc) and npc.at_till:
+		target_index = belt.hit(stage.eye)
+		if target_index>=0: return "scan"
+		if run.s.equipped:
+			var body_center = npc.body.global_position+Vector3.UP*(1.34*npc.base_scale.y)
+			if aimed(body_center,Vector3(.68,1.03,.47),3.7) or aimed(npc.face.global_position,Vector3(.39,.45,.37)*npc.face.scale,3.7):
+				return "shoot"
+	if aimed(dog.position+Vector3.UP*.38,Vector3(.96,.93,1.08),2.58): return "dog"
+	if aimed(shop.points.food,Vector3(.44,.28,.44),2.42): return "food"
+	if aimed(shop.points.water,Vector3(.44,.28,.44),2.42): return "water"
+	return ""
+
+func tutorial_hint():
+	match run.s.tutorial:
+		0:
+			if contact=="note": return t("Lies Papas Zettel.","Read Dad’s note.")
+			if controls.pos.z>-.7:
+				if cfg.touchUI: return t("Links laufen, rechts umsehen. Folge den Pfeilen.","Move on the left, look on the right. Follow the arrows.")
+				var keys = key("forward")+key("left")+key("back")+key("right")
+				return keys+t(" zum Laufen. Folge den Pfeilen."," to move. Follow the arrows.")
+			return t("Folge den Pfeilen zum Zettel.","Follow the arrows to the note.")
+		1: return t("Geh hinter die Kasse.","Go behind the counter.")
+		2:
+			if not is_instance_valid(npc) or not npc.at_till:
+				return t("Warte, bis die Ware auf dem Band liegt.","Wait for the items to land on the belt.")
+			var done = run.s.customer.scanned.size()
+			return t("Ziele auf die Ware und scanne jeden Artikel.   %d / 3","Aim at each product and scan it.   %d / 3") % done
+	return ""
 
 func hud():
 	contact = context()
-	var ready_now = is_instance_valid(npc) and npc.at_till
-	var labels = {"till":t("Kunde prüfen","Inspect customer") if ready_now else t("Kasse","Till"),"monitor":"CCTV","dog":run.s.profile.dog,"bed":t("Hundebett","Dog bed"),"desk":t("Büro","Office"),"water":t("Wasser","Water"),"food":t("Futter","Food"),"door":t("Tür öffnen","Open door"),"glass":t("Fenster","Window"),"clean":t("Reinigen","Clean"),"fridge":t("Kühlschrank","Fridge")}
-	var title = labels.get(contact,t("Waren auffüllen","Restock") if contact.begins_with("stock") else "")
-	if contact=="till" and not ready_now: title = t("Kasse   /   Warten","Till   /   Waiting")
-	var prompt = (("" if cfg.touchUI else key("use")+"   /   ")+title) if title else ""
-	if ready_now and contact!="till" and title.is_empty(): prompt = t("Kunde an der Kasse","Customer at the till")
-	var tools = [t("Prüfen","Inspect"),t("Impulsgerät","Pulse unit"),t("Wischmopp","Mop"),t("Waren","Stock")]
-	var info = tools[item]+"   ·   "+t("Vorrat ","Stock ")+str(run.s.stock)
-	if not cfg.touchUI: info += "     /     "+key("cycle")
-	else: ui.use_button.text = tools[item] if item else t("Benutzen","Use")
-	ui.update_hud(run.s,prompt,notice if elapsed<notice_until else "",subtitle if elapsed<subtitle_until else "",info)
+	belt.highlight(target_index)
+	var verb = ""
+	var title = ""
+	match contact:
+		"note": verb = t("Lesen","Read")
+		"monitor": verb = t("Kameras","CCTV")
+		"dog":
+			verb = t("Kümmern","Care")
+			title = run.s.profile.dog
+		"food": verb = t("Füttern","Feed") if not run.s.food else t("Napf ansehen","Check bowl")
+		"water": verb = t("Wasser geben","Give water") if not run.s.water else t("Napf ansehen","Check bowl")
+		"scan":
+			verb = t("Scannen","Scan")
+			title = Eco.PRODUCTS[run.s.customer.items[target_index]][int(cfg.en)]
+		"shoot": verb = t("Schießen","Shoot")
+	if not cfg.touchUI and not verb.is_empty():
+		title = key("use")+"   "+verb+("   ·   "+title if not title.is_empty() else "")
+	ui.update_hud(run.s,title,notice if elapsed<notice_until else "",subtitle if elapsed<subtitle_until else "",verb,tutorial_hint())
+
+func equip(value):
+	run.s.equipped = value
+	tool_mesh.draw_weapon(value)
+	ui.set_equipped(value)
+	hud()
 
 func action(id):
 	if mode!="play": return
-	if id in ["primary","use"]: contact = context()
 	match id:
 		"pause": pause()
-		"bag": management()
-		"call": care()
-		"cams": cameras()
 		"run":
 			if cfg.toggle: controls.running = not controls.running
-		"cycle","prev","next":
-			item = posmod(item+(-1 if id=="prev" else 1),4)
-			tool_mesh.visible = item==1
+		"pistol","prev","next":
+			equip(not run.s.equipped)
 		"use","primary":
-			var chosen = id=="primary" or cfg.touchUI
-			if chosen and item==2: clean()
-			elif chosen and item==3: restock()
-			elif chosen and item==1 and contact=="till": resolve(true)
-			else:
-				match contact:
-					"monitor": cameras()
-					"till":
-						if is_instance_valid(npc) and npc.at_till: inspect()
-						else: management()
-					"food","water","bed","dog": care()
-					"glass": management(1)
-					"desk": management(2)
-					"door": hold_door = 4.
-					"clean": clean()
-					_:
-						if contact.begins_with("stock") or contact=="fridge": restock()
-						else: announce(t("Schau auf ein Objekt in deiner Nähe.","Face a nearby object."))
+			var focus = context()
+			match focus:
+				"note": read_note()
+				"monitor": switch_camera(1)
+				"scan":
+					if run.s.equipped: equip(false)
+					scan_product(target_index)
+				"shoot": shoot()
+				"dog": care()
+				"food","water":
+					if run.s[focus]: care()
+					else: dog_action("eat" if focus=="food" else "drink")
 
 func sprint(held):
 	if cfg.toggle:
@@ -772,11 +733,12 @@ func back():
 	match mode:
 		"home": shutdown()
 		"play": pause()
-		"pause","dog","shop","inspect","manual": play()
+		"pause","dog": play()
+		"paper": close_note()
+		"mail": pause()
 		"camera": leave_cameras()
 		"intro","loss": finish_story()
 		"settings": back_settings()
-		"guide": back_guide()
 		"summary": continue_shift()
 		"credits","slots","confirm","create","stats": home()
 
@@ -805,7 +767,7 @@ func _input(e):
 		if cfg.touchUI and e is InputEventScreenTouch:
 			if e.pressed:
 				for button in ui.touches:
-					if button.get_global_rect().has_point(e.position):
+					if button.visible and button.get_global_rect().has_point(e.position):
 						var action_id = ui.touches[button]
 						get_viewport().set_input_as_handled()
 						if action_id=="run":
@@ -821,7 +783,7 @@ func _input(e):
 		if e is InputEventMouseMotion or e is InputEventScreenDrag or e is InputEventScreenTouch:
 			controls.pointer(e,ui.center,ui.radius,size.x)
 		if e is InputEventKey or e is InputEventMouseButton:
-			for id in ["primary","prev","next","cycle","run","use","call","bag","cams"]:
+			for id in ["primary","prev","next","pistol","run","use"]:
 				if e.is_action_pressed(id):
 					action(id)
 					get_viewport().set_input_as_handled()
@@ -831,7 +793,7 @@ func on_resize():
 	if mode.is_empty(): return
 	settings.apply(stage)
 	if mode=="camera": switch_camera(feed.channel)
-	elif mode=="inspect": inspect(selection)
+	elif mode=="paper": read_note()
 	elif mode=="home":
 		ui.clear()
 		ui.home()
@@ -839,9 +801,9 @@ func on_resize():
 	elif mode=="pause": pause()
 	elif mode=="settings": options_page(page,true)
 	elif mode=="create": customize("breed",edit.breed)
-	elif mode=="shop": management(selection)
+	elif mode=="mail": inbox()
 	elif mode in ["intro","loss"]: show_story(selection)
-	elif mode=="manual": manual()
+	elif mode=="dog": care()
 
 func shutdown():
 	if exit_pending: return
@@ -868,6 +830,9 @@ func _notification(what):
 
 func live(dt):
 	var s = run.s
+	if s.tutorial==1 and controls.pos.distance_to(trail.TILL)<1.02 and controls.pos.z<1.:
+		run.reached_till()
+		save()
 	if run.tick(dt):
 		spawn_person()
 		save()
@@ -879,20 +844,36 @@ func live(dt):
 			5:
 				audio.play("static","Ambient",.26,-18.)
 				sound_caption(t("Radio rauscht","Radio static"))
-			6: announce(t("Lieferung verspätet","Delivery delayed"))
+			6: audio.play("knock","Ambient",.69,-19.)
 			7: announce(t("Stoßzeit","Rush hour"))
 			8: sound_caption(t("Schritte auf dem Parkplatz","Steps outside"))
 			9: announce(reminder(),5.)
+	belt.advance(dt)
+	if is_instance_valid(leaving):
+		if leaving.travel(dt):
+			leaving.free()
+			leaving = null
+		else:
+			leaving.pose(dt)
 	if is_instance_valid(npc):
 		var last_z = npc.position.z
 		if npc.travel(dt):
-			audio.play("voice","Voices",.74+.08*(npc.profile.seed%8))
-			talk_left = 1.
-			if cfg.sub:
-				subtitle = "„"+Indicator.words(npc.profile,cfg.en)+"“"
-				subtitle_until = elapsed+3.8
-			announce(t("Kunde wartet an der Kasse","Customer at the till"))
+			belt.put_down(s.customer)
+			speech_delay = .45
 			save()
+		if npc.at_till:
+			speech_delay -= dt
+			if speech_delay<=0. and mode=="play" and controls.pos.distance_to(npc.position)<4.4:
+				speech_delay = 9.
+				audio.play("voice","Voices",.74+.08*(npc.profile.seed%8))
+				talk_left = 1.
+				var words = "„"+Indicator.words(npc.profile,cfg.en)+"“"
+				if cfg.sub:
+					subtitle = words
+					subtitle_until = elapsed+4.4
+				else:
+					# Necessary speech is still legible as a line in the world when subtitles are off.
+					npc.say(words)
 		if last_z<=4. and not npc.at_till and npc.pause<=0:
 			ambient_next -= dt
 			if ambient_next<=0:
@@ -910,16 +891,12 @@ func live(dt):
 	if mode=="play":
 		settings.adapt(stage,dt)
 		controls.walk(dt,shop.walls,stage.eye)
+		tool_mesh.animate(dt,controls.stride,cfg.fov)
 		if int(controls.stride/PI)!=step_index:
 			audio.play("step","Effects",randf_range(.85,1.15),-16.)
 			step_index = int(controls.stride/PI)
 		if cfg.blur: stage.film.set_shader_parameter("trail",controls.turning*.012)
-		awareness_tick -= dt
-		if awareness_tick<=0.:
-			awareness_tick = .05
-			hud()
-		elif cfg.touchUI:
-			ui.thumb.position = ui.center+controls.stick*ui.radius-Vector2(32,32)
+		hud()
 	elif mode=="camera": feed.update(dt)
 
 func movie(dt):
@@ -947,38 +924,37 @@ func _process(delta):
 	var dt = minf(.12,delta)
 	timer += dt
 	elapsed += dt
-	hold_door -= dt
 	talk_left -= dt
 	var s = run.s
 	var playing = mode in ["play","camera"]
 	if playing: live(dt)
-	if mode=="inspect":
-		s.time += dt
-		if selection==1: feed.update(dt)
-	if mode=="scare" or mode=="result": result_frame(dt)
+	if mode in ["scare","shot"]: result_frame(dt)
+	trail.update(s.tutorial if mode=="play" else 3,elapsed,controls.pos)
 	if mode in ["intro","loss"]: movie(dt)
 	if mode=="home":
 		menu_shot()
 		stage.eye.position.x += .048*sin(elapsed*.26)
 	if mode=="dog": dog_shot(true)
 	var at_door = controls.pos.distance_to(Vector3(0,1.58,4))<1.6
-	var cctv = mode=="camera" or (mode=="inspect" and selection==1)
+	var cctv = mode=="camera"
+	if is_instance_valid(leaving): at_door = at_door or leaving.position.distance_to(Vector3(0,0,4))<2.1
 	if is_instance_valid(npc):
 		at_door = at_door or npc.position.distance_to(Vector3(0,0,4))<2.1
 		npc.pose(dt,Indicator.effect(npc.profile.id,cctv),talk_left>0.)
+		npc.unload(belt.placing,dt,cctv)
 	var power = 1.
 	if (mode=="home" or s.event==4) and not cfg.flashes:
 		power = .68 if fmod(elapsed,4.74)<.13 else 1.
 	if s.event==1 and playing: power = .45 if cfg.flashes else .08
 	if s.event==3 and playing and not cfg.flashes: power = 1.65 if fmod(elapsed,6.)<.28 else 1.
 	var wet = not slot or s.event in [2,3] or s.shift%3==1
-	shop.animate(dt,elapsed,wet,power,at_door or hold_door>0.)
+	shop.animate(dt,elapsed,wet,power,at_door)
 	audio.ambience(dt,wet,stage.eye.position.z<4.,controls.pos.distance_to(shop.points.fridge))
 	var v = Indicator.read(s.customer.get("id",-1),"dog") if slot and not s.customer.is_empty() else -1
 	if mode!="pause":
-		if (mode=="dog" or (mode=="inspect" and selection==2)) and dog.mode in ["sleep","rest","lie"]:
+		if mode=="dog" and dog.mode in ["sleep","rest","lie"]:
 			dog.act("sit",2.)
-		var signal_id = dog.animate(dt,stage.eye.position if mode=="dog" or (mode=="inspect" and selection==2) else controls.pos,v,slot and s.shift>3 and v<0)
+		var signal_id = dog.animate(dt,stage.eye.position if mode=="dog" else controls.pos,v,slot and s.shift>3 and v<0)
 		if signal_id==0:
 			audio.play("growl","Dog")
 			sound_caption(run.s.profile.dog+t(" knurrt"," growls"))

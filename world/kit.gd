@@ -36,6 +36,23 @@ func concrete(tint, worn=.25, pattern=0, detail=32):
 	m.set_shader_parameter("detail",float(detail))
 	return m
 
+# Split the shared vertices so each polygon has one hard lighting normal.
+func faceted(primitive):
+	var st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var faces = primitive.get_faces()
+	for i in range(0,faces.size(),3):
+		var a = faces[i]
+		var b = faces[i+1]
+		var c = faces[i+2]
+		if (b-a).cross(c-a).length_squared()<.000000001: continue
+		st.add_vertex(a)
+		st.add_vertex(b)
+		st.add_vertex(c)
+	st.generate_normals()
+	return st.commit()
+
 func piece(parent, shape, at, dims, paint):
 	var n = MeshInstance3D.new()
 	if not shapes.has(shape):
@@ -44,15 +61,15 @@ func piece(parent, shape, at, dims, paint):
 			mesh = BoxMesh.new()
 		elif shape == 1:
 			mesh = SphereMesh.new()
-			mesh.radial_segments = 8+quality*4
-			mesh.rings = 4+quality*2
+			mesh.radial_segments = 6+quality*2
+			mesh.rings = 3+quality
 		else:
 			mesh = CylinderMesh.new()
-			mesh.radial_segments = 8+quality*2
+			mesh.radial_segments = 6+quality*2
 			mesh.height = 1
 			if shape == 3:
 				mesh.top_radius = .012
-		shapes[shape] = mesh
+		shapes[shape] = faceted(mesh) if shape!=0 else mesh
 	n.mesh = shapes[shape]
 	n.material_override = material(paint)
 	n.position = at

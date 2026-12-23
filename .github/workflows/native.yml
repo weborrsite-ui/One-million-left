@@ -161,5 +161,6 @@ jobs:
           path: |
             launch.png
             creation.png
+            tutorial.png
             game.log
           retention-days: 7

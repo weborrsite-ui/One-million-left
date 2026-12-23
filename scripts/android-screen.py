@@ -49,3 +49,27 @@ def wait_for(name, ready):
 wait_for("launch", lambda img: orange(img, (100, 362, 390, 387)))
 adb("shell", "input", "tap", "219", "376")
 wait_for("creation", lambda img: orange(img, (100, 575, 510, 616)))
+
+
+def trail_visible(frame):
+    if frame is None:
+        return False
+    # Look for several separate gold floor markers in the aisle below the crosshair.
+    rows = 0
+    active = False
+    for y in range(365, 595):
+        gold = 0
+        for x in range(540, 740):
+            r, g, b = frame.getpixel((x, y))
+            gold += int(r > 160 and g > 120 and r > b + 62 and g > b + 29)
+        if gold > 8 and not active:
+            rows += 1
+        active = gold > 8
+    return rows >= 3
+
+
+# Take the keys. The intro also finishes on its own if the skip tap is too early.
+adb("shell", "input", "tap", "236", "591")
+time.sleep(7)
+adb("shell", "input", "tap", "1120", "633")
+wait_for("tutorial", trail_visible)

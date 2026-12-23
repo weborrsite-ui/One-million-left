@@ -33,6 +33,7 @@ func start(root):
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	screen.texture = get_texture()
 	film.shader = preload("res://ui/film.gdshader")
 	screen.material = film

@@ -25,7 +25,7 @@ func init(options):
 		add_child(p)
 		pool.append(p)
 	apply(options)
-	for params in [["hum",50,2.,.09],["wind",81,2.,.67],["rain",770,1.,1.],["fridge",92,1.,.11],["chime",880,.7,0.],["step",101,.17,.58],["growl",84,.55,.31],["bark",330,.21,.23],["cash",1318,.2,.08],["static",200,.43,1.],["voice",153,.53,.12],["piano",220,2.7,.01],["scare",65,1.1,.41],["pulse",422,.69,.08],["knock",86,.29,.2]]:
+	for params in [["hum",50,2.,.09],["wind",81,2.,.67],["rain",770,1.,1.],["fridge",92,1.,.11],["chime",880,.7,0.],["step",101,.17,.58],["growl",84,.55,.31],["bark",330,.21,.23],["cash",1318,.2,.08],["scan",1175,.12,0.],["shot",180,.24,.52],["ding",1046,1.05,0.],["static",200,.43,1.],["voice",153,.53,.12],["piano",220,2.7,.01],["scare",65,.62,.41],["knock",86,.29,.2]]:
 		synth(params[0],params[1],params[2],params[3])
 	for key in ["hum","wind","rain","fridge"]:
 		var p = AudioStreamPlayer.new()
@@ -63,7 +63,7 @@ func synth(key,freq,duration,noise):
 			"voice":
 				pitch *= .83+.22*sin(t*34)+.17*sin(t*13)
 				env = (.7+.26*sin(t*56))*minf(1.,u*44)*minf(1.,(1.-u)*18)
-			"bark","pulse": pitch *= 1.7-1.3*u
+			"bark","shot": pitch *= 1.7-1.3*u
 			"scare":
 				pitch *= 1.8+sin(t*39)*.65+u*2.
 				env = 1.-u
@@ -71,6 +71,7 @@ func synth(key,freq,duration,noise):
 			"piano": env *= minf(1.,t*7.)
 		phase += TAU*pitch/RATE
 		var v = .58*sin(phase)+.27*sin(phase*2.)+.15*sin(phase*3.)
+		if key=="ding": v = .66*sin(phase)+.22*sin(phase*1.5)+.1*sin(phase*3.01)
 		if key=="scare": v = signf(v)*.75+.23*sin(phase*5.31)
 		if key=="voice": v = .57*v+.22*sin(phase*4.)+.18*sin(phase*8.)
 		bytes.encode_s16(i*2,clampi(int(26000*env*lerpf(v,hiss,noise)),-32767,32767))

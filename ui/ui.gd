@@ -24,7 +24,10 @@ var coin
 var health
 var shift
 var caption
-var icon
+var task
+var direction
+var aim_marks
+var slot_button
 var stick
 var thumb
 var use_button
@@ -197,7 +200,7 @@ func home():
 		if i==1 and not has_save: b.disabled = true
 		if selected:
 			label(Vector2(x+306,y+353+i*59),"›",32,INK)
-	label(Vector2(x,y+660),"0.1.0    /    "+t("LOKAL","LOCAL"),15,DIM)
+	label(Vector2(x,y+660),"0.2.0    /    "+t("LOKAL","LOCAL"),15,DIM)
 	var ax = size.x-285
 	rect(self,Vector2(ax,size.y-91),Vector2(222,47),Color("050b0dc9"))
 	rect(self,Vector2(ax+16,size.y-72),Vector2(10,10),FIRE,5)
@@ -218,11 +221,41 @@ func hud():
 	shift = label(Vector2(58,79),"",16,DIM)
 	rect(self,Vector2(57,108),Vector2(267,4),Color("42514d"))
 	progress = rect(self,Vector2(57,108),Vector2(2,4),FIRE)
-	label(size*.5-Vector2(4,17),"·",29,WHITE)
+	rect(self,size*.5-Vector2(5,5),Vector2(10,10),Color("0f1315c2"),5)
+	rect(self,size*.5-Vector2(3,3),Vector2(6,6),Color.WHITE,4)
+	aim_marks = Control.new()
+	aim_marks.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(aim_marks)
+	for side in [-1,1]:
+		rect(aim_marks,size*.5+Vector2(14*side-1,-7),Vector2(2,14),WHITE)
+		for edge in [-1,1]:
+			rect(aim_marks,size*.5+Vector2(12*side-3,edge*7-1),Vector2(6,2),WHITE)
 	prompt = label(Vector2(w*.5-265,h*.5+39),"",21,WHITE,TEXT,530,1)
-	message = label(Vector2(w*.5-294,116),"",20,MINT,TEXT,588,1)
-	caption = label(Vector2(w*.5-304,h-153),"",20,WHITE,TEXT,608,1)
-	icon = label(Vector2(w*.5-290,h-69),"",20,DIM,TEXT,580,1)
+	message = label(Vector2(w*.5-345,119),"",21,MINT,TEXT,690,1)
+	caption = label(Vector2(w*.5-378,h-182),"",21,WHITE,TEXT,756,1)
+	task = label(Vector2(w*.5-285,55),"",21,Color("ffdc91"),TEXT,570,1)
+	direction = preload("res://ui/trail_pointer.gd").new()
+	direction.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(direction)
+	# Empty slots are inert. Tapping the first one toggles the sidearm.
+	var start = Vector2(w*.5-192,h-106)
+	rect(self,start-Vector2(7,7),Vector2(398,88),Color("0b1115dc"),6,Color("5b605e"))
+	for i in 5:
+		var at = start+Vector2(78*i,0)
+		if i==0:
+			slot_button = fixed(at,Vector2(72,74),"",game.action.bind("pistol"),0)
+			slot_button.add_theme_stylebox_override("hover",flat(Color("3a4745"),3,WHITE))
+			var picture = TextureRect.new()
+			picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			picture.texture = preload("res://assets/pistol.svg")
+			picture.mouse_filter = MOUSE_FILTER_IGNORE
+			put(self,picture,at+Vector2(5,19),Vector2(62,42))
+			label(at+Vector2(6,0),game.key("pistol"),15,WHITE)
+			touches[slot_button] = "pistol"
+		else:
+			rect(self,at,Vector2(72,74),Color("171e20ed"),3,Color("383f3d"))
+			rect(self,at+Vector2(32,36),Vector2(9,2),Color("47504d"))
+	set_equipped(game.run.s.equipped)
 	if cfg.touchUI:
 		radius = 79.*cfg.stick
 		center = Vector2(radius+77.,h-radius-60.)
@@ -231,33 +264,40 @@ func hud():
 		stick.modulate.a = cfg.alpha
 		thumb.modulate.a = cfg.alpha
 		var b = cfg.button
-		use_button = fixed(Vector2(w-196*b-50,h-134*b),Vector2(196,74)*b,t("Benutzen","Use"),game.action.bind("use"),1,22)
+		use_button = fixed(Vector2(w-206*b-50,h-161*b),Vector2(206,82)*b,"",game.action.bind("use"),1,22)
 		var run = fixed(Vector2(67,h-2.*radius-142),Vector2(121,59)*b,t("Sprint","Run"),Callable(),0,21)
-		touches = {run:"run",use_button:"use"}
 		run.button_down.connect(game.sprint.bind(true))
 		run.button_up.connect(game.sprint.bind(false))
-		var cycle = fixed(Vector2(w-206*b-50,h-222*b),Vector2(206,65)*b,t("Inventar","Inventory"),game.action.bind("cycle"))
 		var pause = fixed(Vector2(w-119*b,25),Vector2(74,61)*b,"II",game.pause,0,24)
-		var book = fixed(Vector2(w-279*b,25),Vector2(145,61)*b,t("Laden","Shop"),game.management)
-		var dog_btn = fixed(Vector2(w-439*b,25),Vector2(145,61)*b,game.run.s.profile.dog,game.care)
-		touches.merge({cycle:"cycle",pause:"pause",book:"bag",dog_btn:"call"})
-		for n in [use_button,run,cycle,pause,book,dog_btn]:
-			n.modulate.a = cfg.alpha
+		touches.merge({run:"run",use_button:"use",pause:"pause"})
+		for n in [use_button,run,pause]: n.modulate.a = cfg.alpha
 	else:
-		label(Vector2(w-557,39),game.key("bag")+"  "+t("Laden","Shop")+"     "+game.key("call")+"  "+game.run.s.profile.dog+"     "+game.key("pause")+"  "+t("Pause","Pause"),19,WHITE,TEXT,507,2)
+		label(Vector2(w-288,39),game.key("pause")+"   /   Pause",19,WHITE,TEXT,235,2)
 	counter()
 
-func update_hud(s,context,notice,subtitle,tool):
+func set_equipped(armed):
+	var style = flat(Color("5c3427") if armed else Color("27302f"),3,FIRE if armed else DIM)
+	style.set_border_width_all(3 if armed else 1)
+	slot_button.add_theme_stylebox_override("normal",style)
+
+func update_hud(s,context,notice,subtitle,verb,hint):
 	coin.text = game.euro(s.cash)
 	health.text = "♥ ".repeat(s.lives)+"· ".repeat(3-s.lives)
 	shift.text = t("SCHICHT ","SHIFT ")+str(s.shift)+"    /    "+("%.2f" % (maxi(s.cash,0)*.0001))+" %   ·   1 M"
 	progress.size.x = clampf(s.cash*.000267,2,267)
+	aim_marks.visible = cfg.symbols and game.contact=="shoot"
 	prompt.text = context
 	message.text = notice
 	caption.text = subtitle
-	icon.text = tool
+	task.text = hint
+	direction.visible = false
+	if s.tutorial<2:
+		var point = game.trail.NOTE if s.tutorial==0 else Vector3(3.47,1.3,1.53)
+		direction.track(game.stage.eye,point,size)
 	if cfg.touchUI:
 		thumb.position = center+game.controls.stick*radius-Vector2(32,32)
+		use_button.visible = not verb.is_empty()
+		use_button.text = verb
 
 func entry(p,placeholder,value):
 	var l = LineEdit.new()
@@ -361,7 +401,7 @@ func settings_page(page):
 	if page==0:
 		button(p,t("Audio zurücksetzen","Reset audio"),game.option.bind("reset",true))
 	if page==2:
-		var names = [t("Vorwärts","Forward"),t("Zurück","Back"),t("Links","Left"),t("Rechts","Right"),"Sprint",t("Interagieren","Use"),"Pause",t("Laden","Shop"),t("Wechseln","Cycle"),"CCTV",t("Hund","Dog")]
+		var names = [t("Vorwärts","Forward"),t("Zurück","Back"),t("Links","Left"),t("Rechts","Right"),"Sprint",t("Interagieren","Use"),"Pause",t("Pistole","Pistol")]
 		var i = 0
 		for k in Controls.KEYS:
 			var line = row(p)
@@ -377,45 +417,3 @@ func resolution():
 	if is_instance_valid(reslabel):
 		var dim = game.stage.size
 		reslabel.text = t("Intern   ","Internal   ")+str(dim.x)+" × "+str(dim.y)+" px     /     "+str(game.stage.scale_percent)+" %"
-
-func checkout(view):
-	var s = game.run.s
-	var list = []
-	for i in s.customer.items:
-		list.append(Eco.PRODUCTS[i][int(en)])
-	shade(.89,.36)
-	var x = 43
-	var y = (size.y-720.)*.5
-	label(Vector2(x,y+36),t("KASSE","TILL")+"   %03d" % (s.visits+1),31,WHITE,BOLD)
-	label(Vector2(x,y+94),"  ·  ".join(list),18,DIM)
-	label(Vector2(x,y+126),game.euro(s.customer.total),28,MINT)
-	var modes = [t("Direkt ansehen","Look closely"),"CCTV   /   02",s.profile.dog,t("Ansprechen","Talk"),t("Kassenuhr","Till clock")]
-	for i in modes.size():
-		var el = fixed(Vector2(x,y+192+i*61),Vector2(278,54),("✓  " if i in game.checks else "    ")+modes[i],game.inspect.bind(i),1 if i==view else 4,21)
-		el.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	fixed(Vector2(x,y+503),Vector2(278,52),t("Prüfbuch","Field guide"),game.guide,0)
-	fixed(Vector2(x,y+606),Vector2(278,58),t("Zurücktreten","Step away"),game.play,2)
-	var w = size.x
-	var at = w*.5-231
-	var checkout_buttons = [t("Kassieren","Serve"),t("Abwehren","Repel")]
-	for i in 2:
-		fixed(Vector2(at+i*265,y+615),Vector2(249,67),checkout_buttons[i],game.resolve.bind(bool(i)),1 if not i else 3,24)
-	var line = game.observe(view)
-	if not line.is_empty():
-		var box_width = minf(804,w-410)
-		var pos = Vector2((w-box_width)*.5+72,y+496)
-		var n = rect(self,pos,Vector2(box_width,98),Color("0c1416e8"),4)
-		var l = text(n,"",22,WHITE)
-		l.clip_text = true
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.position = Vector2(12,2)
-		l.size = n.size-Vector2(24,4)
-		l.text = line
-	if view==1:
-		label(Vector2(w-245,y+36),"●  CAM  02   /   REC",20,FIRE)
-		fixed(Vector2(w-260,y+88),Vector2(219,50),t("Alle Kameras","All cameras"),game.cameras,0)
-	if view==4:
-		label(Vector2(w*.5-100,y+109),game.clock_text(),61,MINT,BOLD,320,1)
-	counter()

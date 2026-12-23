@@ -34,11 +34,12 @@ func logic():
 	var scares = {}
 	var initial = r.s.cash
 	for i in 2000:
-		r.s.bought = Economy.UPGRADE.keys()
+		r.s.visits = 700
+		r.s.equipped = true
 		r.spawn()
 		r.s.customer.ready = true
 		seen[r.s.customer.id] = true
-		r.decide(true)
+		r.shoot()
 	expect(r.s.cash<initial,"indiscriminate use loses money")
 	expect(seen.size()==101,"100 indicators and ordinary people")
 	r.start({},331)
@@ -47,7 +48,7 @@ func logic():
 		r.s.customer.ready = true
 		r.s.customer.id = 0
 		var last = r.s.last_scare
-		r.decide(false)
+		for index in r.s.customer.items.size(): r.scan(index)
 		expect(last!=r.s.last_scare,"scare repeat")
 		scares[r.s.last_scare] = true
 		r.s.lives = 3
@@ -64,6 +65,18 @@ func logic():
 		saved.spawn()
 		expect(saved.s.customer==r.s.customer and saved.s.lives==i,"resume RNG and lives")
 	for i in range(1,4): expect(a.read(i).lives==i,"independent slots")
+	var old = r.save_data().duplicate(true)
+	old.erase("tutorial")
+	old.customer.erase("scanned")
+	old.bought = ["floor"]
+	old.stock = 6
+	old.cash = 7800
+	old.lives = 2
+	r.load_data(old)
+	expect(r.s.tutorial==3 and r.s.customer.scanned==[] and r.s.cash==7800 and r.s.lives==2 and not r.s.has("stock"),"0.1 save")
+	expect(r.scan(0)=="" and r.shoot()=="","cannot act before arrival")
+	r.s.customer.ready = true
+	expect(r.shoot()=="","cannot fire without pistol")
 	var input = Controls.new()
 	input.setup({})
 	for id in 2:
@@ -83,6 +96,36 @@ func scenario(id):
 	game.run.s.customer.id = id
 	game.run.s.customer.ready = true
 	game.spawn_person()
+
+func aim(at):
+	var d = at-game.controls.pos
+	game.controls.yaw = atan2(-d.x,-d.z)
+	game.controls.pitch = atan2(d.y,Vector2(d.x,d.z).length())
+	game._process(.05)
+
+func aim_at_product(i):
+	var p = game.belt.packages[i]
+	aim(p.target+p.size.y*.5*Vector3.UP)
+	expect(game.contact=="scan" and game.target_index==i and game.ui.use_button.text=="Scan","scan target "+str(i))
+	for k in game.belt.packages:
+		expect(game.belt.packages[k].outline.visible==(i==k),"single outline "+str(k))
+
+func touch(id,pos,down=true):
+	var finger = InputEventScreenTouch.new()
+	finger.pressed = down
+	finger.position = pos
+	finger.index = id
+	game._input(finger)
+
+func tap(button):
+	var pos = button.get_global_rect().get_center()
+	touch(2,pos)
+	touch(2,pos,false)
+
+func latest_audio(name,bus):
+	var audio = game.audio
+	var player = audio.pool[audio.cursor-1]
+	return player.stream==audio.bank[name] and player.bus==bus
 
 func test():
 	logic()
@@ -114,43 +157,54 @@ func test():
 	for i in 12: game._process(.1)
 	expect(game.dog.position.distance_to(Vector3(.38,0,4.91))<.1,"dog stays in intro frame")
 	game.finish_story()
-	game.guide()
-	game.back_guide()
 	game.cfg.touchUI = true
 	game.play()
-	for i in 360: game._process(.1)
+	for i in 120: game._process(.1)
+	expect(game.run.s.customer.is_empty() and game.trail.arrows[0].visible,"no queue before reading")
+	aim(game.trail.NOTE)
+	expect(game.contact=="","no remote reading")
+	game.controls.stick = Vector2.UP
+	for i in 33: game._process(.05)
+	game.controls.stick = Vector2.ZERO
+	expect(game.controls.pos.z< -4.25,"arrow path is walkable")
+	aim(game.trail.NOTE)
+	expect(game.ui.use_button.text=="Read","read prompt")
+	tap(game.ui.use_button)
+	expect(game.mode=="paper","wall note")
+	game.back()
+	game._process(.1)
+	expect(game.run.s.tutorial==1 and game.trail.step==1,"return arrows")
+	aim(game.trail.TILL)
+	game.controls.stick = Vector2.UP
+	for i in 32: game._process(.05)
+	game.controls.stick = Vector2.ZERO
+	expect(game.controls.pos.distance_to(game.trail.TILL)<.25,"return behind the register")
+	game.controls.pos = game.trail.TILL
+	aim(game.belt.ORIGIN)
+	for i in 300: game._process(.1)
 	expect(is_instance_valid(game.npc) and game.npc.at_till,"shopper reaches register")
-	expect(game.contact=="till","till is initially reachable")
-	game.run.s.customer.id = -1
-	var finger = InputEventScreenTouch.new()
-	finger.pressed = true
-	finger.position = game.ui.center-Vector2(0,40)
-	game._input(finger)
-	finger.index = 1
-	finger.position = Vector2(game.size.x*.62,310)
-	game._input(finger)
-	finger.index = 2
-	finger.position = game.ui.use_button.get_global_rect().get_center()
-	game._input(finger)
-	expect(game.mode=="inspect","third finger can interact while moving and looking")
-	for i in 5:
-		game.inspect(i)
-		game._process(.05)
-		expect(game.mode=="inspect","channel "+str(i))
-		var found = false
-		for el in game.ui.get_children():
-			for line in el.get_children():
-				if line is Label and line.text==game.observe(i):
-					found = el.get_global_rect().encloses(line.get_global_rect())
-		expect(found,"checkout readout stays inside panel "+str(i))
-	game.cameras()
-	for i in 5:
-		game.switch_camera(i)
-		game._process(.05)
-	game.leave_cameras()
-	game.resolve(false)
-	expect(game.run.s.served==1,"first sale")
-	for i in 13: game._process(.1)
+	expect(game.run.s.tutorial==2 and game.run.s.customer.id==-1 and game.belt.packages.size()==3,"safe practice basket")
+	var payment = game.run.s.customer.total
+	var balance = game.run.s.cash
+	aim_at_product(1)
+	touch(0,game.ui.center-Vector2(0,40))
+	touch(1,Vector2(game.size.x*.62,310))
+	tap(game.ui.use_button)
+	expect(game.controls.move_id==0 and game.controls.look_id==1 and game.run.s.customer.scanned==[1],"scan with three fingers")
+	touch(0,Vector2.ZERO,false)
+	touch(1,Vector2.ZERO,false)
+	expect(game.run.scan(1)=="" and game.run.scan(3)=="" and game.run.s.cash==balance,"no duplicate or early payout")
+	game.pause()
+	game.quit_to_menu()
+	game.resume_last()
+	expect(game.run.s.customer.scanned==[1] and game.belt.packages.keys()==[0,2],"restore partial sale")
+	expect(game.mode=="play" and game.contact=="","no inspection menu")
+	for i in [2,0]:
+		aim_at_product(i)
+		game.action("primary")
+		for j in 4: game._process(.1)
+	expect(game.mode=="play" and game.run.s.served==1 and game.run.s.tutorial==3 and game.belt.packages.is_empty(),"sale")
+	expect(game.run.s.cash==balance+payment and game.ui.task.text.is_empty(),"exact price and tutorial complete")
 	game.care()
 	game.dog_action("pet")
 	game.run.s.food = 0
@@ -158,18 +212,39 @@ func test():
 	game.dog_action("eat")
 	game.dog_action("drink")
 	expect(game.run.s.food and game.run.s.water,"pet care")
-	game.run.s.stock = 0
-	game.restock()
-	game.clean()
-	expect(game.run.s.stock==12 and not game.run.s.dirt,"shop care")
 	game.pause()
 	game.quit_to_menu()
 	game.resume_last()
 	expect(game.run.s.served==1 and game.run.s.care==1,"UI resume")
+	scenario(20)
+	aim(game.shop.points.monitor)
+	expect(game.contact=="monitor","monitor reachable")
+	game.action("use")
+	for i in 5:
+		game.switch_camera(i)
+		game._process(.05)
+		expect(game.mode=="camera" and game.feed.channel==i and game.feed.feeds.size()==5,"CCTV channel "+str(i))
+	game.back()
+	aim(Vector3(3.47,1.48,2.59))
+	expect(game.contact=="","no remote customer menu")
+	game.audio.next_note = 5.
+	tap(game.ui.slot_button)
+	expect(game.run.s.equipped and game.contact=="shoot" and game.ui.use_button.text=="Shoot","pistol touch slot")
+	tap(game.ui.use_button)
+	expect(game.mode=="shot" and latest_audio("shot","Effects"),"fire")
+	for i in 2: game._process(.1)
+	expect(game.mode=="scare" and latest_audio("scare","Scare"),"scare after successful shot")
+	for i in 10: game._process(.1)
+	expect(game.mode=="play" and game.run.s.caught==1 and game.run.s.lives==3 and latest_audio("ding","Effects"),"then confirmation chime")
+	scenario(-1)
+	balance = game.run.s.cash
+	game.action("pistol")
+	game.shoot()
+	for j in 3: game._process(.1)
+	expect(game.mode=="play" and game.run.s.cash==balance-Economy.FINE and game.run.s.mistakes==1,"wrong shot costs money")
 	for i in 3:
 		scenario(24)
-		game.inspect(1)
-		game.resolve(false)
+		for index in game.run.s.customer.items.size(): game.scan_product(index)
 		expect(game.files.read(1).lives==2-i,"persist strikes immediately")
 		for k in 16: game._process(.1)
 	expect(game.mode=="loss" and not game.run.active(),"game over")
@@ -180,43 +255,53 @@ func test():
 	game.character(2)
 	game.begin()
 	game.finish_story()
-	game.play()
-	game.run.s.cash = 500000
-	var last = ""
-	for id in Economy.UPGRADE:
-		game.management(1)
-		game.buy(id)
-		expect(id in game.shop.upgrades and not game.run.buy(id),"one-time upgrade "+id)
-		var fingerprint = digest(game.shop)
-		expect(fingerprint!=last,"visible change "+id)
-		last = fingerprint
-		await process_frame
-	expect(game.run.level()==5 and game.feed.feeds.size()==7,"premium")
-	game.play()
+	game.run.s.tutorial = 3
+	for x in [-4.25,4.25]:
+		game.controls.pos = Vector3(x,1.58,-5.31)
+		game.controls.yaw = 0.
+		game.controls.stick = Vector2.UP
+		for i in 10: game.controls.walk(.1,game.shop.walls,game.stage.eye)
+		game.controls.stick = Vector2.ZERO
+		expect(game.controls.pos.z> -5.7,"locked rear room")
+	game.controls.pos = game.trail.TILL
+	for product in 12:
+		var basket = {"items":[product],"scanned":[]}
+		game.belt.put_down(basket)
+		game.controls.orient(game.stage.eye)
+		game.stage.eye.look_at(game.belt.ORIGIN+Vector3.UP*.1)
+		expect(game.belt.hit(game.stage.eye)==-1,"no scan during handover")
+		game.belt.advance(.55)
+		expect(game.belt.hit(game.stage.eye)==0,"scannable package "+str(product))
+	game.belt.clear()
 	for id in 100:
 		scenario(id)
-		for j in 5:
-			game.inspect(j)
-			game._process(.1)
-			var clue = game.observe(j)
-			expect(not clue.is_empty(),"observation "+str(id)+" "+str(j))
-		game.resolve(true)
-		for i in 10: game._process(.1)
+		game._process(.05)
+		var is_clock = game.clock_text() in Indicator.DISPLAY
+		expect(is_clock==(Indicator.channel(id)=="display"),"clock isolation "+str(id))
+		game.switch_camera(1)
+		game._process(.1)
+		game.leave_cameras()
+		game.action("pistol")
+		game.shoot()
+		expect(game.mode=="shot" and game.run.s.caught==id+1,"successful shot "+str(id))
+		for i in 13: game._process(.1)
 		if game.mode=="summary": game.continue_shift()
-		if game.mode=="clinic": game.ending(true)
+		expect(game.mode=="play","next customer")
 		await process_frame
 	game.run.s.million = false
 	game.run.s.shift = 1
 	game.run.s.shifts = 0
 	game.run.s.visits = 15
 	scenario(62)
-	game.resolve(true)
+	game.equip(true)
+	game.shoot()
 	for i in 12: game._process(.1)
 	expect(game.mode=="summary" and game.run.s.shift==2,"shift end")
 	game.continue_shift()
 	game.run.s.cash = Economy.GOAL-1
 	scenario(92)
-	game.resolve(true)
+	game.equip(true)
+	game.shoot()
 	for i in 12: game._process(.1)
 	expect(game.mode=="clinic","million")
 	game.ending(true)
@@ -224,18 +309,8 @@ func test():
 	game.run.s.status = "clinic"
 	game.ending(false)
 	expect(game.run.s.status=="left","leave")
+	game.audio.silence()
 	game.queue_free()
 	for i in 12: await process_frame
 	print("CHECKS ",checks," FAILED ",failed)
 	quit(1 if failed>0 else 0)
-
-func digest(n):
-	var fields = []
-	for child in n.get_children():
-		if child is MeshInstance3D or child is MultiMeshInstance3D:
-			var mat = child.material_override
-			var color = mat.albedo_color if mat is StandardMaterial3D else mat.get_shader_parameter("tint") if mat is ShaderMaterial else null
-			fields.append([child.transform,color,child.multimesh.instance_count if child is MultiMeshInstance3D else 1])
-		elif child is Label3D: fields.append([child.text,child.modulate])
-		elif child is Node3D: fields.append(digest(child))
-	return str(hash(fields))

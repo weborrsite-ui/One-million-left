@@ -1,6 +1,6 @@
 extends RefCounted
 
-const KEYS = {"forward":KEY_W,"back":KEY_S,"left":KEY_A,"right":KEY_D,"run":KEY_SHIFT,"use":KEY_E,"pause":KEY_ESCAPE,"bag":KEY_TAB,"cycle":KEY_Q,"cams":KEY_C,"call":KEY_F}
+const KEYS = {"forward":KEY_W,"back":KEY_S,"left":KEY_A,"right":KEY_D,"run":KEY_SHIFT,"use":KEY_E,"pause":KEY_ESCAPE,"pistol":KEY_1}
 var pos = Vector3(3.4,1.58,.12)
 var yaw = PI
 var pitch = -.09
@@ -63,6 +63,11 @@ func pointer(e, center, radius, width):
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and e.device != -1:
 		aim(e.relative,false)
 
+func orient(camera):
+	camera.position = pos + Vector3.UP*(.023*sin(stride) if opts.get("shake",true) else 0)
+	camera.rotation = Vector3(pitch,yaw,0)
+	camera.fov = opts.get("fov",73)
+
 func walk(dt, walls, camera):
 	var axis = (Input.get_vector("left","right","forward","back")+stick).limit_length()
 	var speed = 4.9 if running or (Input.is_action_pressed("run") and not opts.get("toggle",false)) else 2.85
@@ -78,7 +83,5 @@ func walk(dt, walls, camera):
 		if free:
 			pos = next
 	stride += step.length()*4
-	camera.position = pos + Vector3.UP*(.023*sin(stride) if opts.get("shake",true) else 0)
-	camera.rotation = Vector3(pitch,yaw,0)
-	camera.fov = opts.get("fov",73)
+	orient(camera)
 	turning = maxf(0,turning-dt*3)
