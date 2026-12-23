@@ -24,8 +24,8 @@ func create(data,model):
 	quality = model
 	var r = RandomNumberGenerator.new()
 	r.seed = int(data.seed)
-	var skin = SKIN[r.randi()%6]
-	var hair = HAIR[r.randi()%6]
+	var skin = SKIN[data.get("skin",r.randi()%6)]
+	var hair = HAIR[data.get("hair",r.randi()%6)]
 	var coat = COATS[r.randi()%8]
 	var cut = r.randi()%6
 	var trousers = ["303742","453e3b","424b58","35342f"][r.randi()%4]
