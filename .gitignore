@@ -7,3 +7,4 @@ build/
 *.pck
 export_credentials.cfg
 .DS_Store
+.ci/

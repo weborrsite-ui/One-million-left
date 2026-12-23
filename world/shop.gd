@@ -42,11 +42,11 @@ func build(bought,level,settings):
 	deep = -13. if has("storage") else -10.
 	var width = right+7
 	var cx = width/2.-7
-	var detail = [12,26,44][int(opts.get("texture",1))]
-	var wall = concrete("d3c5ab" if has("walls") else "817969",.12 if has("walls") else .82,2,detail)
-	var floor_mat = concrete("99abad" if has("floor") else "807c6d",.05 if has("floor") else .7,1,detail)
+	var detail = [20,32,48][int(opts.get("texture",1))]
+	var wall = concrete("d3c5ab" if has("walls") else "817969",.12 if has("walls") else .56,2,detail)
+	var floor_mat = concrete("99abad" if has("floor") else "807c6d",.05 if has("floor") else .46,1,detail)
 	box(self,Vector3(cx,-.052,(4+deep)/2),Vector3(width,.1,4-deep),floor_mat)
-	box(self,Vector3(cx,3.68,(4+deep)/2),Vector3(width,.16,4-deep),concrete("e5e3d8" if has("roof") else "666253",.05 if has("roof") else .8))
+	box(self,Vector3(cx,3.68,(4+deep)/2),Vector3(width,.16,4-deep),concrete("e5e3d8" if has("roof") else "666253",.05 if has("roof") else .41,1))
 	for x in [-7,right]:
 		solid(Vector3(x,1.8,(deep+4)/2),Vector3(.19,3.65,4-deep),wall)
 		box(self,Vector3(x+(.11 if x<0 else -.11),1,(deep+4)/2),Vector3(.04,.16,4-deep),"a2432d")

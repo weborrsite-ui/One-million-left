@@ -33,7 +33,7 @@ var reslabel
 var fps
 var center = Vector2.ZERO
 var radius = 77.
-var layout_y = 0
+var touches = {}
 
 func start(root):
 	game = root
@@ -45,6 +45,7 @@ func t(de,eng):
 	return eng if cfg.en else de
 
 func clear():
+	touches.clear()
 	en = cfg.en
 	f = cfg.text
 	for child in get_children():
@@ -97,8 +98,9 @@ func label(at,content,px=23,col=WHITE,font=TEXT,width=0,align=0):
 	return n
 
 func para(parent,s,px=22,col=DIM):
-	var l = text(parent,s,px,col)
+	var l = text(parent,"",px,col)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.text = s
 	l.size_flags_horizontal = SIZE_EXPAND_FILL
 	return l
 
@@ -195,12 +197,12 @@ func home():
 		if i==1 and not has_save: b.disabled = true
 		if selected:
 			label(Vector2(x+306,y+353+i*59),"›",32,INK)
-	label(Vector2(x,y+660),"01.0    /    "+t("LOKAL","LOCAL"),15,DIM)
+	label(Vector2(x,y+660),"0.1.0    /    "+t("LOKAL","LOCAL"),15,DIM)
 	var ax = size.x-285
 	rect(self,Vector2(ax,size.y-91),Vector2(222,47),Color("050b0dc9"))
 	rect(self,Vector2(ax+16,size.y-72),Vector2(10,10),FIRE,5)
 	label(Vector2(ax+38,size.y-81),"CAM  01     /     02 : 17",19,WHITE)
-	if cfg.touchUI:
+	if cfg.touchUI and size.x<size.y:
 		label(Vector2(size.x-416,41),t("Im Querformat spielen","Play in landscape"),17,DIM,TEXT,350,2)
 
 func counter():
@@ -231,12 +233,14 @@ func hud():
 		var b = cfg.button
 		use_button = fixed(Vector2(w-196*b-50,h-134*b),Vector2(196,74)*b,t("Benutzen","Use"),game.action.bind("use"),1,22)
 		var run = fixed(Vector2(67,h-2.*radius-142),Vector2(121,59)*b,t("Sprint","Run"),Callable(),0,21)
+		touches = {run:"run",use_button:"use"}
 		run.button_down.connect(game.sprint.bind(true))
 		run.button_up.connect(game.sprint.bind(false))
 		var cycle = fixed(Vector2(w-206*b-50,h-222*b),Vector2(206,65)*b,t("Inventar","Inventory"),game.action.bind("cycle"))
 		var pause = fixed(Vector2(w-119*b,25),Vector2(74,61)*b,"II",game.pause,0,24)
 		var book = fixed(Vector2(w-279*b,25),Vector2(145,61)*b,t("Laden","Shop"),game.management)
 		var dog_btn = fixed(Vector2(w-439*b,25),Vector2(145,61)*b,game.run.s.profile.dog,game.care)
+		touches.merge({cycle:"cycle",pause:"pause",book:"bag",dog_btn:"call"})
 		for n in [use_button,run,cycle,pause,book,dog_btn]:
 			n.modulate.a = cfg.alpha
 	else:

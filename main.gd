@@ -56,7 +56,7 @@ var must_rebuild = false
 var scare_effect
 var talk_left = 0.
 var event_at = 0.
-var anim_tick = 0.
+var sprint_id = -1
 
 func _ready():
 	settings.initialize(files.read("prefs"))
@@ -96,6 +96,7 @@ func transition(next):
 	mode = next
 	timer = 0.
 	controls.reset()
+	sprint_id = -1
 	rotating = false
 	ui.clear()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next=="play" and not cfg.touchUI else Input.MOUSE_MODE_VISIBLE
@@ -165,14 +166,14 @@ func home():
 	dog.position = Vector3(1.48,.01,5.02)
 	dog.destination = dog.position
 	dog.act("lie",999999.)
-	dog.rotation.y = -1.23
+	dog.rotation.y = 2.19
 	dog.torso.position.y = .23
 	dog.animate(0.,Vector3.ZERO,-1,false)
 	menu_shot()
 	ui.home()
 
 func menu_shot():
-	stage.shot(Vector3(-5.4,1.57,16.3),Vector3(-3.7,1.7,4.4),39.)
+	stage.shot(Vector3(-5.4,1.57,16.3),Vector3(-3.14,1.7,4.4),maxf(39.,53.*size.y/size.x))
 
 func recent():
 	for i in [cfg.latest,1,2,3]:
@@ -371,7 +372,8 @@ func story(kind):
 	transition(kind)
 	if kind=="intro":
 		dog.position = Vector3(.38,0,4.91)
-		dog.act("sit",20.)
+		dog.act("wait",20.)
+		dog.look = Vector3(1.7,.0,7.)
 		dog.rotation.y = PI
 		hero.visible = true
 		hero.rotation.y = PI
@@ -484,8 +486,8 @@ func dog_action(kind):
 	play()
 
 func dog_shot(offset=false):
-	var center = dog.position+Vector3.UP*.43
-	var side = Vector3(-1.3,.73,.77)
+	var center = dog.position+Vector3.UP*.38
+	var side = Vector3(-1.23,.56,.63)
 	if dog.follow: side = Vector3(.9,.9,1.04)
 	stage.shot(center+side,center+(Vector3(-.18,0,-.29) if offset else Vector3.ZERO),52)
 
@@ -791,6 +793,22 @@ func _input(e):
 		if e is InputEventScreenDrag and e.position.x>size.x*.5: spin(-e.relative.x*.012)
 	if mode=="play":
 		if cfg.touchUI and e is InputEventMouse: return
+		if cfg.touchUI and e is InputEventScreenTouch:
+			if e.pressed:
+				for button in ui.touches:
+					if button.get_global_rect().has_point(e.position):
+						var action_id = ui.touches[button]
+						get_viewport().set_input_as_handled()
+						if action_id=="run":
+							sprint_id = e.index
+							sprint(true)
+						else: action(action_id)
+						return
+			elif sprint_id==e.index:
+				sprint(false)
+				sprint_id = -1
+				get_viewport().set_input_as_handled()
+				return
 		if e is InputEventMouseMotion or e is InputEventScreenDrag or e is InputEventScreenTouch:
 			controls.pointer(e,ui.center,ui.radius,size.x)
 		if e is InputEventKey or e is InputEventMouseButton:
@@ -927,7 +945,9 @@ func _process(delta):
 	audio.ambience(dt,wet,stage.eye.position.z<4.,controls.pos.distance_to(shop.points.fridge))
 	var v = Indicator.read(s.customer.get("id",-1),"dog") if slot and not s.customer.is_empty() else -1
 	if mode!="pause":
-		var signal_id = dog.animate(dt,controls.pos,v,slot and s.shift>3 and v<0)
+		if (mode=="dog" or (mode=="inspect" and selection==2)) and dog.mode in ["sleep","rest","lie"]:
+			dog.act("sit",2.)
+		var signal_id = dog.animate(dt,stage.eye.position if mode=="dog" or (mode=="inspect" and selection==2) else controls.pos,v,slot and s.shift>3 and v<0)
 		if signal_id==0:
 			audio.play("growl","Dog")
 			sound_caption(run.s.profile.dog+t(" knurrt"," growls"))

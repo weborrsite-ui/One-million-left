@@ -8,7 +8,7 @@ varying vec3 wp;
 void vertex(){ wp = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
 float hash(vec2 p){vec3 a = fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 void fragment(){
- vec2 uv=pattern==1.?wp.xz:vec2(wp.x+wp.z,wp.y);
+ vec2 uv=pattern==2.?vec2(wp.x+wp.z,wp.y):wp.xz;
  vec2 p=floor(uv*detail)/detail;
  float grit=hash(p)+.7*hash(floor(p*4.))+.4*hash(floor(p*1.5));
  float wear=smoothstep(.95,1.8,grit);

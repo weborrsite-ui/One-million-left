@@ -1,0 +1,73 @@
+name: Native offline builds
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  builds:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      XDG_DATA_HOME: ${{ github.workspace }}/.ci/data
+      XDG_CONFIG_HOME: ${{ github.workspace }}/.ci/config
+      GODOT_SILENCE_ROOT_WARNING: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch and verify Godot 4.7.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          url=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable
+          curl -fLsS --retry 4 "${url}_linux.x86_64.zip" -o godot.zip
+          curl -fLsS --retry 4 "${url}_export_templates.tpz" -o templates.tpz
+          echo '9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  godot.zip' | sha512sum -c
+          echo 'ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079  templates.tpz' | sha512sum -c
+          unzip -q godot.zip
+          mv Godot_v4.7.2-stable_linux.x86_64 godot
+          chmod +x godot
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          dir="$XDG_DATA_HOME/godot/export_templates/4.7.2.stable"
+          mkdir -p "$dir"
+          unzip -jq templates.tpz 'templates/android*.apk' 'templates/windows_release_x86_64*.exe' templates/version.txt templates/ios.zip -d "$dir"
+      - name: Import and test
+        run: |
+          godot --headless --import
+          bash scripts/test.sh
+      - name: Export signed test APK and self-contained EXE
+        env:
+          ANDROID_TEST_KEYSTORE: ${{ secrets.ANDROID_TEST_KEYSTORE }}
+        run: bash scripts/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OneMillionLeft-Android
+          path: build/OneMillionLeft.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OneMillionLeft-Windows
+          path: build/OneMillionLeft.exe
+          if-no-files-found: error
+          retention-days: 14
+      - name: Export unsigned Xcode project
+        run: bash scripts/export-ios.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OneMillionLeft-Xcode
+          path: build/ios
+          if-no-files-found: error
+          retention-days: 14
