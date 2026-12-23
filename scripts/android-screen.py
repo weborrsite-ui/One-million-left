@@ -1,0 +1,51 @@
+"""Check rendered game UI on a disposable, freshly installed emulator."""
+import io
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from PIL import Image
+
+
+def adb(*args):
+    return subprocess.check_output(["adb", *args], timeout=30)
+
+
+def capture(name):
+    data = adb("exec-out", "screencap", "-p")
+    Path(name + ".png").write_bytes(data)
+    image = Image.open(io.BytesIO(data)).convert("RGB")
+    if image.width < image.height:
+        return None
+    return image.resize((1280, 720))
+
+
+def orange(image, rect):
+    if image is None:
+        return False
+    pixels = list(image.crop(rect).getdata())
+    return sum(r > 185 and 45 < g < 150 and b < 117 for r, g, b in pixels) > len(pixels) * 0.39
+
+
+def wait_for(name, ready):
+    deadline = time.monotonic() + 220
+    while time.monotonic() < deadline:
+        frame = capture(name)
+        if ready(frame):
+            print(name, "rendered")
+            return
+        windows = adb("shell", "dumpsys", "window", "windows").decode(errors="replace")
+        focus = next((line for line in windows.splitlines() if "mCurrentFocus" in line), "")
+        print(name, focus, flush=True)
+        if "Application Not Responding" in focus or "Not Responding:" in windows:
+            adb("shell", "input", "keyevent", "BACK")
+        if "ImmersiveModeConfirmation" in windows and frame is not None and frame.getpixel((640, 210))[0] > 200:
+            adb("shell", "input", "tap", "1160", "521")
+        time.sleep(4)
+    sys.exit("Expected game UI missing: " + name)
+
+
+wait_for("launch", lambda img: orange(img, (100, 362, 390, 387)))
+adb("shell", "input", "tap", "219", "376")
+wait_for("creation", lambda img: orange(img, (100, 575, 510, 616)))
