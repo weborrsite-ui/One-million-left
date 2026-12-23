@@ -8,12 +8,18 @@ func _ready():
 	stage.shot(Vector3(0,1.7,5),Vector3.ZERO)
 	stage.scene.add_child(shop)
 	shop.build([],1,{})
+	feed.setup(stage,shop,{})
 	_spawn()
 
 func _process(dt):
-	controls.walk(dt,shop.walls,stage.eye)
+	if Input.is_action_just_pressed("cams"):
+		viewing = not viewing
+		if viewing: feed.tune(1)
+		else: feed.stop()
+	if viewing: feed.update(dt)
+	else: controls.walk(dt,shop.walls,stage.eye)
 	npc.travel(dt)
-	npc.pose(dt,Indicator.effect(sample_id,false))
+	npc.pose(dt,Indicator.effect(sample_id,viewing))
 	if npc.at_till and Input.is_action_just_pressed("use"):
 		npc.queue_free()
 		_spawn()
@@ -27,6 +33,8 @@ func _input(e):
 	controls.pointer(e, Vector2(130,size.y-135),96,size.x)
 const Indicator = preload("res://game/indicator.gd")
 var sample_id = -1
+var feed = preload("res://world/cctv.gd").new()
+var viewing = false
 var npc
 func _spawn():
 	npc = preload("res://world/customer.gd").new()
