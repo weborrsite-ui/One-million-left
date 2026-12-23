@@ -1,5 +1,6 @@
 extends RefCounted
 const Economy = preload("res://game/economy_config.gd")
+const Mail = preload("res://game/mail.gd")
 const Indicator = preload("res://game/indicator.gd")
 const Ending = preload("res://game/ending_controller.gd")
 var rng = RandomNumberGenerator.new()
@@ -13,7 +14,7 @@ func start(profile,seed_value=0):
 		"best":Economy.START,"shifts":0,"visits":0,"stock":Economy.STOCK,"dirt":2,"food":1,"water":1,
 		"status":"active","million":false,"story":0,"customer":{},"gap":1.5,"last_scare":-1,
 		"event":0,"event_left":0.,"next_event":45.,"pos":[3.47,1.58,.13,PI,-.1],"rng":str(rng.state),
-		"intro":true,"care":0,"follow":false,"decor":false,"summary":false}
+		"intro":true,"reminder":0,"care":0,"follow":false,"decor":false,"summary":false}
 
 func load_data(saved):
 	start(saved.profile)
@@ -57,7 +58,7 @@ func tick(dt):
 		s.event = rng.randi_range(1,9)
 		s.event_left = [0.,1.35,40.,14.,3.,5.,3.,11.,50.,32.,6.][s.event]
 		s.next_event = rng.randf_range(42,112)
-		if s.event==9: s.story += 1
+		if s.event==9: s.reminder = rng.randi_range(0,3)
 	if s.customer.is_empty():
 		s.gap -= dt
 		if s.gap<=0:
@@ -120,13 +121,14 @@ func decide(repel):
 	if s.visits%5==0: s.dirt = mini(8,s.dirt+1)
 	if s.stock<2 and "auto" in s.bought: restock()
 	s.best = maxi(s.best,s.cash)
+	s.story = Mail.chapter(s.best)
 	if s.visits%Economy.SHIFT==0:
 		s.shifts += 1
 		s.shift += 1
 		s.food = 0
 		s.water = 0
 		s.summary = true
-		if s.shifts%4==0: s.story += 1
+
 	s.gap = Economy.wait_time(rng,level(),s.event)
 	Ending.evaluate(s)
 	return outcome

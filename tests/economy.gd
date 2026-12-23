@@ -1,4 +1,5 @@
 extends SceneTree
+const Route = preload("res://game/route.gd")
 const Run = preload("res://game/run.gd")
 const E = Run.Economy
 func _initialize():
@@ -29,8 +30,7 @@ func _initialize():
 				run.spawn()
 				s.customer.ready = true
 				var defend = r.randf()>miss_rate if s.customer.id>=0 else r.randf()<.004
-				var route = 16.4 + (2.9 if run.level()>=3 and int(s.customer.seed)%2 else 0.)
-				seconds += s.gap+route/(1.24+.055*run.level())+1.97+examine
+				seconds += s.gap+Route.duration(s.customer,r)+examine
 				run.decide(defend)
 				if s.summary:
 					s.summary = false

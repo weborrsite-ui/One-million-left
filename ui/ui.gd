@@ -405,11 +405,14 @@ func checkout(view):
 		var box_width = minf(804,w-410)
 		var pos = Vector2((w-box_width)*.5+72,y+496)
 		var n = rect(self,pos,Vector2(box_width,98),Color("0c1416e8"),4)
-		var l = para(n,line,22,WHITE)
+		var l = text(n,"",22,WHITE)
+		l.clip_text = true
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.position = Vector2(12,2)
 		l.size = n.size-Vector2(24,4)
+		l.text = line
 	if view==1:
 		label(Vector2(w-245,y+36),"●  CAM  02   /   REC",20,FIRE)
 		fixed(Vector2(w-260,y+88),Vector2(219,50),t("Alle Kameras","All cameras"),game.cameras,0)

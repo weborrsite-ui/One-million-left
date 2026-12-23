@@ -81,7 +81,7 @@ func act(kind,duration=4.):
 		destination = Vector3(5.79 if kind=="eat" else 6.3,0,-.38)
 	elif kind=="sleep":
 		destination = rest
-	elif kind=="sit" or kind=="pet":
+	elif kind in ["sit","pet","wait","lie","bark"]:
 		destination = position
 
 func animate(dt,player,indicator,ill):

@@ -32,7 +32,6 @@ var autosave = 0.
 var selection = 0
 var item = 0
 var checks = []
-var return_to = ""
 var guide_origin = ""
 var settings_origin = ""
 var page = 0
@@ -42,20 +41,23 @@ var notice_until = 0.
 var subtitle = ""
 var subtitle_until = 0.
 var contact = ""
+var ambient_next = 12.
+var awareness_tick = 0.
 var hold_door = 0.
 var effect_left = 0.
 var defeat = ""
 var ghost
 var first_photo
 var old_event = 0
+var key_ring
 var step_index = 0
 var last_clock = ""
 var sleeping = false
 var camera_origin = ""
+var exit_pending = false
 var must_rebuild = false
 var scare_effect
 var talk_left = 0.
-var event_at = 0.
 var sprint_id = -1
 
 func _ready():
@@ -277,6 +279,13 @@ func make_hands():
 	hero.position = Vector3(-.69,0,4.92)
 	hero.bag.visible = false
 	hero.visible = false
+	key_ring = shop.group(hero.arms[1],Vector3(0,-.635,0))
+	for k in 2:
+		var key_part = shop.group(key_ring)
+		key_part.rotation.z = -.47+.88*k
+		shop.drum(key_part,Vector3.ZERO,Vector3(.095,.018,.095),"e4b761").rotation.x = PI/2
+		shop.box(key_part,Vector3(0,-.098,0),Vector3(.031,.158,.019),"c18942")
+		shop.box(key_part,Vector3(.024,-.15,0),Vector3(.039,.042,.022),"e4b761")
 
 func save():
 	if not slot: return
@@ -328,6 +337,7 @@ func options_page(i,keep=false):
 	if scroll: ui.scroll.set_deferred("scroll_vertical",scroll)
 
 func change(id,value):
+	if id=="text": ui.f=value
 	if id=="res" or id in Setting.Sound.BUS or id=="fov": value = roundi(value)
 	if id=="preset":
 		settings.preset(value)
@@ -568,12 +578,15 @@ func leave_cameras():
 func resolve(repel):
 	if not is_instance_valid(npc) or not npc.at_till: return
 	var old = run.s.cash
+	var chapter = run.s.story
+	if mode=="inspect" and selection==1: feed.stop()
 	var result = run.decide(repel)
 	if result=="empty":
 		announce(t("Keine Ware. Im Laden-Menü nachbestellen.","Out of stock. Restock in Shop."))
 		play()
 		return
 	if result=="": return
+	if chapter!=run.s.story: announce(t("Neue Nachricht im Ladenmenü","New message in shop menu"),6.)
 	save()
 	refresh_shop()
 	transition("result")
@@ -666,16 +679,11 @@ func ending(stay):
 	else: stats()
 
 func letter(index):
-	var d = run.s.profile.dog
-	var n = run.s.profile.name
-	var post = [
-		t("%s, bitte achte auf die Atmung von %s. Kleine Pausen helfen.","%s, watch how %s breathes. Short rests help.") % [n,d],
-		t("Die Laborwerte von %s sind da. Die Therapie bleibt experimentell. Wir halten den Termin offen.","We have %s’s results. Treatment is still experimental. We’re holding the appointment.") % d,
-		t("%s, erinnerst du dich an den ersten Spaziergang? %s wollte nie zurück zum Auto. — Mama","%s, remember that first walk? %s never wanted to go back to the car. — Mum") % [n,d],
-		t("Wenn %s müde wird, bleib einen Augenblick dabei. Deine Stimme ist vertraut.","When %s gets tired, stay close for a moment. Your voice is familiar.") % d,
-		t("%s, dein Vater hat noch das alte Halsband gefunden. Wir bringen es morgen. — Mama","%s, Dad found the old collar. We’ll bring it tomorrow. — Mum") % n,
-		t("Das Team in der Klinik fragt nach %s. Frisches Wasser und Ruhe bleiben wichtig.","The team here asks about %s. Fresh water and rest are still important.") % d]
-	return post[index%post.size()]
+	return Run.Mail.message(index,run.s.profile,cfg.en)
+
+func reminder():
+	var line = [t("Kurze Ruhepausen einlegen.","Take short rests."),t("Frisches Wasser bereitstellen.","Keep fresh water nearby."),t("Die Station bleibt erreichbar.","The ward is available."),t("Wir denken an euch.","We’re thinking of you.")][run.s.reminder]
+	return t("Klinik   /   ","Hospital   /   ")+line
 
 func announce(line,seconds=3.):
 	notice = line
@@ -723,6 +731,7 @@ func hud():
 
 func action(id):
 	if mode!="play": return
+	if id in ["primary","use"]: contact = context()
 	match id:
 		"pause": pause()
 		"bag": management()
@@ -761,7 +770,7 @@ func sprint(held):
 
 func back():
 	match mode:
-		"home": get_tree().quit()
+		"home": shutdown()
 		"play": pause()
 		"pause","dog","shop","inspect","manual": play()
 		"camera": leave_cameras()
@@ -834,11 +843,19 @@ func on_resize():
 	elif mode in ["intro","loss"]: show_story(selection)
 	elif mode=="manual": manual()
 
+func shutdown():
+	if exit_pending: return
+	exit_pending = true
+	save()
+	set_process(false)
+	audio.silence()
+	await get_tree().create_timer(.12).timeout
+	get_tree().quit()
+
 func _notification(what):
 	if mode.is_empty(): return
 	if what==NOTIFICATION_WM_CLOSE_REQUEST:
-		save()
-		get_tree().quit()
+		shutdown()
 	elif what==NOTIFICATION_WM_GO_BACK_REQUEST: back()
 	elif what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		sleeping = true
@@ -865,14 +882,22 @@ func live(dt):
 			6: announce(t("Lieferung verspätet","Delivery delayed"))
 			7: announce(t("Stoßzeit","Rush hour"))
 			8: sound_caption(t("Schritte auf dem Parkplatz","Steps outside"))
-			9: announce(t("Neue Post der Klinik","New mail from the hospital"))
+			9: announce(reminder(),5.)
 	if is_instance_valid(npc):
 		var last_z = npc.position.z
 		if npc.travel(dt):
 			audio.play("voice","Voices",.74+.08*(npc.profile.seed%8))
 			talk_left = 1.
+			if cfg.sub:
+				subtitle = "„"+Indicator.words(npc.profile,cfg.en)+"“"
+				subtitle_until = elapsed+3.8
 			announce(t("Kunde wartet an der Kasse","Customer at the till"))
 			save()
+		if last_z<=4. and not npc.at_till and npc.pause<=0:
+			ambient_next -= dt
+			if ambient_next<=0:
+				audio.play("step","Effects",.74,-20.-minf(24.,npc.position.distance_to(controls.pos)*2))
+				ambient_next = .46
 		if last_z>4. and npc.position.z<=4.:
 			audio.play("chime")
 			sound_caption(t("Ladenglocke","Door chime"))
@@ -889,7 +914,12 @@ func live(dt):
 			audio.play("step","Effects",randf_range(.85,1.15),-16.)
 			step_index = int(controls.stride/PI)
 		if cfg.blur: stage.film.set_shader_parameter("trail",controls.turning*.012)
-		hud()
+		awareness_tick -= dt
+		if awareness_tick<=0.:
+			awareness_tick = .05
+			hud()
+		elif cfg.touchUI:
+			ui.thumb.position = ui.center+controls.stick*ui.radius-Vector2(32,32)
 	elif mode=="camera": feed.update(dt)
 
 func movie(dt):
@@ -903,7 +933,9 @@ func movie(dt):
 			if part==1: audio.play("chime","Effects",1.3,-17.)
 		match part:
 			0: stage.shot(Vector3(1.7,.95,6.96-timer*.072),Vector3(.32,.68,4.91),40.)
-			1: stage.shot(Vector3(-2,1.46,12.7-timer*.16),Vector3(0,1.86,4.91),52.)
+			1:
+				if timer<6.35: stage.shot(Vector3(-1.35,.76,5.75),key_ring.global_position,36.)
+				else: stage.shot(Vector3(-2,1.46,12.7-timer*.16),Vector3(0,1.86,4.91),52.)
 			2: stage.shot(Vector3(-.25,1.5,2.79),Vector3(1.+(timer-9.6)*.58,1.,-.8),68.)
 		hero.pose(dt)
 	else:
@@ -928,7 +960,6 @@ func _process(delta):
 	if mode=="home":
 		menu_shot()
 		stage.eye.position.x += .048*sin(elapsed*.26)
-	if mode=="create": dog.rotation.y = PI+preview_angle
 	if mode=="dog": dog_shot(true)
 	var at_door = controls.pos.distance_to(Vector3(0,1.58,4))<1.6
 	var cctv = mode=="camera" or (mode=="inspect" and selection==1)

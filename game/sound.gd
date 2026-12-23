@@ -105,3 +105,12 @@ func ambience(dt,wet,inside,dist):
 		next_note = rng.randf_range(3.,7.)
 		if fmod(clock,64.)<36.:
 			play("piano","Music",[.5,.667,.75,.944,1.][rng.randi()%5],-23.)
+
+func silence():
+	for p in pool+loopers.values():
+		p.stop()
+		p.stream = null
+	bank.clear()
+
+func _exit_tree():
+	silence()

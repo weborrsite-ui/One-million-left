@@ -111,6 +111,8 @@ func test():
 	for i in 3: game.customize("breed",i)
 	game.begin()
 	expect(game.mode=="intro","new game")
+	for i in 12: game._process(.1)
+	expect(game.dog.position.distance_to(Vector3(.38,0,4.91))<.1,"dog stays in intro frame")
 	game.finish_story()
 	game.guide()
 	game.back_guide()
@@ -120,11 +122,27 @@ func test():
 	expect(is_instance_valid(game.npc) and game.npc.at_till,"shopper reaches register")
 	expect(game.contact=="till","till is initially reachable")
 	game.run.s.customer.id = -1
-	game.inspect()
+	var finger = InputEventScreenTouch.new()
+	finger.pressed = true
+	finger.position = game.ui.center-Vector2(0,40)
+	game._input(finger)
+	finger.index = 1
+	finger.position = Vector2(game.size.x*.62,310)
+	game._input(finger)
+	finger.index = 2
+	finger.position = game.ui.use_button.get_global_rect().get_center()
+	game._input(finger)
+	expect(game.mode=="inspect","third finger can interact while moving and looking")
 	for i in 5:
 		game.inspect(i)
 		game._process(.05)
 		expect(game.mode=="inspect","channel "+str(i))
+		var found = false
+		for el in game.ui.get_children():
+			for line in el.get_children():
+				if line is Label and line.text==game.observe(i):
+					found = el.get_global_rect().encloses(line.get_global_rect())
+		expect(found,"checkout readout stays inside panel "+str(i))
 	game.cameras()
 	for i in 5:
 		game.switch_camera(i)
@@ -135,6 +153,15 @@ func test():
 	for i in 13: game._process(.1)
 	game.care()
 	game.dog_action("pet")
+	game.run.s.food = 0
+	game.run.s.water = 0
+	game.dog_action("eat")
+	game.dog_action("drink")
+	expect(game.run.s.food and game.run.s.water,"pet care")
+	game.run.s.stock = 0
+	game.restock()
+	game.clean()
+	expect(game.run.s.stock==12 and not game.run.s.dirt,"shop care")
 	game.pause()
 	game.quit_to_menu()
 	game.resume_last()
@@ -146,6 +173,8 @@ func test():
 		expect(game.files.read(1).lives==2-i,"persist strikes immediately")
 		for k in 16: game._process(.1)
 	expect(game.mode=="loss" and not game.run.active(),"game over")
+	for i in 10: game._process(.1)
+	expect(game.dog.position.distance_to(Vector3(1.34,0,1.14))<.1,"dog stays at door")
 	game.finish_story()
 	game.home()
 	game.character(2)
@@ -164,6 +193,21 @@ func test():
 		await process_frame
 	expect(game.run.level()==5 and game.feed.feeds.size()==7,"premium")
 	game.play()
+	for id in 100:
+		scenario(id)
+		for j in 5:
+			game.inspect(j)
+			game._process(.1)
+			var clue = game.observe(j)
+			expect(not clue.is_empty(),"observation "+str(id)+" "+str(j))
+		game.resolve(true)
+		for i in 10: game._process(.1)
+		if game.mode=="summary": game.continue_shift()
+		if game.mode=="clinic": game.ending(true)
+		await process_frame
+	game.run.s.million = false
+	game.run.s.shift = 1
+	game.run.s.shifts = 0
 	game.run.s.visits = 15
 	scenario(62)
 	game.resolve(true)

@@ -71,3 +71,67 @@ jobs:
           path: build/ios
           if-no-files-found: error
           retention-days: 14
+  windows-smoke:
+    needs: builds
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: OneMillionLeft-Windows
+      - name: Launch exported Windows game
+        shell: pwsh
+        run: |
+          $game = Start-Process .\OneMillionLeft.exe -ArgumentList '--headless','--audio-driver','Dummy','--quit-after','45','--log-file',"$pwd\smoke.log" -PassThru
+          if (-not $game.WaitForExit(60000)) { throw 'Windows startup timed out' }
+          Get-Content smoke.log
+          if ($game.ExitCode -ne 0 -or (Select-String -Path smoke.log -Pattern 'SCRIPT ERROR|^ERROR:')) { throw 'Windows launch failed' }
+  android-smoke:
+    needs: builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: OneMillionLeft-Android
+      - name: Start an offline Android guest and check native startup
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME"
+          export PATH="$sdk/emulator:$sdk/platform-tools:$sdk/cmdline-tools/latest/bin:$PATH"
+          image='system-images;android-35;default;x86_64'
+          sdkmanager --install 'emulator' 'platform-tools' "$image" >/dev/null
+          echo no | avdmanager create avd -n test -k "$image" --device pixel_4
+          if [[ -e /dev/kvm && ! -w /dev/kvm ]]; then
+            sudo chown "$(id -u)" /dev/kvm
+          fi
+          emulator -avd test -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader -camera-back none -camera-front none > emulator.log 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done' || { tail -60 emulator.log; exit 1; }
+          adb shell input keyevent 82
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb install OneMillionLeft.apk
+          adb logcat -c
+          app=games.onemillionleft.nightshift
+          adb shell monkey -p "$app" -c android.intent.category.LAUNCHER 1
+          sleep 18
+          adb exec-out screencap -p > launch.png
+          adb logcat -d -s godot:I AndroidRuntime:E > game.log
+          cat game.log
+          adb shell pidof "$app"
+          if grep -Eq 'SCRIPT ERROR|FATAL EXCEPTION|Failed to load' game.log; then exit 1; fi
+          adb shell input keyevent 3
+          sleep 1
+          adb shell monkey -p "$app" -c android.intent.category.LAUNCHER 1
+          sleep 3
+          adb shell pidof "$app"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-launch-test
+          path: |
+            launch.png
+            game.log
+          retention-days: 7

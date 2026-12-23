@@ -70,6 +70,10 @@ func build(bought,level,settings):
 	for p in [Vector3(3.2,2.8,1.75),Vector3(-3,2.75,-1.8),Vector3(2,2.89,-4.5),Vector3(-4,2.7,-8),Vector3(4,2.7,-8)]:
 		var l = lamp(self,p,"fff2da" if p.x>0 else "b2e2f1",1.,6.3)
 		lamps.append(l)
+	if opts.get("lighting",1)==2:
+		var feature = lamp(self,Vector3(3.55,3.04,2.4),"ffdca7",1.,4.7)
+		feature.shadow_enabled = opts.get("shadow",1)>0
+		lamps.append(feature)
 	if right>7:
 		lamps.append(lamp(self,Vector3(right-2,2.7,-2),"fff5e0",1.3,6.))
 	front()

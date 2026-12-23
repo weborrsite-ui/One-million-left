@@ -1,5 +1,6 @@
 extends "res://world/kit.gd"
 
+const Route = preload("res://game/route.gd")
 const SKIN = ["dba882","9e6852","734b39","e9b894","ba7856","f0cfa5"]
 const HAIR = ["2e231e","211e21","ac834e","7f4630","bcb8b3","5a4232"]
 const COATS = ["4b6957","974734","466179","a98542","664e64","6f5f4c","555154","648080"]
@@ -29,7 +30,7 @@ func create(data,model):
 	var coat = COATS[r.randi()%8]
 	var cut = r.randi()%6
 	var trousers = ["303742","453e3b","424b58","35342f"][r.randi()%4]
-	move_speed = r.randf_range(1.05,1.43)+.055*data.level
+	move_speed = Route.speed(r,data.level)
 	base_scale = Vector3(r.randf_range(.85,1.12),r.randf_range(.95,1.09),1)
 	body = group(self)
 	body.scale = base_scale
@@ -83,20 +84,14 @@ func create(data,model):
 	for s in [-1,1]:
 		box(bag,Vector3(0,.032,s*.091),Vector3(.016,.16,.026),"ccb28d")
 	bag.visible = false
-	position = Vector3(0,0,8.35)
-	var lane = [-3.15,-.25,2.52][int(data.seed)%3]
-	path = [Vector3(0,0,2.71),Vector3(lane,0,1.04),Vector3(lane,0,-1.7),Vector3(lane,0,.92),Vector3(1.,0,2.62),Vector3(3.47,0,2.59)]
-	if data.level>=3 and int(data.seed)%2:
-		path.insert(3,Vector3(lane,0,-4.75))
-		path.insert(4,Vector3(2.6,0,-4.75))
-		path.insert(5,Vector3(2.6,0,.78))
-		path.remove_at(6)
+	position = Route.START
+	path = Route.points(data)
 	if data.ready:
 		arrive()
 
 func arrive():
 	path.clear()
-	position = Vector3(3.47,0,2.59)
+	position = Route.COUNTER
 	bag.visible = true
 	rotation.y = 0
 	at_till = true

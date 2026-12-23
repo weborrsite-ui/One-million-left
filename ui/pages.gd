@@ -79,7 +79,7 @@ func ledger(tab):
 		2: report(p,s)
 		3:
 			text(p,t("Tierklinik   /   ","Animal hospital   /   ")+s.profile.dog,25)
-			for i in range(mini(6,s.story+1)):
+			for i in range(s.story+1):
 				para(p,game.letter(s.story-i))
 			para(p,t("Mama   /   Denk an die alte Aufnahme im Büro. Ich hatte die Kamera am ersten Tag auf dem Parkplatz liegen lassen.","Mum   /   Look at the old photo in the office. I left the camera in the car park on our first day."),21,WHITE)
 
