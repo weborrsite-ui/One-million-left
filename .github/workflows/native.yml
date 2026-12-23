@@ -114,7 +114,7 @@ jobs:
           if [[ -e /dev/kvm && ! -w /dev/kvm ]]; then
             sudo chown "$(id -u)" /dev/kvm
           fi
-          emulator -avd oml -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader -camera-back none -camera-front none > emulator.log 2>&1 &
+          emulator -avd oml -no-window -no-snapshot -no-boot-anim -no-audio -gpu swangle -camera-back none -camera-front none > emulator.log 2>&1 &
           pid=$!
           trap 'adb emu kill || true' EXIT
           for n in {1..100}; do
@@ -125,6 +125,8 @@ jobs:
           adb shell getprop sys.boot_completed | grep -q 1 || { tail -60 emulator.log; exit 1; }
           adb shell wm size 720x1280
           adb shell input keyevent 82
+          # Only the disposable API 35 test guest. Avoid the system fullscreen tip over the game.
+          adb shell settings put secure immersive_mode_confirmations confirmed
           adb shell svc wifi disable
           adb shell svc data disable
           adb install OneMillionLeft.apk
@@ -136,10 +138,12 @@ jobs:
           adb logcat -d -s godot:I AndroidRuntime:E > game.log
           cat game.log
           adb shell pidof "$app"
-          if grep -Eq 'SCRIPT ERROR|FATAL EXCEPTION|Failed to load' game.log; then exit 1; fi
           adb shell input tap 219 376
-          sleep 4
+          sleep 8
           adb exec-out screencap -p > creation.png
+          adb logcat -d -s godot:I AndroidRuntime:E > game.log
+          if grep -Eiq 'SCRIPT ERROR|FATAL EXCEPTION|Failed to load|program linking failed|shader failed to compile' game.log; then exit 1; fi
+          if cmp -s launch.png creation.png; then echo 'Frame did not change after input'; exit 1; fi
           adb shell input keyevent 3
           sleep 1
           adb shell monkey -p "$app" -c android.intent.category.LAUNCHER 1
