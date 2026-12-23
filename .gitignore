@@ -1,0 +1,9 @@
+.godot/
+build/
+*.keystore
+*.jks
+*.apk
+*.exe
+*.pck
+export_credentials.cfg
+.DS_Store
