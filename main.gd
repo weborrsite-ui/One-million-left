@@ -13,7 +13,7 @@ func _ready():
 func _process(dt):
 	controls.walk(dt,shop.walls,stage.eye)
 	npc.travel(dt)
-	npc.pose(dt)
+	npc.pose(dt,Indicator.effect(sample_id,false))
 	if npc.at_till and Input.is_action_just_pressed("use"):
 		npc.queue_free()
 		_spawn()
@@ -25,8 +25,11 @@ func _input(e):
 	if e.is_action_pressed("pause"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	controls.pointer(e, Vector2(130,size.y-135),96,size.x)
+const Indicator = preload("res://game/indicator.gd")
+var sample_id = -1
 var npc
 func _spawn():
 	npc = preload("res://world/customer.gd").new()
 	stage.scene.add_child(npc)
+	sample_id = randi()%100
 	npc.create({"seed":randi(),"special":false,"level":1,"mood":1,"ready":false},1)
