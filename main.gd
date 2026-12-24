@@ -1,5 +1,7 @@
 extends Control
 const Manifestation = preload("res://world/manifestation.gd")
+const Clerk = preload("res://world/clerk.gd")
+const Fitting = preload("res://world/fitting.gd")
 const Person = preload("res://world/customer.gd")
 const Pet = preload("res://world/dog.gd")
 const Shop = preload("res://world/shop.gd")
@@ -25,8 +27,10 @@ var tool_mesh
 var slot = 0
 var mode = ""
 var edit = {}
+var fitting
+var drag_id = -1
 var rotating = false
-var preview_angle = -.48
+var drag_start = Vector2.ZERO
 var timer = 0.
 var elapsed = 0.
 var autosave = 0.
@@ -98,6 +102,10 @@ func key(id):
 	return OS.get_keycode_string(cfg[id])
 
 func transition(next):
+	if is_instance_valid(fitting) and next!="create":
+		fitting.free()
+		fitting = null
+	drag_id = -1
 	if fright.active: fright.exit_stage(stage)
 	if mode=="camera":
 		feed.stop()
@@ -148,11 +156,11 @@ func show_photo():
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	shop.picture.material_override = m
 
-func make_pet(breed):
+func make_pet(breed,collar=0):
 	if is_instance_valid(dog): dog.free()
 	dog = Pet.new()
 	stage.scene.add_child(dog)
-	dog.create(breed,int(cfg.model))
+	dog.create(breed,int(cfg.model),Clerk.COLLARS[collar])
 	dog.follow = run.s.follow
 
 func clear_actors():
@@ -218,21 +226,56 @@ func select_slot(id,new):
 	ui.button(col,t("Weiter","Continue"),character.bind(id),3)
 
 func character(id):
-	edit = {"name":"Alex","skin":1,"hair":2,"dog":"Milo","breed":0,"slot":id}
-	customize("breed",0)
-
-func customize(field,value):
-	edit[field] = value
+	edit = {"name":"Alex","skin":0,"hair":0,"cut":0,"jacket":0,"dog":"Milo","breed":0,"collar":0,"slot":id}
 	transition("create")
-	make_pet(edit.breed)
-	dog.position = Vector3(.9,.0,5.08)
-	dog.act("sit",999999.)
-	dog.destination = dog.position
-	stage.shot(Vector3(.9,.72,7.44),Vector3(.105,.5,5.13),36)
+	dog.visible = false
+	fitting = Fitting.new()
+	stage.scene.add_child(fitting)
+	fitting.build(edit)
+	fitting.animate(0.,stage,size)
 	ui.character(edit)
 
+func customize(field,value):
+	if mode!="create" or edit[field]==value: return
+	edit[field] = value
+	if field in ["collar","breed"]: fitting.update_dog(edit)
+	else: fitting.update_actor(edit)
+	ui.editor.sync()
+
+func random_style():
+	for field in (["breed","collar"] if fitting.tab else ["skin","hair","cut","jacket"]):
+		var length = 3 if field=="breed" else (Clerk.CUTS.size() if field=="cut" else 6)
+		edit[field] = (edit[field]+randi_range(1,length-1))%length
+	if fitting.tab: fitting.update_dog(edit)
+	else: fitting.update_actor(edit)
+	ui.editor.sync()
+
 func spin(amount):
-	preview_angle += amount
+	if mode=="create": fitting.turn(amount)
+
+func preview_input(e):
+	# A drag belongs to the finger that started it, even over the edge of the panel.
+	if e is InputEventMouse and e.device==InputEvent.DEVICE_ID_EMULATION: return
+	if e is InputEventScreenTouch:
+		if e.pressed and drag_id<0 and ui.editor.draggable(e.position):
+			drag_id = e.index
+			drag_start = e.position
+		elif not e.pressed and e.index==drag_id:
+			drag_id = -1
+			preview_pick(e.position)
+	elif e is InputEventScreenDrag and e.index==drag_id:
+		fitting.turn(-e.relative.x*.012,true)
+	elif e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
+		if rotating and not e.pressed: preview_pick(e.position)
+		rotating = e.pressed and ui.editor.draggable(e.position)
+		if rotating: drag_start = e.position
+	elif e is InputEventMouseMotion and rotating:
+		fitting.turn(-e.relative.x*.012,true)
+
+func preview_pick(pos):
+	if fitting.zoom or pos.distance_to(drag_start)>10: return
+	var target = fitting.pick(pos,stage,size)
+	if target>=0: ui.editor.select_tab(target)
 
 func begin():
 	slot = edit.slot
@@ -252,7 +295,7 @@ func load_slot(id):
 func restore():
 	clear_actors()
 	rebuild()
-	make_pet(run.s.profile.breed)
+	make_pet(run.s.profile.breed,run.s.profile.get("collar",0))
 	notice_until = 0.
 	subtitle_until = 0.
 	var p = run.s.pos
@@ -273,12 +316,11 @@ func restore():
 func make_hands():
 	tool_mesh = preload("res://world/pistol.gd").new()
 	stage.eye.add_child(tool_mesh)
-	tool_mesh.build(Person.SKIN[run.s.profile.skin])
-	hero = Person.new()
+	tool_mesh.build(Person.SKIN[run.s.profile.skin],Clerk.JACKETS[run.s.profile.get("jacket",0)])
+	hero = Clerk.new()
 	stage.scene.add_child(hero)
-	hero.create({"seed":43,"level":1,"ready":true,"mood":1,"special":false,"skin":run.s.profile.skin,"hair":run.s.profile.hair},1)
+	hero.create(run.s.profile)
 	hero.position = Vector3(-.69,0,4.92)
-	hero.bag.visible = false
 	hero.visible = false
 	key_ring = shop.group(hero.arms[1],Vector3(0,-.635,0))
 	for k in 2:
@@ -741,6 +783,9 @@ func sprint(held):
 	else: Input.action_release("run")
 
 func back():
+	if mode=="create" and get_viewport().gui_get_focus_owner() is LineEdit:
+		get_viewport().gui_release_focus()
+		return
 	match mode:
 		"home": shutdown()
 		"play": pause()
@@ -773,10 +818,7 @@ func _input(e):
 		toggle_night()
 		get_viewport().set_input_as_handled()
 		return
-	if mode=="create":
-		if e is InputEventMouseButton and e.position.x>size.x*.5: rotating = e.pressed
-		if e is InputEventMouseMotion and rotating: spin(-e.relative.x*.012)
-		if e is InputEventScreenDrag and e.position.x>size.x*.5: spin(-e.relative.x*.012)
+	if mode=="create": preview_input(e)
 	if mode=="play":
 		if cfg.touchUI and e is InputEventMouse:
 			# Touch is handled immediately per finger below. Do not let the
@@ -819,7 +861,12 @@ func on_resize():
 	elif mode=="play": play()
 	elif mode=="pause": pause()
 	elif mode=="settings": options_page(page,true)
-	elif mode=="create": customize("breed",edit.breed)
+	elif mode=="create":
+		drag_id = -1
+		rotating = false
+		ui.clear()
+		ui.character(edit)
+		fitting.animate(0.,stage,size)
 	elif mode=="mail": inbox()
 	elif mode in ["intro","loss"]: show_story(selection)
 	elif mode=="dog": care()
@@ -939,9 +986,9 @@ func movie(dt):
 			show_story(part)
 			if part==1: audio.play("keys","Effects",.92,-7.)
 		match part:
-			0: stage.shot(Vector3(1.7,.95,6.96-timer*.072),Vector3(.32,.68,4.91),40.)
+			0: stage.shot(Vector3(1.21,.95,7.77-timer*.036),Vector3(-.06,.975,4.91),43.)
 			1:
-				if timer<6.35: stage.shot(Vector3(-1.35,.76,5.75),key_ring.global_position,36.)
+				if timer<6.35: stage.shot(Vector3(-1.43,.72,5.65),key_ring.global_position-Vector3.UP*.135,38.)
 				else: stage.shot(Vector3(-2,1.46,12.7-timer*.16),Vector3(0,1.86,4.91),52.)
 			2: stage.shot(Vector3(-.25,1.5,2.79),Vector3(1.+(timer-9.6)*.58,1.,-.8),68.)
 		hero.pose(dt)
@@ -991,13 +1038,13 @@ func _process(delta):
 	audio.entrance(at_door,controls.pos.distance_to(shop.points.door),playing)
 	audio.ambience(dt,wet,stage.eye.position.z<4.,controls.pos.distance_to(shop.points.fridge),mode)
 	var v = Indicator.read(s.customer.get("id",-1),"dog") if slot and not s.customer.is_empty() else -1
-	if mode!="pause":
+	if mode=="create": fitting.animate(dt,stage,size)
+	elif mode!="pause":
 		if mode=="dog" and dog.mode in ["sleep","rest","lie"]:
 			dog.act("sit",2.)
 		var signal_id = dog.animate(dt,stage.eye.position if mode=="dog" else controls.pos,v,slot and s.shift>3 and v<0)
 		if signal_id==0:
 			audio.play("growl","Dog")
 			sound_caption(run.s.profile.dog+t(" knurrt"," growls"))
-	if mode=="create": dog.rotation.y = PI+preview_angle
 	if is_instance_valid(ui.fps):
 		ui.fps.text = str(Engine.get_frames_per_second())+" FPS"

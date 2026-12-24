@@ -163,6 +163,8 @@ jobs:
           path: |
             launch.png
             creation.png
+            outfit.png
+            companion.png
             tutorial.png
             equipped.png
             game.log

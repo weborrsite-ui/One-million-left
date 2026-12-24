@@ -214,6 +214,79 @@ func audio_and_scares():
 			fright.exit_stage(game.stage)
 			expect(not attack.playing and not fright.visible and game.stage.film.get_shader_parameter("black")==0.,"return to shop")
 
+func check_fitting_room():
+	var editor = game.ui.editor
+	var room = game.fitting
+	await process_frame
+	expect(room.actor.is_visible_in_tree() and room.pet.is_visible_in_tree() and not game.dog.visible,"shared 3D fitting room")
+	expect(room.pick(Vector2(792,309),game.stage,game.size)==0 and room.pick(Vector2(1004,453),game.stage,game.size)==1,"pick at supersampled resolution")
+	expect(game.files.read(1).is_empty(),"preview does not take a save")
+	editor.names[0].text = "Noa"
+	editor.names[0].text_changed.emit("Noa")
+	await tap_via_engine(editor.random_button)
+	expect(game.edit.name=="Noa" and game.edit.dog=="Milo" and game.edit.jacket!=0,"shuffle keeps names")
+	for i in game.Clerk.CUTS.size():
+		game.customize("cut",i)
+		expect(room.actor.profile.cut==i and editor.cut_label.text==game.Clerk.CUTS[i][1],"preview hairstyle "+str(i))
+	await tap_via_engine(editor.next)
+	expect(game.edit.cut==0,"cycle hairstyles")
+	await tap_via_engine(editor.prev)
+	expect(game.edit.cut==4,"reverse hairstyles")
+	for pair in [["skin",3],["hair",4],["jacket",2]]:
+		var field = pair[0]
+		await tap_via_engine(editor.colors[field][pair[1]][0])
+		expect(room.actor.profile[field]==pair[1] and editor.colors[field][pair[1]][1].visible,"touch swatch "+field)
+	var initial = room.angles[0]
+	await tap_via_engine(editor.spin_left)
+	expect(is_equal_approx(room.angles[0],initial+.59),"rotation button turns exactly once")
+	touch(1,Vector2(1004,453))
+	touch(1,Vector2(1004,453),false)
+	expect(room.tab==1 and editor.panels[1].visible,"select dog directly")
+	var drag = InputEventScreenDrag.new()
+	drag.relative = Vector2(96,0)
+	drag.position = Vector2(1100,453)
+	touch(2,Vector2(1004,453))
+	var dog_angle = room.angles[1]
+	drag.index = 3
+	game._input(drag)
+	expect(room.angles[1]==dog_angle,"second finger ignored")
+	drag.index = 2
+	game._input(drag)
+	touch(2,drag.position,false)
+	expect(room.angles[1]!=dog_angle and is_equal_approx(room.angles[0],initial+.59),"independent drag")
+	await tap_via_engine(editor.zoom)
+	game._process(.1)
+	expect(room.zoom and not room.actor.visible and room.pet.visible,"focus on dog")
+	for i in 3:
+		await tap_via_engine(editor.breeds[i][0])
+		expect(game.edit.breed==i and is_equal_approx(room.pet.size_factor,[1.,1.1,.8][i]),"dog choice "+str(i))
+	editor.names[1].text = "Keks"
+	editor.names[1].text_changed.emit("Keks")
+	await tap_via_engine(editor.colors.collar[3][0])
+	expect(game.edit.collar==3 and room.pet.mats.has(game.Clerk.COLLARS[3]),"collar mesh")
+	await tap_via_engine(editor.tabs[0][0])
+	game._process(.1)
+	expect(room.actor.visible and room.tab==0 and editor.subject.text=="Noa","return to portrait")
+	game.on_resize()
+	expect(game.ui.editor.names[1].text=="Keks" and game.ui.editor.names[0].text=="Noa" and room.tab==0,"resize keeps profile")
+	await tap_via_engine(game.ui.editor.take_button)
+	expect(game.mode=="intro" and not is_instance_valid(room),"accept selected team")
+	expect(game.hero.profile.cut==4 and game.hero.profile.jacket==2 and game.hero.visible and game.dog.mats.has(game.Clerk.COLLARS[3]),"same team in cutscene")
+	expect(game.tool_mesh.mats.has(game.Clerk.JACKETS[2]) and game.tool_mesh.mats.has(game.Person.SKIN[3]),"first person sleeve and skin")
+	var saved = game.files.read(1)
+	expect(saved.profile==game.edit and saved.profile.dog=="Keks" and saved.profile.name=="Noa","save appearance")
+	game.home()
+	var previous = saved.duplicate(true)
+	for key in ["cut","jacket","collar"]: previous.profile.erase(key)
+	previous.profile.slot = 3
+	game.files.write(3,previous)
+	game.load_slot(3)
+	expect(game.hero.visible and game.hero.jacket==game.Clerk.JACKETS[0] and game.dog.mats.has(game.Clerk.COLLARS[0]),"0.4.0 outfit defaults")
+	expect(game.hero.skin==game.Person.SKIN[3] and game.hero.hair==game.Person.HAIR[4] and game.run.s.lives==previous.lives,"legacy profile retained")
+	game.home()
+	game.load_slot(1)
+	expect(game.hero.profile==saved.profile and game.run.s.profile.collar==3,"restored appearance")
+
 func test():
 	root.size = Vector2i(1280,720)
 	root.content_scale_size = Vector2i(1280,720)
@@ -248,8 +321,7 @@ func test():
 	game.back_settings()
 	game.slots()
 	game.new_game()
-	for i in 3: game.customize("breed",i)
-	game.begin()
+	await check_fitting_room()
 	game.run.rng.seed = 419
 	expect(game.mode=="intro","new game")
 	for i in 12: game._process(.1)

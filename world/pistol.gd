@@ -4,7 +4,7 @@ var grip
 var recoil = 0.
 var raise = 0.
 
-func build(skin):
+func build(skin,sleeve="3d464a"):
 	grip = group(self)
 	var frame = "5a554c"
 	var black = "22292a"
@@ -29,7 +29,7 @@ func build(skin):
 	oval(grip,Vector3(-.011,-.107,.046),Vector3(.139,.177,.169),skin)
 	for j in 3:
 		oval(grip,Vector3(-.031,-.055-j*.025,-.005),Vector3(.076,.036,.089),skin)
-	oval(grip,Vector3(.007,-.191,.125),Vector3(.174,.237,.225),"3d464a").rotation.x = -.58
+	oval(grip,Vector3(.007,-.191,.125),Vector3(.174,.237,.225),sleeve).rotation.x = -.58
 	visible = false
 
 func draw_weapon(value):

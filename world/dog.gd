@@ -21,7 +21,7 @@ var size_factor = 1.
 var dog_shadow
 var last_pulse = -1
 
-func create(breed,model=1):
+func create(breed,model=1,collar="a52e1b"):
 	quality = model
 	var coat = ["d2934d","aa693e","f3ede0"][breed]
 	var chest = ["ecc287","d09660","f1e4ce"][breed]
@@ -38,7 +38,7 @@ func create(breed,model=1):
 	if breed:
 		oval(torso,Vector3(0,.081,.127),Vector3(.442,.35,.68),"372b26")
 	oval(torso,Vector3(0,.166,-.297),Vector3(.306,.434,.31),chest).rotation.x = -.3
-	drum(torso,Vector3(0,.219,-.32),Vector3(.346,.08,.346),"a52e1b").rotation.x = -.33
+	drum(torso,Vector3(0,.219,-.32),Vector3(.346,.08,.346),collar).rotation.x = -.33
 	oval(torso,Vector3(0,.139,-.493),Vector3(.078,.097,.022),"f2b747")
 	head = group(torso,Vector3(0,.34,-.383))
 	oval(head,Vector3.ZERO,Vector3(.392,.366,.36),face)

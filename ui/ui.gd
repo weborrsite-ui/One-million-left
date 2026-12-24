@@ -1,11 +1,16 @@
 extends Control
 const BOLD = preload("res://assets/Anton.ttf")
 const TEXT = preload("res://assets/Barlow.ttf")
-const WHITE = Color("f5eddb")
+const WHITE = Color("fff1d7")
+const Glyph = preload("res://ui/glyph.gd")
+const LINE = Color("394548")
+const SOFT = Color("222c2e")
+var editor
+var press_font = ShaderMaterial.new()
 const DIM = Color("b0bcb8")
-const FIRE = Color("f36441")
+const FIRE = Color("ff693d")
 const MINT = Color("87d9bb")
-const DARK = Color("101918f5")
+const DARK = Color("0c1316fa")
 const INK = Color("090e10")
 const Setting = preload("res://game/settings.gd")
 const Controls = preload("res://game/controls.gd")
@@ -40,6 +45,7 @@ var touches = {}
 
 func start(root):
 	game = root
+	press_font.shader = preload("res://ui/print.gdshader")
 	cfg = game.settings.v
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -48,6 +54,7 @@ func t(de,eng):
 	return eng if cfg.en else de
 
 func clear():
+	editor = null
 	touches.clear()
 	en = cfg.en
 	f = cfg.text
@@ -65,6 +72,33 @@ func put(parent,n,at=Vector2.ZERO,dims=Vector2.ZERO):
 	n.position = at
 	if dims!=Vector2.ZERO: n.size = dims
 	return n
+
+func glyph(parent,kind,at,dim,col=WHITE):
+	var n = Glyph.new().init(kind,col)
+	return put(parent,n,at,Vector2.ONE*dim if dim is float or dim is int else dim)
+
+func stock(at,dim,shade=Color("0b1215")):
+	var n = ColorRect.new()
+	n.mouse_filter = MOUSE_FILTER_IGNORE
+	n.material = ShaderMaterial.new()
+	n.material.shader = preload("res://ui/paper.gdshader")
+	n.material.set_shader_parameter("paper",shade)
+	return put(self,n,at,dim)
+
+func line_label(parent,at,dim,content,px=21,col=WHITE,font=TEXT,align=0):
+	var l = text(parent,content,px,col,font)
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.position = at
+	l.size = dim
+	l.horizontal_alignment = align
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return l
+
+func icon_btn(at,dim,id,fn,kind=2,side=25):
+	var b = fixed(at,dim,"",fn,kind)
+	glyph(b,id,(dim-Vector2.ONE*side)*.5,side,INK if kind==1 else WHITE)
+	return b
 
 func flat(col,r=2,border=Color.TRANSPARENT):
 	var style = StyleBoxFlat.new()
@@ -115,14 +149,14 @@ func button(parent,title,fn,kind=0,h=52,px=23):
 	b.custom_minimum_size = Vector2(0,h)
 	b.add_theme_font_override("font",TEXT)
 	b.add_theme_font_size_override("font_size",roundi(px*f))
-	var normal = [Color("22302ff4"),FIRE,Color("141c1fde"),Color("442120ed"),Color("101719bf")][kind]
+	var normal = [SOFT,FIRE,Color("172023ec"),Color("432322ef"),Color("08111446")][kind]
 	var col = [WHITE,INK,DIM,Color("ff8368"),WHITE][kind]
-	b.add_theme_stylebox_override("normal",flat(normal,3,Color("45524e") if kind==0 else Color.TRANSPARENT))
+	b.add_theme_stylebox_override("normal",flat(normal,4,LINE if kind in [0,2] else Color.TRANSPARENT))
 	b.add_theme_stylebox_override("disabled",flat(Color("13191b99"),3))
-	b.add_theme_stylebox_override("hover",flat(WHITE))
-	b.add_theme_stylebox_override("pressed",flat(Color("ce4c2b")))
+	b.add_theme_stylebox_override("hover",flat(Color("ff865a") if kind==1 else Color("37484a"),4,Color("ff9966") if kind==1 else Color("738180")))
+	b.add_theme_stylebox_override("pressed",flat(Color("da5730") if kind==1 else Color("495956"),4))
 	b.add_theme_color_override("font_color",col)
-	b.add_theme_color_override("font_hover_color",INK)
+	b.add_theme_color_override("font_hover_color",INK if kind==1 else WHITE)
 	b.add_theme_color_override("font_pressed_color",WHITE)
 	b.add_theme_color_override("font_disabled_color",Color("66706c"))
 	b.clip_text = true
@@ -165,62 +199,129 @@ func shade(strength=.95,extent=.64):
 	n.mouse_filter = MOUSE_FILTER_IGNORE
 	put(self,n,Vector2.ZERO,Vector2(size.x*extent,size.y))
 
-func sheet(title,back,width=782,left=false):
+func sheet(title,back,width=782,left=false,nav=false):
 	var top = (size.y-660)*.5
 	var x = 56. if left else (size.x-width)*.5
-	if not left: rect(self,Vector2.ZERO,size,Color("02060894"))
+	if not left: rect(self,Vector2.ZERO,size,Color("020608aa"))
 	else: shade(.97,.67)
-	rect(self,Vector2(x,top),Vector2(width,660),DARK,5,Color("384542"))
-	rect(self,Vector2(x,top),Vector2(5,73),FIRE)
-	label(Vector2(x+25,top+12),title,33,WHITE,BOLD)
-	if back.is_valid(): fixed(Vector2(x+width-158,top+12),Vector2(138,49),t("Zurück","Back"),back,2)
-	rect(self,Vector2(x+24,top+74),Vector2(width-48,1),Color("35433e"))
-	scroll = put(self,ScrollContainer.new(),Vector2(x+24,top+86),Vector2(width-48,552))
+	rect(self,Vector2(x-1,top-1),Vector2(width+2,662),LINE,4)
+	stock(Vector2(x,top),Vector2(width,660))
+	rect(self,Vector2(x,top+21),Vector2(5,43),FIRE)
+	var head = line_label(self,Vector2(x+30,top+3),Vector2(width-215,76),title,32 if left else 38,WHITE,BOLD)
+	head.material = press_font
+	if back.is_valid():
+		var leave = fixed(Vector2(x+width-165,top+16),Vector2(137,51),"    "+t("Zurück","Back"),back,2,20)
+		glyph(leave,"back",Vector2(14,15),21)
+	rect(self,Vector2(x+30,top+84),Vector2(width-60,1),LINE)
+	var extra = 226 if nav else 0
+	scroll = put(self,ScrollContainer.new(),Vector2(x+30+extra,top+104),Vector2(width-56-extra,533))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
-	sheet_body = fill(stack(scroll,12))
+	scroll.get_v_scroll_bar().add_theme_stylebox_override("scroll",flat(INK,4))
+	var handle = flat(Color("697a76"),4)
+	handle.content_margin_left = 5
+	handle.content_margin_right = 5
+	for state in ["grabber","grabber_highlight","grabber_pressed"]:
+		scroll.get_v_scroll_bar().add_theme_stylebox_override(state,handle)
+	var padding = MarginContainer.new()
+	padding.add_theme_constant_override("margin_right",11)
+	scroll.add_child(padding)
+	sheet_body = fill(stack(fill(padding),12))
 	return sheet_body
 
 func home():
-	shade(.995,.63)
+	shade(.995,minf(.98,860./size.x))
 	var x = maxf(76.,size.x*.061)
 	var y = (size.y-720.)*.5
-	rect(self,Vector2(0,0),Vector2(size.x,22),INK)
-	rect(self,Vector2(0,size.y-22),Vector2(size.x,22),INK)
-	rect(self,Vector2(x,y+64),Vector2(36,4),FIRE)
-	label(Vector2(x+49,y+51),t("PSYCHOLOGISCHER HORROR","PSYCHOLOGICAL HORROR"),16,DIM)
-	label(Vector2(x,y+76),"ONE MILLION",85,WHITE,BOLD)
-	label(Vector2(x-2,y+165),"LEFT",115,FIRE,BOLD)
-	var entries = [[t("Neues Spiel","New game"),game.new_game],[t("Spiel fortsetzen","Continue"),game.resume_last],[t("Speicherstände","Save slots"),game.slots],[t("Einstellungen","Settings"),game.preferences],[t("Credits","Credits"),game.credits]]
-	var has_save = game.recent()!=0
+	rect(self,Vector2(0,0),Vector2(size.x,16),INK)
+	rect(self,Vector2(0,size.y-16),Vector2(size.x,16),INK)
+	glyph(self,"paw",Vector2(x,y+47),22,FIRE)
+	label(Vector2(x+34,y+46),t("PSYCHOLOGISCHER HORROR","PSYCHOLOGICAL HORROR"),17,DIM)
+	var a = label(Vector2(x,y+67),"ONE MILLION",91,WHITE,BOLD)
+	a.material = press_font
+	var b = label(Vector2(x-2,y+161),"LEFT",124,FIRE,BOLD)
+	b.material = press_font
+	glyph(self,"barcode",Vector2(x+226,y+249),Vector2(160,34),Color("c5bdaca4"))
+	var recent = game.recent()
+	var entries = [
+		["key",t("Neues Spiel","New game"),game.new_game],
+		["play",t("Spiel fortsetzen","Continue"),game.resume_last],
+		["save",t("Speicherstände","Save slots"),game.slots],
+		["settings",t("Einstellungen","Settings"),game.preferences],
+		["credits","Credits",game.credits]]
+	if recent:
+		var first = entries[0]
+		entries[0] = entries[1]
+		entries[1] = first
 	for i in entries.size():
-		var selected = (i==1 if has_save else i==0)
-		var b = fixed(Vector2(x,y+349+i*59),Vector2(346,51),"    "+entries[i][0],entries[i][1],1 if selected else 4,24)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		if i==1 and not has_save: b.disabled = true
-		if selected:
-			label(Vector2(x+306,y+353+i*59),"›",32,INK)
-	label(Vector2(x,y+660),"0.4.0    /    "+t("LOKAL","LOCAL"),15,DIM)
-	var ax = size.x-285
-	rect(self,Vector2(ax,size.y-91),Vector2(222,47),Color("050b0dc9"))
-	rect(self,Vector2(ax+16,size.y-72),Vector2(10,10),FIRE,5)
-	label(Vector2(ax+38,size.y-81),"CAM  01     /     02 : 17",19,WHITE)
+		var entry = entries[i]
+		var at = Vector2(x,y+341+i*62)
+		var bar = fixed(at,Vector2(382,56),"",entry[2],1 if i==0 else 4)
+		bar.disabled = entry[0]=="play" and not recent
+		var tint = INK if i==0 else Color("697371") if bar.disabled else WHITE
+		glyph(bar,entry[0],Vector2(20,15),26,tint)
+		var title = line_label(bar,Vector2(67,0),Vector2(276,56),entry[1],23,tint)
+		title.add_theme_color_override("font_shadow_color",Color.TRANSPARENT)
+		if i==0:
+			glyph(bar,"next",Vector2(337,15),26,INK)
+		else:
+			rect(bar,Vector2(0,56),Vector2(382,1),Color("70838049"))
+	var build = ProjectSettings.get_setting("application/config/version","")
+	label(Vector2(x,y+662),"V "+build+"    /    OFFLINE",15,DIM)
+	var cam = Vector2(size.x-291,42)
+	rect(self,cam,Vector2(240,45),Color("050b0dc9"),3)
+	rect(self,cam+Vector2(18,18),Vector2(9,9),FIRE,5)
+	line_label(self,cam+Vector2(39,0),Vector2(193,45),"CAM  01    /    02:17",18,WHITE)
+	if recent:
+		var s = game.files.read(recent)
+		var pos = Vector2(size.x-404,size.y-124)
+		rect(self,pos,Vector2(354,82),Color("091012e1"),3,LINE)
+		rect(self,pos,Vector2(4,82),FIRE)
+		glyph(self,"paw",pos+Vector2(17,26),29,FIRE)
+		line_label(self,pos+Vector2(62,8),Vector2(275,34),s.profile.name+"  &  "+s.profile.dog,22)
+		line_label(self,pos+Vector2(62,42),Vector2(275,29),t("Schicht ","Shift ")+str(s.shift)+"   /   "+game.euro(s.cash),17,DIM)
 	if cfg.touchUI and size.x<size.y:
-		label(Vector2(size.x-416,41),t("Im Querformat spielen","Play in landscape"),17,DIM,TEXT,350,2)
+		label(Vector2(size.x-416,99),t("Im Querformat spielen","Play in landscape"),17,DIM,TEXT,350,2)
 
 func counter():
 	if cfg.counter:
-		fps = label(Vector2(size.x*.5-70,16),"",17,MINT,TEXT,140,1)
+		fps = label(Vector2(size.x*.5-70,9),"",16,MINT,TEXT,140,1)
+
+func banner(width,h,px,col):
+	var at = Vector2((size.x-width)*.5,h)
+	var line = line_label(self,at,Vector2(width,0),"",px,col,TEXT,1)
+	line.clip_text = false
+	line.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var bg = flat(Color("080e12df"),4)
+	bg.content_margin_top = 7
+	bg.content_margin_bottom = 7
+	bg.content_margin_left = 12
+	bg.content_margin_right = 12
+	line.add_theme_stylebox_override("normal",bg)
+	return line
+
+func display(line,copy):
+	line.visible = not copy.is_empty()
+	if line.text==copy: return
+	line.text = copy
+	var width = line.get_theme_font("font").get_string_size(copy,HORIZONTAL_ALIGNMENT_LEFT,-1,line.get_theme_font_size("font_size")).x
+	var limit = 546. if line==task else 650. if line==caption else 604.
+	line.size = Vector2(minf(width+38.,limit),0.)
+	line.position.x = (size.x-line.size.x)*.5
 
 func hud():
 	var w = size.x
 	var h = size.y
-	rect(self,Vector2(40,26),Vector2(305,94),Color("0c1416df"),4)
-	coin = label(Vector2(57,32),"",31,WHITE,BOLD)
-	health = label(Vector2(223,40),"",22,FIRE)
-	shift = label(Vector2(58,79),"",16,DIM)
-	rect(self,Vector2(57,108),Vector2(267,4),Color("42514d"))
-	progress = rect(self,Vector2(57,108),Vector2(2,4),FIRE)
+	rect(self,Vector2(39,25),Vector2(300,88),Color("090f13ea"),4,Color("56676999"))
+	rect(self,Vector2(39,26),Vector2(4,86),FIRE)
+	coin = line_label(self,Vector2(58,29),Vector2(165,45),"",28,WHITE,BOLD)
+	health = []
+	for i in 3:
+		health.append(glyph(self,"heart",Vector2(229+i*31,36),26,Color("ff3936")))
+	shift = line_label(self,Vector2(58,71),Vector2(263,25),"",16,DIM)
+	rect(self,Vector2(58,101),Vector2(263,4),Color("42514d"))
+	progress = rect(self,Vector2(58,101),Vector2(2,4),FIRE)
 	rect(self,size*.5-Vector2(5,5),Vector2(10,10),Color("0f1315c2"),5)
 	rect(self,size*.5-Vector2(3,3),Vector2(6,6),Color.WHITE,4)
 	aim_marks = Control.new()
@@ -230,10 +331,10 @@ func hud():
 		rect(aim_marks,size*.5+Vector2(14*side-1,-7),Vector2(2,14),WHITE)
 		for edge in [-1,1]:
 			rect(aim_marks,size*.5+Vector2(12*side-3,edge*7-1),Vector2(6,2),WHITE)
-	prompt = label(Vector2(w*.5-265,h*.5+39),"",21,WHITE,TEXT,530,1)
-	message = label(Vector2(w*.5-345,119),"",21,MINT,TEXT,690,1)
-	caption = label(Vector2(w*.5-378,h-182),"",21,WHITE,TEXT,756,1)
-	task = label(Vector2(w*.5-285,55),"",21,Color("ffdc91"),TEXT,570,1)
+	prompt = banner(540,h*.5+39,20,WHITE)
+	message = banner(600,120,21,MINT)
+	caption = banner(640,h-196,20,WHITE)
+	task = banner(546,45,20,Color("ffdb93"))
 	direction = preload("res://ui/trail_pointer.gd").new()
 	direction.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(direction)
@@ -252,22 +353,30 @@ func hud():
 			label(at+Vector2(6,0),game.key("pistol"),15,WHITE)
 			touches[slot_button] = "pistol"
 		else:
-			rect(self,at,Vector2(72,74),Color("171e20ed"),3,Color("383f3d"))
-			rect(self,at+Vector2(32,36),Vector2(9,2),Color("47504d"))
+			rect(self,at,Vector2(72,74),Color("1b2428c2"),3,Color("39464a"))
+			glyph(self,"frame",at+Vector2(10,11),Vector2(52,52),Color("84959022"))
+			rect(self,at+Vector2(32,36),Vector2(9,2),Color("637170"))
 	set_equipped(game.run.s.equipped)
 	if cfg.touchUI:
 		radius = 79.*cfg.stick
 		center = Vector2(radius+77.,h-radius-60.)
 		stick = rect(self,center-Vector2.ONE*radius,Vector2.ONE*radius*2,Color("18282a80"),160,Color("e2e8deaa"))
-		thumb = rect(self,center-Vector2(32,32),Vector2(64,64),Color("efece6aa"),38)
+		for i in 4:
+			var dir = Vector2.UP.rotated(i*PI*.5)
+			var mark = glyph(stick,"left",Vector2.ONE*(radius-10)+dir*(radius-16),20,Color("fff0d4bc"))
+			mark.pivot_offset = Vector2(10,10)
+			mark.rotation = (i+1)*PI*.5
+		thumb = rect(self,center-Vector2(32,32),Vector2(64,64),Color("efece6cf"),38)
+		rect(thumb,Vector2(7,7),Vector2(50,50),Color("39484350"),30,Color("15273458"))
 		stick.modulate.a = cfg.alpha
 		thumb.modulate.a = cfg.alpha
 		var b = cfg.button
 		use_button = fixed(Vector2(w-206*b-50,h-161*b),Vector2(206,82)*b,"",game.action.bind("use"),1,22)
-		var run = fixed(Vector2(67,h-2.*radius-142),Vector2(121,59)*b,t("Sprint","Run"),Callable(),0,21)
+		var run = fixed(Vector2(center.x-73*b,h-2.*radius-69*b-68),Vector2(146,59)*b,"    "+t("Sprint","Run"),Callable(),2,19*b)
+		glyph(run,"run",Vector2(14,16)*b,26*b,WHITE)
 		run.button_down.connect(game.sprint.bind(true))
 		run.button_up.connect(game.sprint.bind(false))
-		var pause = fixed(Vector2(w-119*b,25),Vector2(74,61)*b,"II",game.pause,0,24)
+		var pause = icon_btn(Vector2(w-74*b-40,25),Vector2(74,61)*b,"pause",game.pause,2,28*b)
 		touches.merge({run:"run",use_button:"use",pause:"pause"})
 		for n in [use_button,run,pause]: n.modulate.a = cfg.alpha
 	else:
@@ -282,14 +391,14 @@ func set_equipped(armed):
 
 func update_hud(s,context,notice,subtitle,verb,hint):
 	coin.text = game.euro(s.cash)
-	health.text = "♥ ".repeat(s.lives)+"· ".repeat(3-s.lives)
+	for i in 3: health[i].modulate = Color.WHITE if i<s.lives else Color("3c565b")
 	shift.text = t("SCHICHT ","SHIFT ")+str(s.shift)+"    /    "+("%.2f" % (maxi(s.cash,0)*.0001))+" %   ·   1 M"
-	progress.size.x = clampf(s.cash*.000267,2,267)
+	progress.size.x = clampf(s.cash*.000263,2,263)
 	aim_marks.visible = cfg.symbols and game.contact=="shoot"
-	prompt.text = context
-	message.text = notice
-	caption.text = subtitle
-	task.text = hint
+	display(prompt,context)
+	display(message,notice)
+	display(caption,subtitle)
+	display(task,hint)
 	direction.visible = false
 	if s.tutorial<2:
 		var point = game.trail.NOTE if s.tutorial==0 else Vector3(3.47,1.3,1.53)
@@ -299,50 +408,21 @@ func update_hud(s,context,notice,subtitle,verb,hint):
 		use_button.visible = not verb.is_empty()
 		use_button.text = verb
 
-func entry(p,placeholder,value):
-	var l = LineEdit.new()
-	l.max_length = 16
-	l.placeholder_text = placeholder
-	l.text = value
-	l.custom_minimum_size = Vector2(230,49)
-	l.add_theme_font_override("font",TEXT)
-	l.add_theme_font_size_override("font_size",23)
-	l.add_theme_stylebox_override("normal",flat(Color("243434"),3))
-	l.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	p.add_child(l)
-	return l
-
 func character(profile):
-	var p = sheet(t("WER BLEIBT BEI DIR?","WHO STAYS WITH YOU?"),game.home,507,true)
-	var names = row(p)
-	fill(text(names,t("Dein Name","Your name"),22))
-	entry(names,"Alex",profile.name).text_changed.connect(func(v): profile.name=v)
-	var dogs = row(p)
-	fill(text(dogs,t("Hundename","Dog’s name"),22))
-	entry(dogs,"Milo",profile.dog).text_changed.connect(func(v): profile.dog=v)
-	for item in [["skin",t("Haut","Skin"),game.Person.SKIN],["hair",t("Haare","Hair"),game.Person.HAIR]]:
-		var line = row(p,7)
-		fill(text(line,item[1],22))
-		for i in item[2].size():
-			var b = button(line,"",game.customize.bind(item[0],i),0,44)
-			b.custom_minimum_size.x = 43
-			var style = flat(Color(item[2][i]),4,WHITE if i==profile[item[0]] else Color.TRANSPARENT)
-			style.set_border_width_all(4)
-			b.add_theme_stylebox_override("normal",style)
-	para(p,t("Rasse wählen","Choose a breed"),18)
-	for i in 3:
-		button(p,["Golden Retriever",t("Deutscher Schäferhund","German Shepherd"),"Beagle"][i],game.customize.bind("breed",i),1 if profile.breed==i else 0,48)
-	button(p,t("Schlüssel annehmen   ›","Take the keys   ›"),game.begin,1,62)
-	fixed(Vector2(size.x*.715-146,size.y-98),Vector2(72,52),"‹",game.spin.bind(-.62))
-	fixed(Vector2(size.x*.715+74,size.y-98),Vector2(72,52),"›",game.spin.bind(.62))
-	label(Vector2(size.x*.715-72,size.y-86),"360°",21,WHITE,TEXT,144,1)
+	editor = preload("res://ui/fitting_panel.gd").new()
+	editor.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(editor)
+	editor.build(self,profile)
 
 func settings_page(page):
-	var p = sheet(t("EINSTELLUNGEN","SETTINGS"),game.back_settings,1020)
+	var p = sheet(t("EINSTELLUNGEN","SETTINGS"),game.back_settings,1100,false,true)
 	var choices = [t("Audio","Audio"),t("Grafik","Graphics"),t("Steuerung","Controls"),t("Zugang","Accessibility"),t("Sprache","Language")]
-	var tabs = row(p)
+	var at = (size-Vector2(1100,660))*.5+Vector2(28,104)
+	rect(self,at+Vector2(210,0),Vector2(1,530),LINE)
 	for i in choices.size():
-		fill(button(tabs,choices[i],game.options_page.bind(i),1 if page==i else 0,48,20))
+		var pos = at+Vector2(0,i*65)
+		fixed(pos,Vector2(190,56),choices[i],game.options_page.bind(i),1 if page==i else 4,20)
+	glyph(self,"barcode",at+Vector2(20,490),Vector2(140,32),LINE)
 	var fields = [
 		["Master","Music","Effects","Steps","Scare","Ambient","Voices","Dog","MusicOn","EffectsOn","ScareOn","limiter"],
 		["res","dynamic","texture","model","shadow","distance","lighting","aa","fog","vhs","grain","warp","shake","blur","reflection","particles","camres","camfps","brightness","contrast","fps","counter"],
@@ -376,7 +456,7 @@ func settings_page(page):
 			slider.max_value = bounds[1]
 			slider.step = bounds[2]
 			slider.value = cfg[id]
-			slider.custom_minimum_size = Vector2(382,44)
+			slider.custom_minimum_size = Vector2(329,48)
 			slider.scrollable = false
 			var bar = flat(Color("475653"),4)
 			bar.content_margin_top = 5

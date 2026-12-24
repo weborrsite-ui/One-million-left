@@ -48,7 +48,36 @@ def wait_for(name, ready):
 
 wait_for("launch", lambda img: orange(img, (100, 362, 390, 387)))
 adb("shell", "input", "tap", "219", "376")
-wait_for("creation", lambda img: orange(img, (100, 575, 510, 616)))
+# The orange jacket and the key button must both be in the first preview.
+wait_for("creation", lambda img: orange(img, (100, 634, 417, 670)) and orange(img, (729, 223, 853, 319)))
+adb("shell", "input", "tap", "291", "543")
+
+
+def new_jacket(frame):
+    if frame is None:
+        return False
+    pixels = frame.crop((688, 217, 887, 370)).getdata()
+    return sum(b > 66 and b > r + 16 and b > g + 6 for r, g, b in pixels) > 4000
+
+
+wait_for("outfit", new_jacket)
+adb("shell", "input", "tap", "362", "183")
+time.sleep(2)
+adb("shell", "input", "tap", "235", "423")
+time.sleep(2)
+adb("shell", "input", "tap", "1196", "77")
+
+
+def pet_view(frame):
+    if frame is None:
+        return False
+    # In dog close-up the former jacket area is replaced by the dog's face.
+    pixels = frame.crop((723, 165, 1024, 463)).getdata()
+    return (not new_jacket(frame) and
+            sum(r > 86 and r > g + 24 and g > b + 8 for r, g, b in pixels) > 17500)
+
+
+wait_for("companion", pet_view)
 
 
 def trail_visible(frame):
@@ -73,7 +102,7 @@ def trail_visible(frame):
 
 
 # Take the keys. The intro also finishes on its own if the skip tap is too early.
-adb("shell", "input", "tap", "236", "591")
+adb("shell", "input", "tap", "236", "651")
 time.sleep(7)
 adb("shell", "input", "tap", "1120", "633")
 wait_for("tutorial", trail_visible)
