@@ -73,3 +73,17 @@ adb("shell", "input", "tap", "236", "591")
 time.sleep(7)
 adb("shell", "input", "tap", "1120", "633")
 wait_for("tutorial", trail_visible)
+
+
+def pistol_visible(frame):
+    if frame is None:
+        return False
+    # The orange sights appear to the right of the gold trail after drawing.
+    sights = frame.crop((724, 414, 1002, 660))
+    return sum(r > 165 and 32 < g < 155 and b < 89 and r > g + 65
+               for r, g, b in sights.getdata()) > 440
+
+
+adb("shell", "input", "tap", "484", "651")
+time.sleep(3)
+wait_for("equipped", pistol_visible)

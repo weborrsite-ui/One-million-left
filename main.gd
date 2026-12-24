@@ -763,7 +763,11 @@ func _input(e):
 		if e is InputEventMouseMotion and rotating: spin(-e.relative.x*.012)
 		if e is InputEventScreenDrag and e.position.x>size.x*.5: spin(-e.relative.x*.012)
 	if mode=="play":
-		if cfg.touchUI and e is InputEventMouse: return
+		if cfg.touchUI and e is InputEventMouse:
+			# Touch is handled immediately per finger below. Do not let the
+			# corresponding emulated mouse release trigger the same button again.
+			if e.device==InputEvent.DEVICE_ID_EMULATION: get_viewport().set_input_as_handled()
+			return
 		if cfg.touchUI and e is InputEventScreenTouch:
 			if e.pressed:
 				for button in ui.touches:

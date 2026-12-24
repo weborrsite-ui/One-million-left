@@ -122,12 +122,24 @@ func tap(button):
 	touch(2,pos)
 	touch(2,pos,false)
 
+func tap_via_engine(button):
+	# A primary touch also creates mouse events when GUI emulation is enabled.
+	for down in [true,false]:
+		var finger = InputEventScreenTouch.new()
+		finger.pressed = down
+		finger.position = button.get_global_rect().get_center()
+		Input.parse_input_event(finger)
+		await process_frame
+		await process_frame
+
 func latest_audio(name,bus):
 	var audio = game.audio
 	var player = audio.pool[audio.cursor-1]
 	return player.stream==audio.bank[name] and player.bus==bus
 
 func test():
+	root.size = Vector2i(1280,720)
+	root.content_scale_size = Vector2i(1280,720)
 	logic()
 	game = load("res://main.tscn").instantiate()
 	game.files.folder = prefix+"ui_"
@@ -228,7 +240,11 @@ func test():
 	aim(Vector3(3.47,1.48,2.59))
 	expect(game.contact=="","no remote customer menu")
 	game.audio.next_note = 5.
-	tap(game.ui.slot_button)
+	await tap_via_engine(game.ui.slot_button)
+	expect(game.run.s.equipped,"touch release must not re-holster")
+	await tap_via_engine(game.ui.slot_button)
+	expect(not game.run.s.equipped,"second touch holsters once")
+	await tap_via_engine(game.ui.slot_button)
 	expect(game.run.s.equipped and game.contact=="shoot" and game.ui.use_button.text=="Shoot","pistol touch slot")
 	tap(game.ui.use_button)
 	expect(game.mode=="shot" and latest_audio("shot","Effects"),"fire")

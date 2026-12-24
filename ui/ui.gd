@@ -200,7 +200,7 @@ func home():
 		if i==1 and not has_save: b.disabled = true
 		if selected:
 			label(Vector2(x+306,y+353+i*59),"›",32,INK)
-	label(Vector2(x,y+660),"0.2.0    /    "+t("LOKAL","LOCAL"),15,DIM)
+	label(Vector2(x,y+660),"0.2.1    /    "+t("LOKAL","LOCAL"),15,DIM)
 	var ax = size.x-285
 	rect(self,Vector2(ax,size.y-91),Vector2(222,47),Color("050b0dc9"))
 	rect(self,Vector2(ax+16,size.y-72),Vector2(10,10),FIRE,5)
@@ -244,7 +244,6 @@ func hud():
 		var at = start+Vector2(78*i,0)
 		if i==0:
 			slot_button = fixed(at,Vector2(72,74),"",game.action.bind("pistol"),0)
-			slot_button.add_theme_stylebox_override("hover",flat(Color("3a4745"),3,WHITE))
 			var picture = TextureRect.new()
 			picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			picture.texture = preload("res://assets/pistol.svg")
@@ -279,6 +278,7 @@ func set_equipped(armed):
 	var style = flat(Color("5c3427") if armed else Color("27302f"),3,FIRE if armed else DIM)
 	style.set_border_width_all(3 if armed else 1)
 	slot_button.add_theme_stylebox_override("normal",style)
+	slot_button.add_theme_stylebox_override("hover",style)
 
 func update_hud(s,context,notice,subtitle,verb,hint):
 	coin.text = game.euro(s.cash)
