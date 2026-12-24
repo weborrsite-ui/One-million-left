@@ -1,79 +1,79 @@
 # ONE MILLION LEFT
 
-Private, spielbare Alpha 0.1.0 für Godot 4.7.2 mit GDScript und Compatibility-Renderer. Das Spiel funktioniert offline ohne Konto. Es gibt keine öffentliche Veröffentlichung und keine Telemetrie.
+**Alpha 0.2.1** · Godot 4.7.2 · GDScript · Compatibility-Renderer · Deutsch und Englisch
 
-## Aktueller Teststand
+Dein Hund braucht eine Behandlung für eine Million Euro. Deine Eltern haben dir die Schlüssel zu ihrem alten Laden überlassen. Nachts kommen Kunden, die sich nur durch ein einziges unmögliches Zeichen verraten.
 
-Der [private Build zu 0be5080](https://github.com/weborrsite-ui/One-million-left/actions/runs/51359164168) enthält die drei Exporte. Der automatisierte Testlauf meldete 1.338 bestandene Prüfungen. Mit simulierten Fingertipps wurden lokal auch die Titelansicht, Charakterwahl, Einleitung, erste Schicht und eine richtige Abwehr durchlaufen. Ein zusätzlicher lokaler Durchlauf ohne Grafikausgabe wechselte 300-mal zwischen Prüfansichten für 60 Kunden. An fünf Messpunkten blieben 309 aktive und null verwaiste Szenenknoten im Baum. Das ist kein Langzeitnachweis.
+![An der Kasse liegt ein Einkauf. Der anvisierte Milchkarton ist weiß umrandet.](.github/screens/checkout.png)
 
-### Private Downloads
+## Downloads
 
-[Android-APK im ZIP](https://github.com/weborrsite-ui/One-million-left/actions/runs/51359164168/artifacts/17673488533) · [Windows-EXE im ZIP](https://github.com/weborrsite-ui/One-million-left/actions/runs/51359164168/artifacts/17673701973) · [Xcode-Projekt](https://github.com/weborrsite-ui/One-million-left/actions/runs/51359164168/artifacts/17673647107)
+[Build 0.2.1 auf GitHub Actions](https://github.com/weborrsite-ui/One-million-left/actions/runs/51593427805) · [Alle Builds](https://github.com/weborrsite-ui/One-million-left/actions/workflows/native.yml)
 
-Die Links sind an den oben genannten Lauf und seine Aufbewahrungsfrist gebunden. Nach Ablauf kann der Workflow im privaten Actions-Verlauf erneut gestartet werden.
+Das Repository und die Build-Ergebnisse sind öffentlich. Für das Herunterladen von Actions-Artefakten verlangt GitHub eine Anmeldung. Das Spiel selbst funktioniert vollständig offline ohne Konto. Es fordert auf Android keine Internetberechtigung an.
 
-### Starttests
+| Gerät | Paket | Start |
+|---|---|---|
+| Android | [OneMillionLeft-Android](https://github.com/weborrsite-ui/One-million-left/actions/runs/51593427805/artifacts/17771034184) | ZIP entpacken und OneMillionLeft.apk öffnen. Im Querformat spielen. Android ab API 24 mit OpenGL ES 3, ARM64, ARMv7 oder x86-64. |
+| Windows | [OneMillionLeft-Windows](https://github.com/weborrsite-ui/One-million-left/actions/runs/51593427805/artifacts/17770348871) | ZIP entpacken und OneMillionLeft.exe starten. Die x86-64-Datei enthält die Spieldaten und ist nicht vom Herausgeber signiert. |
+| iOS | [OneMillionLeft-Xcode](https://github.com/weborrsite-ui/One-million-left/actions/runs/51593427805/artifacts/17770852626) | Das native Projekt auf einem Mac in Xcode öffnen, ein Team wählen und die Signierung einrichten. Für ein Gerät ist Apple-Provisionierung erforderlich. |
 
-Die Windows-EXE wurde auf einem Windows-Runner ohne Grafikfenster gestartet. Auf einem emulierten Android 15 (x86-64, ANGLE) wurde die signierte APK installiert. Mit abgeschaltetem WLAN und Mobilfunk wurden der erste Bildschirm und die Charakterauswahl nach einem Fingertipp geprüft. Das ist kein Test eines kompletten Durchlaufs auf einem physischen ARM-Gerät. Ein älterer SwiftShader-Treiber im Emulator konnte die GLSL-Programme der Engine nicht verknüpfen. Der Test verwendet deshalb den ANGLE-Treiber und prüft auf Shaderfehler und gerenderte Menüelemente.
+**Android-Updates** benötigen dieselbe Signatur wie die installierte Version. Ohne das optionale Actions-Secret `ANDROID_TEST_KEYSTORE` erzeugt jeder Lauf einen neuen Testschlüssel. Bei einem Signaturkonflikt die installierte App behalten, wenn du deine lokalen Spielstände brauchst. Eine Deinstallation löscht sie. Der Build erwartet das Android-Debug-Format für Alias und Passwort. Geheimnisse gehören weder in den Quellcode noch in die Artefakte.
 
-![Hauptmenü im Android-Emulator](.github/screens/android-start.png)
+## Die erste Nachtschicht
 
-![Charakterauswahl im Android-Emulator](.github/screens/android-creation.png)
+1. Starte ein neues Spiel. Folge den goldenen Pfeilen zu Papas Zettel und richte den Punkt in der Mitte darauf. Wähle **Lesen**.
+2. Folge der Spur zurück hinter die Kasse. Der erste Kunde ist ein Mensch. Er legt Milch, Brot und Kaffee auf das Band.
+3. Ziele auf einen Artikel. Sobald er weiß umrandet ist, kannst du **Scannen**. Die Reihenfolge ist frei. Mit dem letzten Artikel wird der Einkauf bezahlt.
+4. Ab jetzt bist du auf dich gestellt. Du kannst dir Zeit nehmen. Die Kameras erreichst du am Monitor neben dem Band, die Uhr steht direkt an der Kasse. Kunden sprechen von selbst. Achte auch auf den Hund.
+5. Eine Anomalie hat genau ein unmögliches Merkmal. Sprich sie nicht an und scanne ihren Einkauf nicht. Wähle die Pistole in Fach 1, richte den Punkt an der Kasse auf die Anomalie und drücke **Schießen**. Auf den kurzen Schreckmoment folgt bei einem Treffer ein heller Bestätigungston.
 
-## Auf dem Android-Gerät starten
+Ein Schuss auf einen Menschen kostet 3.200 €. Wer den letzten Artikel einer Anomalie scannt, verliert ein Leben. Nach drei verlorenen Leben endet der Durchlauf. Jumpscares lassen sich abmildern und separat leiser stellen. Der Bestätigungston läuft über die Effekte.
 
-1. Im privaten [Actions-Verlauf](https://github.com/weborrsite-ui/One-million-left/actions/workflows/native.yml) einen erfolgreichen Build öffnen.
-2. Unter **Artifacts** das Archiv **OneMillionLeft-Android** laden und auf dem Gerät entpacken. Zum Herunterladen muss GitHub Zugriff auf das private Repository erkennen.
-3. **OneMillionLeft.apk** im Dateimanager öffnen. Die Testfassung unterstützt Android ab API 24 mit OpenGL ES 3 und den Architekturen ARM64, ARMv7 und x86-64.
-4. Im Querformat spielen. In den Einstellungen können Blitze, Jumpscares, Kamerabewegungen und Lautstärke vor dem ersten Start angepasst werden.
-
-**Updates und Spielstände**
-Der Build nutzt ein Testzertifikat. Ohne das optionale Actions-Secret `ANDROID_TEST_KEYSTORE` erzeugt jeder Lauf einen neuen Testschlüssel. Ein APK-Update mit anderer Signatur kann Android ablehnen. Beim Deinstallieren gehen lokale Spielstände verloren. Für längere Spieltests bei einer installierten Fassung bleiben. Für fortlaufende interne Updates einmalig einen eigenen, beständigen Android-Testkeystore als Base64 in diesem Secret verwalten. Das Buildskript erwartet die Android-Debug-Konventionen für Alias und Passwort. Keinen produktiven Schlüssel und keine Schlüsseldatei ins Repository einchecken.
-
-Die Windows-Fassung ist eine einzelne x86-64-EXE mit eingebetteten Spieldaten. Sie ist nicht mit einem Windows-Publisherzertifikat signiert. Das Xcode-Artefakt enthält ein unsigniertes natives Projekt für iOS. In Xcode das eigene Team wählen und die Signierung einrichten. Für eine iOS-Geräteinstallation sind macOS, Xcode und gültige Apple-Provisionierung nötig.
-
-## Erste Schicht
-
-Warte hinter der Kasse, bis die Person mit einem Einkauf vor dir steht. Richte den Blick auf die Theke und tippe **Benutzen**. Jede Anomalie besitzt genau ein Zeichen. Schau dir Haltung, Kanal 02, Hund, Aussage und Kassenuhr an. Alle Prüfungen lassen sich ohne Zeitdruck wiederholen. Das Prüfbuch erklärt normale und unmögliche Beispiele. Die Häkchen zeigen, welche Ansichten du bereits geöffnet hast.
-
-- Ohne Zeichen kassieren. Bei genau einem Zeichen abwehren. Fehlalarm kostet 3.200 €. Drei übersehene Anomalien beenden den Lauf.
-- Die Umsätze und das Guthaben stehen getrennt unter **Laden → Finanzen**. Vorräte lassen sich bei Bedarf auf Rechnung auffüllen. Das Guthaben darf durch Kosten unter null fallen.
-- Alle 16 Entscheidungen endet eine Schicht. 21 sichtbare Umbauten ergeben fünf Stufen. Die Million zählt nach Abzug der Ausgaben. Die Klinik meldet sich, sobald genug Geld verfügbar ist. Weiterspielen führt in den Endlosmodus, Verlassen zur Statistik. Das Schicksal des Hundes bleibt offen.
-- Drei versionierte Speicherplätze in `user://`. Die Einstellungen liegen separat. Automatisches Speichern erfolgt unter anderem nach Entscheidungen, Umbauten, beim Pausieren und beim Verlassen. Bei einem abrupten Prozessabbruch können seit dem letzten erfolgreichen Schreibvorgang einige Sekunden fehlen.
+![Die Pistole ist in Fach 1 gewählt. Die Aktion wechselt beim Anvisieren auf Schießen.](.github/screens/slot.png)
 
 | Aktion | PC | Touch |
 |---|---|---|
-| Gehen und umsehen | WASD und Maus | Joystick links, Wischen rechts |
+| Gehen und umsehen | WASD und Maus | Joystick links, rechts wischen |
 | Sprint | Umschalt | Sprint |
-| Prüfen und interagieren | E | Benutzen mit Werkzeug „Prüfen“ |
-| Werkzeug wechseln | Q oder Mausrad | Inventar |
-| Werkzeug auslösen | Linksklick | Große Aktionstaste |
-| Laden und Umbau | Tab | Laden |
-| Hund | F | Hundename |
-| Überwachung | C | Monitor oder Ladenmenü |
+| Aktion am Fadenkreuz | E oder linke Maustaste | Angezeigte Aktion antippen |
+| Pistole ziehen oder wegstecken | 1 oder Mausrad | Fach 1 unten in der Mitte |
+| Monitor oder Hund | Hinsehen und E drücken | Hinsehen und die Aktion antippen |
 | Pause | Esc | II |
+
+### Fortschritt und frühere Spielstände
+
+Eine Schicht dauert 16 Entscheidungen. Die Schwierigkeit wächst mit der Zahl der Kunden. Es gibt keine Umbauten, Putzaufgaben oder Warenbestellungen mehr. Büro und Lager sind abgesperrt. Bei einer Million Euro verfügbarem Guthaben meldet sich die Klinik. Du kannst den Laden verlassen oder im Endlosmodus weiterspielen. Die Geschichte des Hundes bleibt offen.
+
+Das Spiel speichert unter anderem nach jedem gescannten Artikel, jeder Entscheidung und beim Pausieren. Drei lokale Plätze und die separaten Einstellungen liegen in `user://`. Ältere Spielstände setzen an der Kasse ohne Tutorial wieder ein. Guthaben, Leben, Schichten und Story bleiben erhalten. Frühere Umbau- und Bestandsdaten entfallen. Für die Pfeilspur einen neuen Spielstand verwenden.
 
 ## Entwicklung
 
-Mit Godot 4.7.2 Stable die Datei `project.godot` öffnen. Alle Dateien für den Spielbetrieb sind lokal. Es werden keine Plugins oder Asset-Downloads beim Spielen benötigt.
+Mit Godot 4.7.2 Stable die Datei `project.godot` öffnen. Alle Ressourcen für das Spiel liegen im Projekt.
 
-- `world/` baut den Laden, die Figuren, Kameras und Materialien aus prozeduraler Geometrie auf. Der 3D-Viewport ist vom scharfen 2D-HUD getrennt. Nur ein Kamerabild ist aktiv.
-- `game/indicator.gd` kennt 100 gültige IDs. Jede der fünf Kategorien hat 20 Kombinationen. Ein gewöhnlicher Kunde hat die ID −1. Visuelle oder akustische Hilfen beschreiben dasselbe Zeichen.
+- `world/` baut den Laden, die Figuren und die facettierten Modelle. `tutorial.gd`, `belt.gd` und `pistol.gd` steuern Pfeilspur, Waren und Pistole. Die Überwachung rendert nur den jeweils geöffneten Kanal.
+- `game/indicator.gd` verwaltet 100 IDs in fünf Gruppen mit je 20 Varianten. Eine normale Person hat die ID −1. Körper, Kamera, Hund, Aussage oder Uhr erhalten jeweils nur ihren eigenen Effekt.
 - `game/economy_config.gd` enthält Preise, Frequenzen und Multiplikatoren. `game/run.gd` verarbeitet den Lauf. `game/mail.gd` enthält 15 Fortschrittsnachrichten. Das offene Ende ist in `game/ending_controller.gd` gekapselt.
-- `ui/` stellt Menüs, HUD, Einstellungen und Filmfilter bereit. Die UI wählt deutsche oder englische Texte. Die fiktive Ladenbeschilderung bleibt deutsch.
+- `ui/` stellt Menüs, HUD, Einstellungen und Filmfilter bereit. Die 3D-Welt erhält ein sichtbares Pixelraster. Die Oberfläche bleibt davon unabhängig. Die Ladenbeschilderung ist überwiegend deutsch.
 - `main.gd` verbindet Welt, Eingabe, Zustände, Szenenwechsel und UI.
-- `scripts/test.sh` führt nach `godot --headless --import` die Tests und die deterministische Wirtschaftssimulation aus.
-- `scripts/build.sh` exportiert unter Linux mit Godot-Templates, Android SDK und JDK die beiden ausführbaren Fassungen. Die Umgebungsvariablen ANDROID_HOME und JAVA_HOME müssen gesetzt sein. Für den lokalen Build empfiehlt sich ein isoliertes XDG_CONFIG_HOME, da das Skript die Godot-Editorpfade für diese Werkzeuge setzt.
+- `godot --headless --import` importiert Ressourcen. Danach führt `bash scripts/test.sh` die Tests und die deterministische Wirtschaftssimulation aus.
+- `scripts/build.sh` exportiert mit Godot-Templates, Android SDK und JDK unter Linux die APK und die EXE. ANDROID_HOME und JAVA_HOME müssen gesetzt sein. Für den lokalen Build empfiehlt sich ein isoliertes XDG_CONFIG_HOME, da das Skript die Godot-Editorpfade für diese Werkzeuge setzt.
 - `scripts/export-ios.sh` erstellt den Xcode-Projektordner im leeren Zielordner. Die temporäre Teamkennung zur Projektvalidierung wird aus dem generierten Projekt entfernt.
-- `.github/workflows/native.yml` läuft bei Push auf main oder manuell im privaten Repository. Die drei Pakete bleiben 14 Tage als private Artefakte verfügbar. Die Workflow-Berechtigung ist auf lesenden Zugriff auf die Inhalte beschränkt. Es gibt keinen Release- oder Store-Upload.
+- `.github/workflows/native.yml` läuft bei Push auf main oder manuell. Die drei Pakete bleiben 14 Tage als Actions-Artefakte verfügbar. Die Berechtigung des Workflow-Tokens beschränkt sich auf Lesezugriff für den Code. Es erfolgt kein Store-Upload.
 
-## Qualität und verbleibende Arbeit
+## Tests und Grenzen
 
-Der automatisierte Testlauf prüft unter anderem die getrennten Busse, Rendergrößen, gleichzeitige Zeiger, Projektion aller Indikatoren, wiederholbare Speicherstände, neue Schichten, Upgrade-Änderungen an der Szene und Endzustände. Diese Prüfungen ersetzen keine Spieltests durch Menschen.
+Die exportierte Windows-EXE startete auf einem Windows-Runner ohne Grafikfenster. Im Android-15-Emulator (x86-64, ANGLE) wurde die signierte APK bei deaktiviertem WLAN und Mobilfunk installiert. Der Test wechselte per Fingertipp vom [Titel](.github/screens/android-start.png) über die [Charakterwahl](.github/screens/android-creation.png) zur ersten Schicht und betätigte Fach 1. Der Grafiktreiber musste einen Shader beim Start neu kompilieren. Die folgenden Aufnahmen stammen aus diesem Test.
 
-Die Simulation berücksichtigt reale Wegpunkte, 7 bis 13 Sekunden Prüfzeit, 0,4 % Fehlalarme bei Menschen und den Kauf aller Upgrades. Bei 0,3 % übersehenen Anomalien erreichten 72 von 80 Läufen das Ziel in durchschnittlich 9,55 Stunden für die erfolgreichen Läufe. Der Verkaufsanteil lag bei 24,3 %. Bei 1 % übersehenen Anomalien erreichten 27 von 80 Läufen die Million. Zufallsereignisse, individuelles Erkunden und Zeitverlust durch Wiederholungen sind nicht vollständig modelliert. Die Zielzeit ist damit eine Modellrechnung. Besonders der Schwierigkeitsanstieg muss mit echten Spielenden überprüft werden.
+| Tutorial im Laden | Auswahl in Fach 1 |
+|---|---|
+| ![Goldene Pfeilspur zum Zettel](.github/screens/android-tutorial.png) | ![Die Pistole bleibt nach dem Antippen in der Hand](.github/screens/android-equipped.png) |
 
-Offen bleiben Langzeittests auf schwächeren Smartphones, Tablets und iOS, eine reale Messung von 30/60 FPS und Speicherverbrauch, die Lesbarkeit aller Effekte mit verschiedenen Grafikoptionen sowie vollständige Durchläufe. Die prozeduralen Stimmen bestehen aus stilisierten Lauten mit geschriebenem Dialog. Anomalien und Schreckmomente verwenden kombinierte Muster. Die Wege, Kollisionen des Begleiters, Gesten und Inszenierung sind vereinfacht. Der Ausbau verändert Grundriss und Einrichtung an festgelegten Stellen. Freies Platzieren aller Möbel, individuell eingesprochene Dialoge und gesonderte Spiegel- oder Schattenkategorien sind nicht enthalten.
+1.147 automatische Prüfungen decken unter anderem die 100 Hinweis-IDs, 20 Schreckvarianten, Touch-Eingaben, den Weg zur Kasse, alle zwölf Produkttypen, den Einzelscan, Spielstandwechsel, drei Leben und das Millionenziel ab. Ein zusätzlicher lokaler Durchlauf mit simulierten Fingertipps verfolgte den Weg vom Hauptmenü bis zum ersten Verkauf, der Kamera und einem erfolgreichen Schuss. In einem kurzen Belastungstest über 60 Kunden und 300 Kamerawechsel blieben an allen fünf Messpunkten 411 aktive und null verwaiste Szenenknoten.
+
+Die Wirtschaftssimulation rechnet mit 8 bis 13 Sekunden Beobachtung, 1,6 Sekunden pro Scan und 0,4 % Fehlalarmen bei Menschen. Bei 0,3 % übersehenen Anomalien erreichten 77 von 80 Läufen das Ziel. Die erfolgreichen Läufe dauerten im Mittel 9,35 Stunden bei 24,7 % Verkaufsanteil. Bei 1 % übersehenen Anomalien waren 42 von 80 Läufen erfolgreich. Die Werte hängen stark von Spieltempo und Fehlerquote ab. Die angestrebten 8 bis 10 Stunden müssen in echten Durchläufen überprüft werden.
+
+Langzeittests auf schwächeren Smartphones, Tablets und iOS sowie Messungen zu Bildrate und Speicherverbrauch stehen aus. Die Stimmen sind stilisierte Laute mit geschriebenem Dialog. Anomalien und Schreckmomente verwenden kombinierte Muster. Die Wege, Kollisionen des Begleiters, Gesten und Inszenierung sind vereinfacht. Gesonderte Spiegel- oder Schattenkategorien sind nicht enthalten.
 
 ## Herkunft und Lizenzen
 
