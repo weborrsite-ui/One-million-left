@@ -54,6 +54,10 @@ wait_for("creation", lambda img: orange(img, (100, 575, 510, 616)))
 def trail_visible(frame):
     if frame is None:
         return False
+    # Check the gameplay HUD too, since the golden retriever can fill this region in the intro.
+    hearts = frame.crop((205, 28, 318, 80))
+    if sum(r > 180 and g < 70 and b < 100 for r, g, b in hearts.getdata()) < 350:
+        return False
     # Look for several separate gold floor markers in the aisle below the crosshair.
     rows = 0
     active = False

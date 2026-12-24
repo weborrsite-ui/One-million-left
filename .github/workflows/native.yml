@@ -146,7 +146,10 @@ jobs:
           cat game.log
           adb shell pidof "$app"
           adb logcat -d -s godot:I AndroidRuntime:E > game.log
-          if grep -Eiq 'SCRIPT ERROR|FATAL EXCEPTION|Failed to load|program linking failed|shader failed to compile' game.log; then exit 1; fi
+          # ANGLE can reject a cached shader binary. Godot recompiles it from source.
+          # Require rendered gameplay above and still fail on actual compiler or loader errors.
+          grep -vF 'WARNING: Failed to load cached shader, recompiling.' game.log > checked.log
+          if grep -Eiq 'SCRIPT ERROR|FATAL EXCEPTION|Failed to load|program linking failed|shader failed to compile' checked.log; then exit 1; fi
           if cmp -s launch.png creation.png; then echo 'Frame did not change after input'; exit 1; fi
           adb shell input keyevent 3
           sleep 1
