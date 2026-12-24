@@ -1,8 +1,19 @@
 extends RefCounted
 
 # A single integer is the entire source of truth. No other symptom flags.
-const KINDS = ["body","camera","dog","voice","display"]
-const COUNT = 100
+const KINDS = ["body","camera","dog","voice","display","product"]
+# 0-99 remain stable for ongoing shifts. Append to this enum when adding cases.
+enum {
+	SKINWALKER = 100, PASSENGER, DOUBLE, BACK_DOUBLE, NIGHT_GHOST, NIGHT_DANCER,
+	SCREAMER, TWO_FACES, HACKER, GIBBERISH, HOLES, SCRAPES, APPLE_NOTE,
+	SPLIT, HALF, FLOATING, ALIEN, MASK, IMPOSTOR, T_POSE, NECK, WATCHER,
+	MIST, SLUG, CUPID, COUNT
+}
+const REVERSE = 5
+const TILL = 1
+const STORAGE = 3
+const FIRST_CASES = [PASSENGER, DOUBLE, NIGHT_GHOST, TWO_FACES, HACKER, GIBBERISH,
+	APPLE_NOTE, SPLIT, ALIEN, IMPOSTOR, T_POSE, NECK, WATCHER, SLUG, CUPID]
 const NORMAL = -1
 const WEIGHTS = [[34,10,14,18,24],[27,18,16,19,20],[23,24,18,18,17],[18,29,21,17,15],[17,32,22,17,12]]
 const DISPLAY = ["∞","13:66","99:99","25:61","−00:01","24:87","03:92","?4:00","03:XX","11:∞","88:88","00:72","66:03","29:60","48:48","12:90","39:07","02:??","NULL","––:77"]
@@ -36,28 +47,51 @@ const SMALLTALK = [
 	["Tüte? Nein danke, ich hab eine.","A bag? No thanks, I have one."]]
 
 static func roll(rng, level):
+	# A separate draw keeps the shop's total anomaly frequency unchanged.
+	if rng.randf()<.46:
+		if level==1 and rng.randf()<.6:
+			return FIRST_CASES[rng.randi_range(0,FIRST_CASES.size()-1)]
+		return rng.randi_range(SKINWALKER,COUNT-1)
 	var pick = rng.randi_range(0,99)
-	for kind in KINDS.size():
+	for kind in WEIGHTS[level-1].size():
 		pick -= WEIGHTS[level-1][kind]
 		if pick<0:
-			var variant = rng.randi_range(0,mini(19,5+level*4))
-			return 20*kind+variant
+			return 20*kind+rng.randi_range(0,mini(19,5+level*4))
 	return NORMAL
 
 static func channel(id):
-	return KINDS[int(id)/20] if id>=0 and id<COUNT else ""
+	if id<0 or id>=COUNT: return ""
+	if id<SKINWALKER: return KINDS[int(id)/20]
+	if id<=SCREAMER: return "camera"
+	if id==HACKER or id==GIBBERISH: return "voice"
+	if id==APPLE_NOTE: return "product"
+	return "body"
 
 static func read(id, source):
-	return int(id)%20 if channel(id)==source else -1
+	if channel(id)!=source: return -1
+	return int(id)%20 if id<SKINWALKER else id
 
-static func effect(id, cctv):
+# Return the single effect visible from this viewpoint. The rear camera can see
+# the very same physical mark as someone who walks behind the customer.
+static func effect(id, cctv, night=false, camera=TILL):
+	if id>=SKINWALKER:
+		if not cctv: return read(id,"body")
+		if id==BACK_DOUBLE: return id if camera==STORAGE else -1
+		if id==TWO_FACES or id==HOLES: return id if camera==REVERSE else -1
+		if camera!=TILL and camera!=REVERSE: return -1
+		if (id==NIGHT_GHOST or id==NIGHT_DANCER) and not night: return -1
+		return read(id,"camera")
 	if cctv:
 		var variant = read(id,"camera")
 		return 20+variant if variant>=0 and variant<4 else variant-4 if variant>=4 else -1
 	return read(id,"body")
 
-static func words(client,en):
+static func words(client,en,player="Alex"):
 	var v = read(client.id,"voice")
+	if v==HACKER:
+		return ("ERR// %s ... I know your save file." if en else "ERR// %s ... ich kenne deinen Spielstand.") % player
+	if v==GIBBERISH:
+		return "Sschk ... norr vaal iktik, rruh rruh thess."
 	return (LINES[v] if v>=0 else SMALLTALK[int(client.mood)])[int(en)]
 
 static func display(id,minute):

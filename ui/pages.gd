@@ -1,6 +1,6 @@
 extends "res://ui/ui.gd"
 
-const CHANNELS = [["Eingang","Entrance"],["Kasse","Till"],["Verkaufsfläche","Shop floor"],["Lager","Storage"],["Parkplatz","Car park"]]
+const CHANNELS = [["Eingang","Entrance"],["Kasse","Till"],["Verkaufsfläche","Shop floor"],["Lager","Storage"],["Parkplatz","Car park"],["Rückansicht","Rear view"]]
 
 func save_slots(new):
 	var p = sheet(t("NEUES SPIEL","NEW GAME") if new else t("SPEICHERSTÄNDE","SAVE SLOTS"),game.home,747)
@@ -58,11 +58,17 @@ func companion():
 	button(p,t("Platz","Lie down"),game.dog_action.bind("lie"))
 	button(p,t("Gib Laut","Speak"),game.dog_action.bind("bark"))
 
+var night_button
+
 func camera_screen(index,count):
 	var w = size.x
 	var h = size.y
 	var name_tag = CHANNELS[index][int(en)]
 	label(Vector2(51,42),"●  REC     /     CAM  0"+str(index+1)+"     "+name_tag.to_upper(),25,WHITE)
+	var night = game.feed.night
+	var caption = t("Nachtsicht","Night vision")+("  ·  "+t("AN","ON") if night else "  ·  "+t("AUS","OFF"))
+	if not cfg.touchUI: caption = "["+game.key("night_vision")+"]   "+caption
+	night_button = fixed(Vector2(w-506,37),Vector2(268,59),caption,game.toggle_night,1 if night else 0,20)
 	fixed(Vector2(w-222,37),Vector2(171,59),t("Schließen","Close"),game.leave_cameras)
 	for i in count:
 		var span = minf(165,(w-90.)/count)

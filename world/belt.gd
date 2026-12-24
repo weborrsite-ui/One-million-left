@@ -1,6 +1,9 @@
 extends "res://world/kit.gd"
 
 # A basket is indexed by position on the belt, never by product type.
+const Indicator = preload("res://game/indicator.gd")
+var tag
+var tag_lands = 0.
 const NAMES = ["MILCH","BROT","KAFFEE","REIS","APFEL","KÄSE","TEE","SALZ","PASTA","SEIFE","ZUCKER","SAFT"]
 const COLORS = ["487da0","b66a31","a03124","d0b570","729045","e8ba44","386747","578db1","ad3e2a","66aaa3","984661","de692f"]
 const PAPER = "f1dcb3"
@@ -22,18 +25,29 @@ func _init():
 func clear():
 	for child in get_children(): child.free()
 	packages.clear()
+	tag = null
 	selected = -1
 	age = 0.
 	placing = 0.
 
-func put_down(customer, restored=false):
+func put_down(customer, restored=false, player="Alex"):
 	clear()
 	var count = customer.items.size()
 	for i in count:
-		if i in customer.scanned: continue
-		var base = group(self)
 		var center = ORIGIN+Vector3((i-(count-1)*.5)*SPACING,0,0)
 		var type = customer.items[i]
+		if type==4 and customer.get("id",-1)==Indicator.APPLE_NOTE:
+			# The receipt stays on the belt if this item is scanned before the others.
+			tag_lands = SLIDE+i*DELAY
+			tag = group(self,center+Vector3(0,.29,-.06))
+			tag.rotation.z = .055
+			box(tag,Vector3.ZERO,Vector3(.375,.119,.007),"!ebd8a1")
+			box(tag,Vector3(0,-.076,0),Vector3(.018,.064,.012),"b4a375")
+			var ink = sign_text(tag,player,Vector3(0,.004,-.006),.074,"82161c",180,TEXT)
+			var width = TEXT.get_string_size(player,HORIZONTAL_ALIGNMENT_LEFT,-1,82).x*ink.pixel_size
+			ink.scale.x = minf(1.,.338/maxf(.01,width))
+		if i in customer.scanned: continue
+		var base = group(self)
 		var geometry = group(base)
 		var dims = product(geometry,type)
 		var border = group(base)
@@ -103,6 +117,7 @@ func product(root,id):
 
 func advance(dt):
 	age += dt
+	if is_instance_valid(tag): tag.visible = age>=tag_lands
 	placing = 0.
 	for i in packages.keys():
 		var p = packages[i]

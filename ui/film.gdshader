@@ -6,6 +6,7 @@ uniform float trail = 0.;
 uniform float light = 1.;
 uniform float contrast = 1.;
 uniform float feed = 0.;
+uniform float interference = 0.;
 uniform float vignette = .55;
 uniform float panic = 0.;
 void fragment(){
@@ -19,7 +20,15 @@ void fragment(){
  vec3 c=texture(TEXTURE,uv).rgb;
  c=floor(c*48.+.5)/48.;
  if(trail>0.0001) c=(c*2.+texture(TEXTURE,uv+vec2(trail,0)).rgb+texture(TEXTURE,uv-vec2(trail,0)).rgb)*.25;
- if(feed>0.) c=vec3(.69,1.,.88)*dot(c,vec3(.3,.55,.15))*1.15;
+ if(feed>0.) {
+   float grey=dot(c,vec3(.3,.55,.15));
+   if(feed>1.5) {
+     c=vec3(.45,1.,.52)*sqrt(max(grey,0.))*1.44+vec3(.0,.038,.007);
+   } else {
+     c=vec3(.69,1.,.88)*grey*1.15;
+   }
+   c=mix(c,vec3(n),interference);
+ }
  float v=clamp(1.-vignette*dot(UV-.5,UV-.5)*1.8,.12,1.);
  c=(((c-.4)*contrast+.4)*light*(1.-lines*(.5+.5*cos(FRAGCOORD.y*3.14159))))*v;
  COLOR=vec4(c+(n-.5)*grain,1.);

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const KEYS = {"forward":KEY_W,"back":KEY_S,"left":KEY_A,"right":KEY_D,"run":KEY_SHIFT,"use":KEY_E,"pause":KEY_ESCAPE,"pistol":KEY_1}
+const KEYS = {"forward":KEY_W,"back":KEY_S,"left":KEY_A,"right":KEY_D,"run":KEY_SHIFT,"use":KEY_E,"pause":KEY_ESCAPE,"pistol":KEY_1,"night_vision":KEY_N}
 var pos = Vector3(3.4,1.58,.12)
 var yaw = PI
 var pitch = -.09

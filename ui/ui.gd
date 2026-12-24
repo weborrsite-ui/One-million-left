@@ -200,7 +200,7 @@ func home():
 		if i==1 and not has_save: b.disabled = true
 		if selected:
 			label(Vector2(x+306,y+353+i*59),"›",32,INK)
-	label(Vector2(x,y+660),"0.2.1    /    "+t("LOKAL","LOCAL"),15,DIM)
+	label(Vector2(x,y+660),"0.3.0    /    "+t("LOKAL","LOCAL"),15,DIM)
 	var ax = size.x-285
 	rect(self,Vector2(ax,size.y-91),Vector2(222,47),Color("050b0dc9"))
 	rect(self,Vector2(ax+16,size.y-72),Vector2(10,10),FIRE,5)
@@ -401,7 +401,7 @@ func settings_page(page):
 	if page==0:
 		button(p,t("Audio zurücksetzen","Reset audio"),game.option.bind("reset",true))
 	if page==2:
-		var names = [t("Vorwärts","Forward"),t("Zurück","Back"),t("Links","Left"),t("Rechts","Right"),"Sprint",t("Interagieren","Use"),"Pause",t("Pistole","Pistol")]
+		var names = [t("Vorwärts","Forward"),t("Zurück","Back"),t("Links","Left"),t("Rechts","Right"),"Sprint",t("Interagieren","Use"),"Pause",t("Pistole","Pistol"),t("Nachtsicht","Night vision")]
 		var i = 0
 		for k in Controls.KEYS:
 			var line = row(p)

@@ -4,6 +4,9 @@ const Route = preload("res://game/route.gd")
 const SKIN = ["dba882","9e6852","734b39","e9b894","ba7856","f0cfa5"]
 const HAIR = ["2e231e","211e21","ac834e","7f4630","bcb8b3","5a4232"]
 const COATS = ["4b6957","974734","466179","a98542","664e64","6f5f4c","555154","648080"]
+var complexion
+var locks
+var manifestation
 var body
 var face
 var arms = []
@@ -27,6 +30,8 @@ func create(data,model):
 	r.seed = int(data.seed)
 	var skin = SKIN[data.get("skin",r.randi()%6)]
 	var hair = HAIR[data.get("hair",r.randi()%6)]
+	complexion = skin
+	locks = hair
 	var coat = COATS[r.randi()%8]
 	var cut = r.randi()%6
 	var trousers = ["303742","453e3b","424b58","35342f"][r.randi()%4]
@@ -122,6 +127,12 @@ func pose(dt, effect=-1, speaking=false):
 	phase += dt*(move_speed if walking else 1.)
 	var swing = sin(phase*(5.2+.22*profile.mood))*.48 if walking else 0.
 	var pulse = sin(phase*3)
+	if manifestation:
+		manifestation.visible = false
+		face.visible = true
+		face.position.y = 1.65
+		for foot in feet: foot.visible = true
+		for arm in arms: arm.visible = true
 	body.position.x = 0.
 	body.position.y = absf(swing)*.065 if walking else pulse*.006
 	body.rotation = Vector3.ZERO

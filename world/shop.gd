@@ -157,7 +157,7 @@ func furniture():
 	sign_text(self,"CAM  02",Vector3(4.72,1.51,1.20),.11,"8fdbca",180,TEXT)
 	sign_text(self,"● REC",Vector3(4.72,1.33,1.20),.067,"ff6039",180,TEXT)
 	box(self,Vector3(4.72,1.44,1.35),Vector3(.75,.51,.22),METAL)
-	for p in [Vector3(0,2.95,3.8),Vector3(3.52,2.72,-.9),Vector3(-5.4,2.95,3.75),Vector3(4.26,3.13,-6.27),Vector3(6,2.7,5.49)]:
+	for p in [Vector3(0,2.95,3.8),Vector3(3.52,2.72,-.9),Vector3(3.47,2.34,3.8),Vector3(-5.4,2.95,3.75),Vector3(4.26,3.13,-6.27),Vector3(6,2.7,5.49)]:
 		box(self,p,Vector3(.3,.24,.43),METAL)
 		box(self,p+Vector3(0,-.09,.22),Vector3(.09,.07,.02),"!e73119")
 	for x in [-4.6,-1.7,1.2]:

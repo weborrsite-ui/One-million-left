@@ -23,25 +23,49 @@ func _initialize():
 func logic():
 	var r = Run.new()
 	r.start({"name":"A","dog":"Sam"},400)
-	for id in range(-1,100):
+	for id in range(-1,Indicator.COUNT):
 		var count = 0
 		for source in Indicator.KINDS:
 			if Indicator.read(id,source)>=0: count += 1
 		expect(count==(0 if id==-1 else 1),"indicator "+str(id))
-		expect((Indicator.effect(id,true)>=0)==(Indicator.channel(id)=="camera"),"CCTV isolation")
+		var found = false
+		for cam in 6:
+			for night in [false,true]:
+				var effect = Indicator.effect(id,true,night,cam)
+				if effect>=0: found = true
+				if id>=Indicator.SKINWALKER:
+					var show = false
+					if id in [100,101,102,106]: show = cam in [1,5]
+					if id==103: show = cam==3
+					if id in [104,105]: show = night and cam in [1,5]
+					if id in [107,110]: show = cam==5
+					expect(effect==(id if show else -1),"camera isolation %d / %d" % [id,cam])
+		expect(found==(Indicator.channel(id)=="camera" or id in [107,110]),"CCTV coverage")
 		expect((Indicator.effect(id,false)>=0)==(Indicator.channel(id)=="body"),"direct isolation")
 	var seen = {}
 	var scares = {}
 	var initial = r.s.cash
-	for i in 2000:
+	for i in 30000:
 		r.s.visits = 700
 		r.s.equipped = true
 		r.spawn()
 		r.s.customer.ready = true
 		seen[r.s.customer.id] = true
+		if r.s.customer.id==Indicator.APPLE_NOTE and not r.s.customer.items.has(4): expect(false,"missing apples")
 		r.shoot()
 	expect(r.s.cash<initial,"indiscriminate use loses money")
-	expect(seen.size()==101,"100 indicators and ordinary people")
+	expect(seen.size()==Indicator.COUNT+1,"all indicators and ordinary people")
+	for id in range(100,Indicator.COUNT):
+		r.start({"name":"A","dog":"Sam"},id)
+		r.s.tutorial = 3
+		r.spawn()
+		r.s.customer.id = id
+		r.s.customer.ready = true
+		var copy = Run.new()
+		copy.load_data(r.save_data().duplicate(true))
+		expect(copy.s.customer.id==id and copy.s.tutorial==3,"case survives reload")
+		for index in copy.s.customer.items.size(): copy.scan(index)
+		expect(copy.s.lives==2 and copy.s.missed==1,"missed new case loses one life")
 	r.start({},331)
 	for i in 400:
 		r.spawn()
@@ -94,6 +118,7 @@ func logic():
 func scenario(id):
 	game.run.spawn()
 	game.run.s.customer.id = id
+	if id==Indicator.APPLE_NOTE: game.run.s.customer.items = [4,0]
 	game.run.s.customer.ready = true
 	game.spawn_person()
 
@@ -232,11 +257,22 @@ func test():
 	aim(game.shop.points.monitor)
 	expect(game.contact=="monitor","monitor reachable")
 	game.action("use")
-	for i in 5:
+	for i in 6:
 		game.switch_camera(i)
 		game._process(.05)
-		expect(game.mode=="camera" and game.feed.channel==i and game.feed.feeds.size()==5,"CCTV channel "+str(i))
+		expect(game.mode=="camera" and game.feed.channel==i and game.feed.feeds.size()==6,"CCTV channel "+str(i))
+	await tap_via_engine(game.ui.night_button)
+	expect(game.feed.night and game.stage.film.get_shader_parameter("feed")==2.,"night mode touch")
+	game.switch_camera(1)
+	expect(game.feed.night and game.feed.channel==1,"night persists across feeds")
+	var press = InputEventKey.new()
+	press.physical_keycode = KEY_N
+	press.pressed = true
+	game._input(press)
+	expect(not game.feed.night,"keyboard night mode")
+	game.toggle_night()
 	game.back()
+	expect(not game.feed.night and game.stage.film.get_shader_parameter("feed")==0.,"normal view restored")
 	aim(Vector3(3.47,1.48,2.59))
 	expect(game.contact=="","no remote customer menu")
 	game.audio.next_note = 5.
@@ -289,16 +325,23 @@ func test():
 		game.belt.advance(.55)
 		expect(game.belt.hit(game.stage.eye)==0,"scannable package "+str(product))
 	game.belt.clear()
-	for id in 100:
+	for id in Indicator.COUNT:
 		scenario(id)
 		game._process(.05)
 		var is_clock = game.clock_text() in Indicator.DISPLAY
 		expect(is_clock==(Indicator.channel(id)=="display"),"clock isolation "+str(id))
-		game.switch_camera(1)
-		game._process(.1)
-		game.leave_cameras()
+		if id>=Indicator.SKINWALKER:
+			verify_case(id)
+		else:
+			game.switch_camera(1)
+			game._process(.1)
+			game.leave_cameras()
 		game.action("pistol")
-		game.shoot()
+		if id>=Indicator.SKINWALKER:
+			aim(Vector3(3.47,1.49,2.59))
+			expect(game.contact=="shoot","physical shot "+str(id))
+			game.action("primary")
+		else: game.shoot()
 		expect(game.mode=="shot" and game.run.s.caught==id+1,"successful shot "+str(id))
 		for i in 13: game._process(.1)
 		if game.mode=="summary": game.continue_shift()
@@ -330,3 +373,77 @@ func test():
 	for i in 12: await process_frame
 	print("CHECKS ",checks," FAILED ",failed)
 	quit(1 if failed>0 else 0)
+
+func verify_case(id):
+	var npc = game.npc
+	var fx = npc.manifestation
+	var who = game.run.s.profile.name
+	if fx:
+		expect(fx.visible==(Indicator.channel(id)=="body"),"direct case "+str(id))
+	else:
+		expect(id in [108,109,112],"no missing model")
+	var phrase = Indicator.words(npc.profile,false,who)
+	if id==108: expect(phrase.contains(who) and phrase.contains("ERR//"),"fictional login")
+	elif id==109: expect(phrase.begins_with("Sschk"),"gibberish")
+	else: expect(phrase==Indicator.SMALLTALK[npc.profile.mood][0],"no second speech tell")
+	if id==112:
+		expect(game.belt.tag.visible and game.belt.tag.get_child(2).text==who,"signed apple")
+		game.scan_product(0)
+		game._process(.1)
+		expect(game.belt.tag.visible,"tag stays on counter until decision")
+	else: expect(not is_instance_valid(game.belt.tag),"ordinary product tags")
+	game.switch_camera(1)
+	game._process(.1)
+	if id==112: expect(not game.belt.tag.visible,"no CCTV name overlay")
+	if id in [104,105]:
+		expect(npc.visible and not fx.visible,"night effect hidden by day")
+		game.toggle_night()
+		game._process(.1)
+		expect(fx.visible and (not npc.visible if id==104 else absf(npc.arms[0].rotation.z)>1.),"night effect")
+		game.toggle_night()
+		game._process(.1)
+		expect(npc.visible and not fx.visible,"day again")
+	elif id==103:
+		expect(not fx.visible,"no extra twin at till")
+		game.switch_camera(3)
+		game._process(.1)
+		expect(fx.twin.is_visible_in_tree() and fx.twin.global_position.z< -6 and fx.twin.profile.seed==npc.profile.seed,"back room twin")
+	elif id in [107,110]:
+		expect(not fx.visible,"nothing projected in front")
+		game.switch_camera(5)
+		game._process(.1)
+		expect(fx.is_visible_in_tree(),"physical rear sign")
+	elif id in [100,101,102,106]:
+		expect(fx.is_visible_in_tree(),"CCTV only case")
+		if id==102: expect(fx.twin.profile.seed==npc.profile.seed and fx.twin.position.x>.5,"matching double")
+		if id==106:
+			expect(game.stage.film.get_shader_parameter("interference")>0. and latest_audio("scare","Scare"),"Screamer uses scare bus")
+			expect(game.run.s.lives==3,"camera burst is harmless")
+	elif fx:
+		expect(not fx.visible,"no second CCTV effect")
+	game.leave_cameras()
+	game._process(.1)
+	expect(npc.visible and game.stage.film.get_shader_parameter("interference")==0.,"no remaining interference")
+	if fx: expect(fx.visible==(Indicator.channel(id)=="body"),"restore direct view")
+	if id in [108,109]:
+		game.cfg.sub = false
+		game.speech_delay = 0.
+		game._process(.05)
+		expect(is_instance_valid(npc.speech) and npc.speech.text.contains(Indicator.words(npc.profile,game.cfg.en,who)),"world dialogue")
+		game.cfg.sub = true
+	if id==104 or id==106:
+		for i in 12:
+			game.switch_camera(i%6)
+			if i==6: game.toggle_night()
+			game._process(.1)
+			if i%6 not in [1,5]:
+				expect(npc.visible and not fx.visible and game.stage.film.get_shader_parameter("interference")==0.,"no leakage between camera feeds")
+		game.leave_cameras()
+		game._process(.1)
+		expect(not game.feed.night and npc.visible and not fx.visible,"no leakage after closing")
+	if id==120:
+		expect(npc.face.position.y>2.,"long neck reached")
+		game.switch_camera(1)
+		game._process(.1)
+		expect(is_equal_approx(npc.face.position.y,1.65),"neck reset on camera")
+		game.leave_cameras()

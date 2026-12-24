@@ -65,6 +65,9 @@ func spawn():
 		"total":Economy.price(rng,n,false,kind,false),
 		"reward":Economy.price(rng,n,rare,kind,true),"special":s.event==8 or rng.randf()<.035,"ready":false}
 
+	# A name tag is only possible on a pack of apples. Do not change basket size.
+	if s.customer.id==Indicator.APPLE_NOTE and not list.has(4): list[0] = 4
+
 func tick(dt):
 	s.time += dt
 	if s.tutorial<2: return false

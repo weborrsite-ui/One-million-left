@@ -1,4 +1,5 @@
 extends Control
+const Manifestation = preload("res://world/manifestation.gd")
 const Person = preload("res://world/customer.gd")
 const Pet = preload("res://world/dog.gd")
 const Shop = preload("res://world/shop.gd")
@@ -96,6 +97,7 @@ func key(id):
 func transition(next):
 	if mode=="camera":
 		feed.stop()
+		if next!="camera": feed.night = false
 	belt.highlight(-1)
 	mode = next
 	timer = 0.
@@ -110,7 +112,7 @@ func transition(next):
 	stage.film.set_shader_parameter("panic",0.)
 	if next!="scare": stage.film.set_shader_parameter("light",cfg.brightness)
 	if is_instance_valid(npc):
-		npc.pose(0.,Indicator.effect(npc.profile.id,false))
+		npc.pose(0.)
 
 func rebuild():
 	if is_instance_valid(shop): shop.free()
@@ -446,6 +448,11 @@ func spawn_person():
 	npc = Person.new()
 	stage.scene.add_child(npc)
 	npc.create(run.s.customer,cfg.model)
+	var id = npc.profile.id
+	if id>=Indicator.SKINWALKER and Indicator.channel(id) in ["camera","body"]:
+		npc.manifestation = Manifestation.new()
+		npc.add_child(npc.manifestation)
+		npc.manifestation.build(npc)
 	if "route" in run.s.customer:
 		var r = run.s.customer.route
 		npc.position = r[0]
@@ -454,7 +461,7 @@ func spawn_person():
 		npc.rotation.y = r[3]
 		npc.bag.visible = r[4]
 	speech_delay = .3
-	if npc.at_till: belt.put_down(run.s.customer,true)
+	if npc.at_till: belt.put_down(run.s.customer,true,run.s.profile.name)
 
 func clock_text():
 	return Indicator.display(run.s.customer.get("id",-1),int(run.s.time/6))
@@ -477,6 +484,11 @@ func switch_camera(index):
 	feed.tune(index)
 	audio.play("static","Effects",1.,-22.)
 	ui.camera_screen(index,feed.feeds.size())
+
+func toggle_night():
+	if mode!="camera": return
+	feed.night = not feed.night
+	switch_camera(feed.channel)
 
 func leave_cameras():
 	play()
@@ -689,7 +701,10 @@ func hud():
 		"water": verb = t("Wasser geben","Give water") if not run.s.water else t("Napf ansehen","Check bowl")
 		"scan":
 			verb = t("Scannen","Scan")
-			title = Eco.PRODUCTS[run.s.customer.items[target_index]][int(cfg.en)]
+			var product = run.s.customer.items[target_index]
+			title = Eco.PRODUCTS[product][int(cfg.en)]
+			if product==4 and run.s.customer.id==Indicator.APPLE_NOTE:
+				title += "   ·   "+run.s.profile.name
 		"shoot": verb = t("Schießen","Shoot")
 	if not cfg.touchUI and not verb.is_empty():
 		title = key("use")+"   "+verb+("   ·   "+title if not title.is_empty() else "")
@@ -756,6 +771,10 @@ func _input(e):
 		return
 	if e.is_action_pressed("pause") or (e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE and not e.echo):
 		back()
+		get_viewport().set_input_as_handled()
+		return
+	if mode=="camera" and e.is_action_pressed("night_vision"):
+		toggle_night()
 		get_viewport().set_input_as_handled()
 		return
 	if mode=="create":
@@ -862,7 +881,7 @@ func live(dt):
 	if is_instance_valid(npc):
 		var last_z = npc.position.z
 		if npc.travel(dt):
-			belt.put_down(s.customer)
+			belt.put_down(s.customer,false,s.profile.name)
 			speech_delay = .45
 			save()
 		if npc.at_till:
@@ -871,7 +890,7 @@ func live(dt):
 				speech_delay = 9.
 				audio.play("voice","Voices",.74+.08*(npc.profile.seed%8))
 				talk_left = 1.
-				var words = "„"+Indicator.words(npc.profile,cfg.en)+"“"
+				var words = "„"+Indicator.words(npc.profile,cfg.en,s.profile.name)+"“"
 				if cfg.sub:
 					subtitle = words
 					subtitle_until = elapsed+4.4
@@ -941,11 +960,20 @@ func _process(delta):
 	if mode=="dog": dog_shot(true)
 	var at_door = controls.pos.distance_to(Vector3(0,1.58,4))<1.6
 	var cctv = mode=="camera"
+	if is_instance_valid(belt.tag): belt.tag.visible = not cctv and belt.age>=belt.tag_lands
 	if is_instance_valid(leaving): at_door = at_door or leaving.position.distance_to(Vector3(0,0,4))<2.1
 	if is_instance_valid(npc):
 		at_door = at_door or npc.position.distance_to(Vector3(0,0,4))<2.1
-		npc.pose(dt,Indicator.effect(npc.profile.id,cctv),talk_left>0.)
+		var effect = Indicator.effect(npc.profile.id,cctv,feed.night,feed.channel)
+		npc.pose(dt,effect if effect<Indicator.SKINWALKER else -1,talk_left>0.)
 		npc.unload(belt.placing,dt,cctv)
+		if npc.manifestation:
+			var burst = npc.manifestation.animate(npc,dt,effect,stage.eye,cfg)
+			if cctv and effect==Indicator.SCREAMER:
+				stage.film.set_shader_parameter("interference",npc.manifestation.signal_strength)
+				if burst:
+					audio.play("static","Scare",.7,-26. if cfg.mild else -12.)
+					audio.play("scare","Scare",1.24,-24. if cfg.mild else -9.)
 	var power = 1.
 	if (mode=="home" or s.event==4) and not cfg.flashes:
 		power = .68 if fmod(elapsed,4.74)<.13 else 1.
