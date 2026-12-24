@@ -1,28 +1,37 @@
 # ONE MILLION LEFT
 
-**Alpha 0.3.0** · Godot 4.7.2 · GDScript · Compatibility-Renderer · Deutsch und Englisch
+**Alpha 0.4.0** · Godot 4.7.2 · GDScript · Compatibility-Renderer · Deutsch und Englisch
 
 Dein Hund braucht eine Behandlung für eine Million Euro. Deine Eltern haben dir die Schlüssel zu ihrem alten Laden überlassen. Nachts kommen Kunden, die sich nur durch ein einziges unmögliches Zeichen verraten.
 
 ![An der Kasse liegt ein Einkauf. Der anvisierte Milchkarton ist weiß umrandet.](.github/screens/checkout.png)
 
-## Neu in 0.3.0
+## Neu in 0.4.0
 
-25 neue Anomalien bringen die Gesamtzahl auf 125. Am Monitor kannst du jetzt die Nachtsicht umschalten und mit Kanal 06 die Rückseite der Person an der Kasse betrachten. Manche Veränderungen siehst du erst, wenn du zwischen zwei Ansichten wechselst. Nach einem Kameraschreck kannst du den Monitor schließen und normal weiterspielen.
+- **Nachtschicht** ist ein 88 Sekunden langes Musikstück mit tiefen Streichern, entferntem Klavier und elektronischen Klängen. Zwischen den Durchläufen herrscht 12 bis 28 Sekunden musikalische Stille. Die Musik verrät keine Anomalien.
+- **22 neue Geräusche** begleiten unter anderem Regen am Schaufenster, die Tür, das Ablegen der Waren, den Zettel, die Kassenschublade, Stromstörungen und Treffer.
+- **Kundenschritte** findest du unter Einstellungen → Audio. Sie starten mit 12 % des bisherigen Pegels. Bei 0 % hörst du weiterhin deine eigenen Schritte. Beide laufen über die Effekte.
+- **20 Jumpscares** kombinieren fünf animierte Kreaturen mit vier Bewegungsabläufen. Weder Kreatur noch Bewegung wiederholen sich direkt. Der Schreckton klingt ab, bevor du nach einem Treffer die helle Glocke hörst.
+- **Sanfte Jumpscares** unter Einstellungen → Zugang halten die Kreatur auf Abstand und verkürzen die Szene. Kamerawackeln, Bildverzerrung beim Angriff und der zusätzliche Schrei entfallen. Jumpscare-Töne haben einen eigenen Schalter und Regler. Die Bestätigungsglocke bleibt über Effekte hörbar.
+- Spielstände und Audioeinstellungen aus 0.3.0 lassen sich weiterverwenden.
+
+## Die Anomalien aus 0.3.0
+
+Die 25 zusätzlichen Anomalien bringen die Gesamtzahl auf 125. Am Monitor kannst du die Nachtsicht umschalten und mit Kanal 06 die Rückseite der Person an der Kasse betrachten. Manche Veränderungen siehst du erst, wenn du zwischen zwei Ansichten wechselst. Nach einem Kameraschreck kannst du den Monitor schließen und normal weiterspielen.
 
 Die [Liste der neuen Fälle mit Bildern](ANOMALIEN.md) verrät die Erkennungsmerkmale. Im Spiel selbst gibt es keine Prüfliste. Die neuen Begegnungen können nach dem Übungseinkauf zufällig auftreten. Spielstände aus 0.2.1 lassen sich fortsetzen.
 
 ## Downloads
 
-[Build 0.3.0 auf GitHub Actions](https://github.com/weborrsite-ui/One-million-left/actions/runs/51646160655) · [Alle Builds](https://github.com/weborrsite-ui/One-million-left/actions/workflows/native.yml)
+[Build 0.4.0 auf GitHub Actions](https://github.com/weborrsite-ui/One-million-left/actions/runs/51649568684) · [Alle Builds](https://github.com/weborrsite-ui/One-million-left/actions/workflows/native.yml)
 
 Das Repository und die Build-Ergebnisse sind öffentlich. Für das Herunterladen von Actions-Artefakten verlangt GitHub eine Anmeldung. Das Spiel selbst funktioniert vollständig offline ohne Konto. Es fordert auf Android keine Internetberechtigung an.
 
 | Gerät | Paket | Start |
 |---|---|---|
-| Android | [OneMillionLeft-Android](https://github.com/weborrsite-ui/One-million-left/actions/runs/51646160655/artifacts/17792517177) | ZIP entpacken und OneMillionLeft.apk öffnen. Im Querformat spielen. Android ab API 24 mit OpenGL ES 3, ARM64, ARMv7 oder x86-64. |
-| Windows | [OneMillionLeft-Windows](https://github.com/weborrsite-ui/One-million-left/actions/runs/51646160655/artifacts/17792658095) | ZIP entpacken und OneMillionLeft.exe starten. Die x86-64-Datei enthält die Spieldaten und ist nicht vom Herausgeber signiert. |
-| iOS | [OneMillionLeft-Xcode](https://github.com/weborrsite-ui/One-million-left/actions/runs/51646160655/artifacts/17793340848) | Das native Projekt auf einem Mac in Xcode öffnen, ein Team wählen und die Signierung einrichten. Für ein Gerät ist Apple-Provisionierung erforderlich. |
+| Android | [OneMillionLeft-Android](https://github.com/weborrsite-ui/One-million-left/actions/runs/51649568684/artifacts/17794580635) | ZIP entpacken und OneMillionLeft.apk öffnen. Im Querformat spielen. Android ab API 24 mit OpenGL ES 3, ARM64, ARMv7 oder x86-64. |
+| Windows | [OneMillionLeft-Windows](https://github.com/weborrsite-ui/One-million-left/actions/runs/51649568684/artifacts/17793602940) | ZIP entpacken und OneMillionLeft.exe starten. Die x86-64-Datei enthält die Spieldaten und ist nicht vom Herausgeber signiert. |
+| iOS | [OneMillionLeft-Xcode](https://github.com/weborrsite-ui/One-million-left/actions/runs/51649568684/artifacts/17794315986) | Das native Projekt auf einem Mac in Xcode öffnen, ein Team wählen und die Signierung einrichten. Für ein Gerät ist Apple-Provisionierung erforderlich. |
 
 **Android-Updates** benötigen dieselbe Signatur wie die installierte Version. Ohne das optionale Actions-Secret `ANDROID_TEST_KEYSTORE` erzeugt jeder Lauf einen neuen Testschlüssel. Bei einem Signaturkonflikt die installierte App behalten, wenn du deine lokalen Spielstände brauchst. Eine Deinstallation löscht sie. Der Build erwartet das Android-Debug-Format für Alias und Passwort. Geheimnisse gehören weder in den Quellcode noch in die Artefakte.
 
@@ -62,6 +71,7 @@ Mit Godot 4.7.2 Stable die Datei `project.godot` öffnen. Alle Ressourcen für d
 - `game/indicator.gd` verwaltet 125 Anomalie-IDs. Eine normale Person hat die ID −1. Der einzelne Hinweis kann am Körper, in der Kamera, am Hund, im Dialog, an der Uhr oder an einer Ware auftauchen. `world/manifestation.gd` erzeugt die neuen Modelle und Animationen jeweils für die aktuelle Begegnung. Die bisherigen IDs 0 bis 99 bleiben unverändert.
 - `game/economy_config.gd` enthält Preise, Frequenzen und Multiplikatoren. `game/run.gd` verarbeitet den Lauf. `game/mail.gd` enthält 15 Fortschrittsnachrichten. Das offene Ende ist in `game/ending_controller.gd` gekapselt.
 - `ui/` stellt Menüs, HUD, Einstellungen und Filmfilter bereit. Die 3D-Welt erhält ein sichtbares Pixelraster. Die Oberfläche bleibt davon unabhängig. Die Ladenbeschilderung ist überwiegend deutsch.
+- `world/dread.gd` steuert die 3D-Modelle, die Bewegungen und den Zeitpunkt der Schockklänge. `game/sound.gd` verwaltet acht Godot-Audiobusse, die Musikpausen und die Lautstärkeabsenkung während der Schreckmomente.
 - `main.gd` verbindet Welt, Eingabe, Zustände, Szenenwechsel und UI.
 - `godot --headless --import` importiert Ressourcen. Danach führt `bash scripts/test.sh` die Tests und die deterministische Wirtschaftssimulation aus.
 - `scripts/build.sh` exportiert mit Godot-Templates, Android SDK und JDK unter Linux die APK und die EXE. ANDROID_HOME und JAVA_HOME müssen gesetzt sein. Für den lokalen Build empfiehlt sich ein isoliertes XDG_CONFIG_HOME, da das Skript die Godot-Editorpfade für diese Werkzeuge setzt.
@@ -76,7 +86,9 @@ Die exportierte Windows-EXE startete auf einem Windows-Runner ohne Grafikfenster
 |---|---|
 | ![Goldene Pfeilspur zum Zettel](.github/screens/android-tutorial.png) | ![Die Pistole bleibt nach dem Antippen in der Hand](.github/screens/android-equipped.png) |
 
-1.855 automatische Prüfungen decken unter anderem die 125 Hinweis-IDs, sechs Kameras bei ein- und ausgeschalteter Nachtsicht, 20 Schreckvarianten, Touch-Eingaben, den Weg zur Kasse, alle zwölf Produkttypen, den Einzelscan, Spielstandwechsel, drei Leben und das Millionenziel ab. In einem zusätzlichen lokalen Durchlauf mit simulierten Fingertipps wurden sieben neue Begegnungen einschließlich der Nachtsichtfälle erfolgreich abgeschlossen. In einem kurzen Belastungstest über 125 Kunden und 750 Kanalaufrufe blieben an allen fünf Messpunkten 411 aktive und null verwaiste Szenenknoten.
+2.177 automatische Prüfungen decken unter anderem die 125 Hinweis-IDs, sechs Kameras bei ein- und ausgeschalteter Nachtsicht, 20 Schreckvarianten in voller und reduzierter Intensität, Audiobusse, Touch-Eingaben, den Weg zur Kasse, alle zwölf Produkttypen, den Einzelscan, Spielstandwechsel, drei Leben und das Millionenziel ab. In einem zusätzlichen lokalen Durchlauf mit simulierten Fingertipps wurden sieben neue Begegnungen einschließlich der Nachtsichtfälle erfolgreich abgeschlossen. In einem kurzen Belastungstest über 125 Kunden und 750 Kanalaufrufe blieben an allen fünf Messpunkten 723 aktive und null verwaiste Szenenknoten.
+
+Eine lokale Pegelmessung mit identischem Schrittgeräusch ergab rund 18 dB Absenkung auf dem Kundenkanal. Bei 0 % blieben Kundenschritte, Musik und Schreckton im jeweiligen Messfenster stumm. Die Bestätigungsglocke blieb bei stummem Schreckton hörbar.
 
 Die Wirtschaftssimulation rechnet mit 8 bis 13 Sekunden Beobachtung, 1,6 Sekunden pro Scan und 0,4 % Fehlalarmen bei Menschen. Bei 0,3 % übersehenen Anomalien erreichten 76 von 80 Läufen das Ziel. Die erfolgreichen Läufe dauerten im Mittel 9,30 Stunden bei 24,6 % Verkaufsanteil. Bei 1 % übersehenen Anomalien waren 36 von 80 Läufen erfolgreich. Die Werte hängen stark von Spieltempo und Fehlerquote ab. Die angestrebten 8 bis 10 Stunden müssen in echten Durchläufen überprüft werden.
 
@@ -84,4 +96,6 @@ Langzeittests auf schwächeren Smartphones, Tablets und iOS sowie Messungen zu B
 
 ## Herkunft und Lizenzen
 
-Modelle, Materialshader, Animationen, UI, Symbol und Klänge sind für dieses Projekt prozedural oder direkt erstellt. Die Schriften [Anton](https://github.com/google/fonts/tree/main/ofl/anton) und [Barlow](https://github.com/google/fonts/tree/main/ofl/barlow) stammen aus Google Fonts und sind unter SIL Open Font License 1.1 eingebunden. Die Lizenztexte liegen in `assets/Anton-OFL.txt` und `assets/Barlow-OFL.txt`. [Godot](https://godotengine.org/license/) steht unter der MIT-Lizenz. Der Lizenztext liegt in `assets/Godot-LICENSE.txt`. Die [Hinweise zu Drittkomponenten von Godot](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt) gelten zusätzlich. Die Lizenzdateien der Schriften und der Engine sind im Spiel unter Credits aufrufbar.
+Die Musik und die 22 Geräuschdateien in `assets/audio/` wurden mit OpenAI Sound für das Spiel erzeugt, geschnitten, in der Lautstärke angepasst und nach Ogg Vorbis konvertiert. Der Regen enthält eine Überblendung für die Endlosschleife. Die übrigen Effekte, darunter Schritte und Hundelaute, erzeugt Godot zur Laufzeit. Modelle, Materialshader, Animationen, Oberfläche und Symbol wurden für das Projekt erstellt.
+
+Die Schriften [Anton](https://github.com/google/fonts/tree/main/ofl/anton) und [Barlow](https://github.com/google/fonts/tree/main/ofl/barlow) stammen aus Google Fonts und sind unter SIL Open Font License 1.1 eingebunden. Die Lizenztexte liegen in `assets/Anton-OFL.txt` und `assets/Barlow-OFL.txt`. [Godot](https://godotengine.org/license/) steht unter der MIT-Lizenz. Der Lizenztext liegt in `assets/Godot-LICENSE.txt`. Die [Hinweise zu Drittkomponenten von Godot](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt) gelten zusätzlich. Die Lizenzdateien der Schriften und der Engine sind im Spiel unter Credits aufrufbar.
