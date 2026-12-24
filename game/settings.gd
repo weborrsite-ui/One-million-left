@@ -1,7 +1,7 @@
 extends RefCounted
 const Sound = preload("res://game/sound.gd")
 const Controls = preload("res://game/controls.gd")
-const AUDIO = {"Master":80,"Music":50,"Effects":74,"Scare":44,"Ambient":62,"Voices":70,"Dog":80,"MusicOn":true,"EffectsOn":true,"ScareOn":true,"limiter":true}
+const AUDIO = {"Master":80,"Music":50,"Steps":12,"Effects":74,"Scare":44,"Ambient":62,"Voices":70,"Dog":80,"MusicOn":true,"EffectsOn":true,"ScareOn":true,"limiter":true}
 const PRESETS = [
 	[50,0,0,0,24,0,0,false,false,false,false,false,0,384,8,30],
 	[75,0,1,0,32,1,0,true,true,false,false,true,0,512,10,45],

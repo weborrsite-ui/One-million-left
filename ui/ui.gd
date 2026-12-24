@@ -200,7 +200,7 @@ func home():
 		if i==1 and not has_save: b.disabled = true
 		if selected:
 			label(Vector2(x+306,y+353+i*59),"›",32,INK)
-	label(Vector2(x,y+660),"0.3.0    /    "+t("LOKAL","LOCAL"),15,DIM)
+	label(Vector2(x,y+660),"0.4.0    /    "+t("LOKAL","LOCAL"),15,DIM)
 	var ax = size.x-285
 	rect(self,Vector2(ax,size.y-91),Vector2(222,47),Color("050b0dc9"))
 	rect(self,Vector2(ax+16,size.y-72),Vector2(10,10),FIRE,5)
@@ -344,12 +344,12 @@ func settings_page(page):
 	for i in choices.size():
 		fill(button(tabs,choices[i],game.options_page.bind(i),1 if page==i else 0,48,20))
 	var fields = [
-		["Master","Music","Effects","Scare","Ambient","Voices","Dog","MusicOn","EffectsOn","ScareOn","limiter"],
+		["Master","Music","Effects","Steps","Scare","Ambient","Voices","Dog","MusicOn","EffectsOn","ScareOn","limiter"],
 		["res","dynamic","texture","model","shadow","distance","lighting","aa","fog","vhs","grain","warp","shake","blur","reflection","particles","camres","camfps","brightness","contrast","fps","counter"],
 		["mouse","touch","sensitivity","fov","invert","toggle","touchUI","button","alpha","stick"],
 		["sub","text","mild","flashes","shake","blur","symbols","captions"]]
 	var labels = [
-		["Gesamt|Master","Musik|Music","Effekte|Effects","Jumpscares","Umgebung|Ambience","Stimmen|Voices","Hund|Dog","Musik aktiv|Enable music","Effekte aktiv|Enable effects","Schreckton aktiv|Enable scare sounds","Lautstärke begrenzen|Limit volume"],
+		["Gesamt|Master","Musik|Music","Effekte|Effects","Kundenschritte|Customer steps","Jumpscares","Umgebung|Ambience","Stimmen|Voices","Hund|Dog","Musik aktiv|Enable music","Effekte aktiv|Enable effects","Schreckton aktiv|Enable scare sounds","Lautstärke begrenzen|Limit volume"],
 		["3D-Auflösung|3D resolution","Dynamische Auflösung|Dynamic resolution","Texturen|Textures","Modelle|Models","Schatten|Shadows","Sichtweite|View distance","Licht|Lighting","MSAA","Nebel|Fog","VHS","Filmkorn|Grain","Verzerrung|Distortion","Kamerawackeln|Camera motion","Bewegungsunschärfe|Motion blur","Reflexionen|Reflections","Partikel|Particles","Kamerabreite|CCTV width","Kamera-FPS|CCTV fps","Helligkeit|Brightness","Kontrast|Contrast","FPS-Limit|FPS cap","FPS anzeigen|Show FPS"],
 		["Maus|Mouse","Touch","Kamera|Camera","Sichtfeld|Field of view","Y invertieren|Invert Y","Sprint umschalten|Toggle sprint","Touch-Buttons|Touch buttons","Button-Größe|Button size","Deckkraft|Opacity","Joystick-Größe|Joystick size"],
 		["Untertitel|Subtitles","Textgröße|Text size","Sanfte Jumpscares|Mild scares","Blitze reduzieren|Reduce flashes","Kamerawackeln|Camera motion","Bewegungsunschärfe|Motion blur","Hinweise mit Symbolen|Symbol cues","Geräusche als Text|Sound captions"]]

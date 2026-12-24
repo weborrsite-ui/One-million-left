@@ -1,13 +1,17 @@
 extends Node
-const BUS = ["Master","Music","Effects","Scare","Ambient","Voices","Dog"]
+const BUS = ["Master","Music","Effects","Scare","Ambient","Voices","Dog","Steps"]
 const RATE = 22050
 var bank = {}
 var pool = []
 var loopers = {}
 var cursor = 0
 var rng = RandomNumberGenerator.new()
-var clock = 0.
-var next_note = 0.
+const IMPACT = ["howl","tube","chatter","splinter","void"]
+const FX = ["shot","shriek","ding","rain","paper","carton","bag","keys","drawer","switch","latch","door","slide","rush","thunder","short_circuit","hinge"]
+var music = AudioStreamPlayer.new()
+var gap = 0.
+var door_open = false
+var duck = 0.
 var limit
 
 func init(options):
@@ -16,7 +20,7 @@ func init(options):
 			AudioServer.add_bus()
 			var index = AudioServer.bus_count-1
 			AudioServer.set_bus_name(index,bus)
-			AudioServer.set_bus_send(index,"Master")
+			AudioServer.set_bus_send(index,"Effects" if bus=="Steps" else "Master")
 	limit = AudioEffectLimiter.new()
 	limit.ceiling_db = -4.
 	AudioServer.add_bus_effect(0,limit)
@@ -24,8 +28,16 @@ func init(options):
 		var p = AudioStreamPlayer.new()
 		add_child(p)
 		pool.append(p)
+	for key in FX+IMPACT:
+		bank[key] = load("res://assets/audio/"+key+".ogg")
+	add_child(music)
+	music.bus = "Music"
+	music.volume_db = -6.
+	music.stream = preload("res://assets/audio/night_shift.ogg")
+	music.finished.connect(_music_finished)
 	apply(options)
-	for params in [["hum",50,2.,.09],["wind",81,2.,.67],["rain",770,1.,1.],["fridge",92,1.,.11],["chime",880,.7,0.],["step",101,.17,.58],["growl",84,.55,.31],["bark",330,.21,.23],["cash",1318,.2,.08],["scan",1175,.12,0.],["shot",180,.24,.52],["ding",1046,1.05,0.],["static",200,.43,1.],["voice",153,.53,.12],["piano",220,2.7,.01],["scare",65,.62,.41],["knock",86,.29,.2]]:
+	music.play()
+	for params in [["hum",50,2.,.09],["wind",81,2.,.67],["fridge",92,1.,.11],["chime",880,.7,0.],["step",101,.17,.58],["growl",84,.55,.31],["bark",330,.21,.23],["scan",1175,.12,0.],["static",200,.43,1.],["voice",153,.53,.12],["knock",86,.29,.2]]:
 		synth(params[0],params[1],params[2],params[3])
 	for key in ["hum","wind","rain","fridge"]:
 		var p = AudioStreamPlayer.new()
@@ -48,7 +60,7 @@ func synth(key,freq,duration,noise):
 	var count = int(RATE*duration)
 	var bytes = PackedByteArray()
 	bytes.resize(count*2)
-	var looping = key in ["wind","rain","fridge","hum"]
+	var looping = key in ["wind","fridge","hum"]
 	var phase = 0.
 	var smooth = 0.
 	for i in count:
@@ -63,16 +75,10 @@ func synth(key,freq,duration,noise):
 			"voice":
 				pitch *= .83+.22*sin(t*34)+.17*sin(t*13)
 				env = (.7+.26*sin(t*56))*minf(1.,u*44)*minf(1.,(1.-u)*18)
-			"bark","shot": pitch *= 1.7-1.3*u
-			"scare":
-				pitch *= 1.8+sin(t*39)*.65+u*2.
-				env = 1.-u
+			"bark": pitch *= 1.7-1.3*u
 			"growl": pitch *= 1.+.32*sin(t*55)
-			"piano": env *= minf(1.,t*7.)
 		phase += TAU*pitch/RATE
 		var v = .58*sin(phase)+.27*sin(phase*2.)+.15*sin(phase*3.)
-		if key=="ding": v = .66*sin(phase)+.22*sin(phase*1.5)+.1*sin(phase*3.01)
-		if key=="scare": v = signf(v)*.75+.23*sin(phase*5.31)
 		if key=="voice": v = .57*v+.22*sin(phase*4.)+.18*sin(phase*8.)
 		bytes.encode_s16(i*2,clampi(int(26000*env*lerpf(v,hiss,noise)),-32767,32767))
 	var stream = AudioStreamWAV.new()
@@ -94,21 +100,47 @@ func play(key,bus="Effects",pitch=1.,db=-10.):
 	p.pitch_scale = pitch
 	p.volume_db = db
 	p.play()
+	return p
 
-func ambience(dt,wet,inside,dist):
-	clock += dt
-	loopers.rain.volume_db = (-26. if inside else -18.) if wet else -80.
-	loopers.wind.volume_db = -33. if inside else -26.
-	loopers.fridge.volume_db = -22.-minf(48.,dist*3.)
-	loopers.hum.volume_db = -32. if inside else -52.
-	next_note -= dt
-	if next_note<0:
-		next_note = rng.randf_range(3.,7.)
-		if fmod(clock,64.)<36.:
-			play("piano","Music",[.5,.667,.75,.944,1.][rng.randi()%5],-23.)
+func _music_finished():
+	gap = rng.randf_range(12.,28.)
+
+func suspend(value):
+	for player in pool+loopers.values()+[music]:
+		player.stream_paused = value
+
+func customer_step(distance):
+	play("step","Steps",rng.randf_range(.68,.81),-20.-minf(24.,distance*2.))
+
+func entrance(open,dist,active):
+	if door_open==open: return
+	door_open = open
+	if active:
+		play("slide" if open else "door","Effects",.91,-14.-minf(23.,dist*1.65))
+
+func hit(family,variation,mild):
+	# The attack on every layer passes through Scare, including CCTV.
+	var pitch = [1.04,1.14,1.,1.09][variation]
+	var gain = [-5.,-1.,0.,0.,-4.][family]
+	return play(IMPACT[family],"Scare",pitch,gain-(15. if mild else 0.))
+
+func ambience(dt,wet,inside,dist,mode):
+	# The music never signals an individual visitor. Only lower it after a decision.
+	var shock = mode=="scare" or mode=="shot"
+	duck = move_toward(duck,1. if shock else 0.,dt*(12. if shock else 1.25))
+	var bed = -10. if mode in ["pause","settings","camera"] else -6.
+	music.volume_db = bed-21.*duck
+	if gap>0.:
+		gap -= dt
+		if gap<=0. and not shock: music.play()
+		elif gap<=0.: gap = .5
+	loopers.rain.volume_db = ((-15. if inside else -9.) if wet else -80.)-13.*duck
+	loopers.wind.volume_db = (-33. if inside else -26.)-13.*duck
+	loopers.fridge.volume_db = -22.-minf(48.,dist*3.)-13.*duck
+	loopers.hum.volume_db = (-32. if inside else -52.)-13.*duck
 
 func silence():
-	for p in pool+loopers.values():
+	for p in pool+loopers.values()+[music]:
 		p.stop()
 		p.stream = null
 	bank.clear()

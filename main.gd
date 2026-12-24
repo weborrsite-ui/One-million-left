@@ -45,7 +45,7 @@ var notice_until = 0.
 var subtitle = ""
 var subtitle_until = 0.
 var contact = ""
-var ambient_next = 12.
+var next_customer_step = .25
 var effect_left = 0.
 var defeat = ""
 var ghost
@@ -57,6 +57,7 @@ var last_clock = ""
 var sleeping = false
 var exit_pending = false
 var must_rebuild = false
+var fright = preload("res://world/dread.gd").new()
 var scare_effect
 var talk_left = 0.
 var sprint_id = -1
@@ -66,6 +67,8 @@ func _ready():
 	controls.setup(cfg)
 	stage.start(self)
 	stage.scene.add_child(belt)
+	stage.scene.add_child(fright)
+	fright.build()
 	settings.apply(stage)
 	add_child(audio)
 	audio.init(cfg)
@@ -95,6 +98,7 @@ func key(id):
 	return OS.get_keycode_string(cfg[id])
 
 func transition(next):
+	if fright.active: fright.exit_stage(stage)
 	if mode=="camera":
 		feed.stop()
 		if next!="camera": feed.night = false
@@ -317,7 +321,7 @@ func quit_to_menu():
 func credits():
 	transition("credits")
 	var p = ui.sheet("ONE MILLION LEFT",home)
-	ui.para(p,t("Ein eigenständiges Horrorspiel. Szenen, Figuren und Klänge entstehen in Godot aus Geometrie, Shadern und synthetisierten Klängen.","An original horror game. Scenes, characters and sound are built with geometry, shaders and synthesised audio."))
+	ui.para(p,t("Ein eigenständiges Horrorspiel. 3D-Modelle und Animation in Godot. Musik und neue Geräusche mit OpenAI Sound, ergänzt durch prozedurale Effekte.","An original horror game. 3D models and animation in Godot. Music and new sounds made with OpenAI Sound alongside procedural effects."))
 	ui.para(p,"Godot Engine 4.7.2   /   MIT\nAnton + Barlow   /   SIL Open Font License",22,ui.MINT)
 	for file in ["Godot-LICENSE","Anton-OFL","Barlow-OFL"]:
 		ui.para(p,FileAccess.get_file_as_string("res://assets/"+file+".txt"),17)
@@ -467,6 +471,7 @@ func clock_text():
 	return Indicator.display(run.s.customer.get("id",-1),int(run.s.time/6))
 
 func read_note():
+	if mode!="paper": audio.play("paper","Effects",1.,-9.)
 	transition("paper")
 	ui.paper()
 
@@ -480,6 +485,7 @@ func inbox():
 	ui.inbox()
 
 func switch_camera(index):
+	if mode=="camera" and index!=feed.channel: audio.play("switch","Effects",1.,-13.)
 	transition("camera")
 	feed.tune(index)
 	audio.play("static","Effects",1.,-22.)
@@ -488,6 +494,7 @@ func switch_camera(index):
 func toggle_night():
 	if mode!="camera": return
 	feed.night = not feed.night
+	audio.play("latch","Effects",1.14 if feed.night else .86,-10.)
 	switch_camera(feed.channel)
 
 func leave_cameras():
@@ -526,7 +533,7 @@ func finish_customer(outcome,before):
 	shop.receipt.text = clock_text()
 	last_clock = shop.receipt.text
 	if outcome=="sale":
-		audio.play("cash")
+		audio.play("drawer","Effects",1.,-9.)
 		announce("+"+euro(delta_cash),2.3)
 		# No checkout screen. The customer leaves while control stays with the player.
 		if is_instance_valid(leaving): leaving.free()
@@ -553,22 +560,15 @@ func finish_customer(outcome,before):
 
 func scare():
 	transition("scare")
-	var id = run.s.last_scare
-	var kind = id/4
-	effect_left = .61 if cfg.mild else (.91 if defeat=="caught" else 1.26)
-	ghost.pose(0.,[4,6,12,16,2][kind]+id%4)
-	audio.play("scare","Scare",maxf(.62/effect_left,.7+.039*id),-20. if cfg.mild else -6.)
-	if not cfg.mild and kind==2:
-		for node in ghost.face.get_children():
-			if node is MeshInstance3D: node.material_override = ghost.material("120e0f")
-	if kind==3 and not cfg.mild: stage.film.set_shader_parameter("feed",1.)
-	ui.rect(ui,Vector2.ZERO,size,Color("270f1570") if cfg.mild else Color("4a0b1130"))
+	ghost.visible = false
+	fright.enter(run.s.last_scare,defeat=="caught",cfg,stage,audio)
 	if defeat=="scare":
-		ui.label(Vector2(0,size.y*.7),t("− 1 LEBEN","− 1 LIFE"),36,ui.FIRE,ui.BOLD,size.x,1)
+		fright.damage_label = ui.label(Vector2(0,size.y*.78),t("− 1 LEBEN","− 1 LIFE"),36,ui.FIRE,ui.BOLD,size.x,1)
+		fright.damage_label.modulate.a = 0.
 
 func result_frame(dt):
-	effect_left -= dt
 	if mode=="shot":
+		effect_left -= dt
 		tool_mesh.animate(dt,0.,cfg.fov)
 		if effect_left>0.: return
 		if is_instance_valid(scare_effect): scare_effect.free()
@@ -576,17 +576,12 @@ func result_frame(dt):
 		if defeat=="caught":
 			scare()
 			return
-	else:
-		var id = run.s.last_scare
-		var strength = .09 if cfg.mild else 1.
-		var at = ghost.face.global_position
-		var dir = [1.,-1.,.4,-.4][id%4]
-		var distance = 1.14 if cfg.mild else .38+.055*(id%4)+.48*exp(-timer*12)
-		stage.shot(at+Vector3(dir*.112*strength,.065*sin(timer*6)*strength,-distance),at,52.+3*(id/4))
-		if cfg.shake: stage.eye.rotation.z = dir*.13*sin(timer*(7+id))*strength
-		if cfg.warp: stage.film.set_shader_parameter("panic",strength*(.45+.13*(id/4)))
-		stage.film.set_shader_parameter("light",cfg.brightness*(.85 if cfg.flashes or cfg.mild else .28+.8*absf(sin(timer*5.))))
-		if effect_left>0.: return
+	elif not fright.frame(timer,stage,audio,cfg):
+		return
+	# Recover the shop camera before a shift summary, loss or clinic message.
+	if fright.active:
+		fright.exit_stage(stage)
+		controls.orient(stage.eye)
 	ghost.free()
 	ghost = null
 	stage.film.set_shader_parameter("feed",0.)
@@ -711,6 +706,7 @@ func hud():
 	ui.update_hud(run.s,title,notice if elapsed<notice_until else "",subtitle if elapsed<subtitle_until else "",verb,tutorial_hint())
 
 func equip(value):
+	audio.play("latch","Effects",.68 if value else .96,-13.)
 	run.s.equipped = value
 	tool_mesh.draw_weapon(value)
 	ui.set_equipped(value)
@@ -844,11 +840,13 @@ func _notification(what):
 	elif what==NOTIFICATION_WM_GO_BACK_REQUEST: back()
 	elif what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		sleeping = true
+		audio.suspend(true)
 		if mode=="play": pause()
 		else: save()
 		Engine.max_fps = 5
 	elif what in [NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_APPLICATION_FOCUS_IN]:
 		sleeping = false
+		audio.suspend(false)
 		Engine.max_fps = cfg.fps
 
 func live(dt):
@@ -862,16 +860,24 @@ func live(dt):
 	if s.event!=old_event:
 		old_event = s.event
 		match s.event:
-			1: audio.play("knock","Ambient")
-			3: audio.play("growl","Ambient",.31,-13.)
+			1: audio.play("short_circuit","Ambient",.74,-11.)
+			3: audio.play("thunder","Ambient",.88,-9.)
+			4: audio.play("short_circuit","Ambient",1.,-16.)
 			5:
 				audio.play("static","Ambient",.26,-18.)
 				sound_caption(t("Radio rauscht","Radio static"))
-			6: audio.play("knock","Ambient",.69,-19.)
+			6: audio.play("hinge","Ambient",.63,-15.)
 			7: announce(t("Stoßzeit","Rush hour"))
 			8: sound_caption(t("Schritte auf dem Parkplatz","Steps outside"))
 			9: announce(reminder(),5.)
+	var last_age = belt.age
 	belt.advance(dt)
+	if not belt.packages.is_empty() and last_age<1.2:
+		for i in belt.packages:
+			var landing = belt.packages[i].delay+belt.SLIDE
+			if last_age<landing and landing<=belt.age:
+				var dist = controls.pos.distance_to(belt.ORIGIN)
+				audio.play("carton","Effects",.87+i*.14,-9.-minf(28.,dist*1.8))
 	if is_instance_valid(leaving):
 		if leaving.travel(dt):
 			leaving.free()
@@ -882,13 +888,14 @@ func live(dt):
 		var last_z = npc.position.z
 		if npc.travel(dt):
 			belt.put_down(s.customer,false,s.profile.name)
+			audio.play("bag","Effects",1.,-17.-minf(25.,npc.position.distance_to(controls.pos)))
 			speech_delay = .45
 			save()
 		if npc.at_till:
 			speech_delay -= dt
 			if speech_delay<=0. and mode=="play" and controls.pos.distance_to(npc.position)<4.4:
 				speech_delay = 9.
-				audio.play("voice","Voices",.74+.08*(npc.profile.seed%8))
+				audio.play("voice","Voices",.74+.08*(npc.profile.seed%8),-17.)
 				talk_left = 1.
 				var words = "„"+Indicator.words(npc.profile,cfg.en,s.profile.name)+"“"
 				if cfg.sub:
@@ -898,10 +905,10 @@ func live(dt):
 					# Necessary speech is still legible as a line in the world when subtitles are off.
 					npc.say(words)
 		if last_z<=4. and not npc.at_till and npc.pause<=0:
-			ambient_next -= dt
-			if ambient_next<=0:
-				audio.play("step","Effects",.74,-20.-minf(24.,npc.position.distance_to(controls.pos)*2))
-				ambient_next = .46
+			next_customer_step -= dt
+			if next_customer_step<=0:
+				audio.customer_step(npc.position.distance_to(controls.pos))
+				next_customer_step = .46
 		if last_z>4. and npc.position.z<=4.:
 			audio.play("chime")
 			sound_caption(t("Ladenglocke","Door chime"))
@@ -930,7 +937,7 @@ func movie(dt):
 		var part = int(timer/4.8)
 		if part!=selection:
 			show_story(part)
-			if part==1: audio.play("chime","Effects",1.3,-17.)
+			if part==1: audio.play("keys","Effects",.92,-7.)
 		match part:
 			0: stage.shot(Vector3(1.7,.95,6.96-timer*.072),Vector3(.32,.68,4.91),40.)
 			1:
@@ -973,7 +980,7 @@ func _process(delta):
 				stage.film.set_shader_parameter("interference",npc.manifestation.signal_strength)
 				if burst:
 					audio.play("static","Scare",.7,-26. if cfg.mild else -12.)
-					audio.play("scare","Scare",1.24,-24. if cfg.mild else -9.)
+					audio.hit(1,1,cfg.mild)
 	var power = 1.
 	if (mode=="home" or s.event==4) and not cfg.flashes:
 		power = .68 if fmod(elapsed,4.74)<.13 else 1.
@@ -981,7 +988,8 @@ func _process(delta):
 	if s.event==3 and playing and not cfg.flashes: power = 1.65 if fmod(elapsed,6.)<.28 else 1.
 	var wet = not slot or s.event in [2,3] or s.shift%3==1
 	shop.animate(dt,elapsed,wet,power,at_door)
-	audio.ambience(dt,wet,stage.eye.position.z<4.,controls.pos.distance_to(shop.points.fridge))
+	audio.entrance(at_door,controls.pos.distance_to(shop.points.door),playing)
+	audio.ambience(dt,wet,stage.eye.position.z<4.,controls.pos.distance_to(shop.points.fridge),mode)
 	var v = Indicator.read(s.customer.get("id",-1),"dog") if slot and not s.customer.is_empty() else -1
 	if mode!="pause":
 		if mode=="dog" and dog.mode in ["sleep","rest","lie"]:

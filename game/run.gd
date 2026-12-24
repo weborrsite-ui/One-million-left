@@ -105,7 +105,15 @@ func _finish(shot):
 	var abnormal = s.customer.id>=0
 	var income = 0
 	var outcome = ""
-	if abnormal: s.last_scare = (s.last_scare+rng.randi_range(1,19))%20
+	if abnormal:
+		# Pick uniformly among the 4 other creatures and 3 other entrances.
+		if s.last_scare<0:
+			s.last_scare = rng.randi_range(0,19)
+		else:
+			var roll = rng.randi_range(0,11)
+			var family = (s.last_scare/4+1+roll/3)%5
+			var motion = (s.last_scare%4+1+roll%3)%4
+			s.last_scare = family*4+motion
 	if shot and abnormal:
 		s.caught += 1
 		outcome = "caught"

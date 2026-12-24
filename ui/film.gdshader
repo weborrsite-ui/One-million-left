@@ -9,6 +9,9 @@ uniform float feed = 0.;
 uniform float interference = 0.;
 uniform float vignette = .55;
 uniform float panic = 0.;
+uniform float black = 0.;
+uniform float dread = 0.;
+uniform float tape = 0.;
 void fragment(){
  vec2 uv=UV;
  float n=fract(sin(dot(floor(uv*vec2(850.,468.)),vec2(41.123,123.091))+floor(TIME*24.))*43758.5);
@@ -17,7 +20,26 @@ void fragment(){
  vec2 grid = vec2(384. * TEXTURE_PIXEL_SIZE.y/TEXTURE_PIXEL_SIZE.x,384.);
  grid = min(grid,1./TEXTURE_PIXEL_SIZE);
  uv = (floor(uv*grid)+.5)/grid;
+ if(panic>0.) {
+   float strip=fract(sin(floor(uv.y*34.)+floor(TIME*19.))*3429.279);
+   uv.x+=step(.83,strip)*(strip-.91)*.41*panic;
+ }
  vec3 c=texture(TEXTURE,uv).rgb;
+ if(dread>0.) {
+   vec2 axis=uv-.5;
+   vec2 spread=axis*panic*.044;
+   if(panic>0.) {
+     c.r=texture(TEXTURE,uv+spread).r;
+     c.b=texture(TEXTURE,uv-spread).b;
+   }
+   if(tape>0.) {
+     c=dot(c,vec3(.24,.56,.20))*vec3(.48,1.22,1.03);
+     c*=.81+.19*cos(uv.y*910.);
+     c+=.16*(n-.5);
+   }
+   c+=(n-.5)*dread*.078;
+   c*=1.-dread*smoothstep(.081,.53,dot(axis,axis));
+ }
  c=floor(c*48.+.5)/48.;
  if(trail>0.0001) c=(c*2.+texture(TEXTURE,uv+vec2(trail,0)).rgb+texture(TEXTURE,uv-vec2(trail,0)).rgb)*.25;
  if(feed>0.) {
@@ -31,5 +53,5 @@ void fragment(){
  }
  float v=clamp(1.-vignette*dot(UV-.5,UV-.5)*1.8,.12,1.);
  c=(((c-.4)*contrast+.4)*light*(1.-lines*(.5+.5*cos(FRAGCOORD.y*3.14159))))*v;
- COLOR=vec4(c+(n-.5)*grain,1.);
+ COLOR=vec4((c+(n-.5)*grain)*(1.-black),1.);
 }

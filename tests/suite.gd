@@ -73,7 +73,7 @@ func logic():
 		r.s.customer.id = 0
 		var last = r.s.last_scare
 		for index in r.s.customer.items.size(): r.scan(index)
-		expect(last!=r.s.last_scare,"scare repeat")
+		expect(last<0 or (last/4!=r.s.last_scare/4 and last%4!=r.s.last_scare%4),"repeated creature or motion")
 		scares[r.s.last_scare] = true
 		r.s.lives = 3
 	expect(scares.size()==20,"all 20 scares")
@@ -162,6 +162,58 @@ func latest_audio(name,bus):
 	var player = audio.pool[audio.cursor-1]
 	return player.stream==audio.bank[name] and player.bus==bus
 
+func audio_and_scares():
+	var sound = game.audio
+	for key in Settings.Sound.FX+Settings.Sound.IMPACT:
+		expect(sound.bank.has(key) and sound.bank[key].get_length()>.1,"loaded "+key)
+	expect(sound.bank.rain.loop and not sound.music.stream.loop,"seamless rain and separate music tracks")
+	var steps = AudioServer.get_bus_index("Steps")
+	expect(game.cfg.Steps==12 and AudioServer.get_bus_send(steps)=="Effects" and is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(steps)),.12),"quiet footsteps by default")
+	sound.customer_step(2.)
+	expect(latest_audio("step","Steps"),"separate footstep channel")
+	sound.entrance(true,1.,true)
+	expect(latest_audio("slide","Effects"),"door opens")
+	var cursor = sound.cursor
+	sound.entrance(true,1.,true)
+	expect(cursor==sound.cursor,"no repeated door sound")
+	sound.entrance(false,1.,true)
+	expect(latest_audio("door","Effects"),"door shuts")
+	expect(sound.music.bus=="Music" and absf(sound.music.stream.get_length()-88.)<.1,"ambient score")
+	sound.music.stop()
+	sound._music_finished()
+	expect(sound.gap>=12. and sound.gap<=28.,"music breathes")
+	sound.gap = .05
+	sound.ambience(.1,true,true,1.,"scare")
+	expect(sound.gap>0. and not sound.music.playing,"no restart during scare")
+	sound.ambience(.9,true,true,1.,"play")
+	expect(sound.music.playing and sound.duck==0.,"resume score")
+	var fright = game.fright
+	var options = game.cfg.duplicate()
+	options.warp = true
+	for id in 20:
+		var level = 0.
+		for mild in [false,true]:
+			options.mild = mild
+			fright.enter(id,not mild,options,game.stage,sound)
+			var visible = 0
+			for rig in fright.roots:
+				if rig.visible: visible += 1
+			expect(visible==1 and fright.roots[id/4].visible,"one visible rig")
+			var start = fright.actor.position
+			fright.frame(fright.cue_time-.01,game.stage,sound,options)
+			expect(not fright.struck,"impact not early")
+			fright.frame(fright.hit_time,game.stage,sound,options)
+			expect(fright.struck and fright.attack.stream==sound.bank[Settings.Sound.IMPACT[id/4]] and fright.attack.bus=="Scare" and start!=fright.actor.position,"motion and impact")
+			expect((fright.shriek!=null)==(not mild and fright.family in [0,3]),"second layer only on full jaw attacks")
+			if fright.shriek: expect(latest_audio("shriek","Scare"),"jaw uses scare controls")
+			var attack = fright.attack
+			if mild:
+				expect(attack.volume_db<=level-14.9 and game.stage.eye.rotation.is_zero_approx() and not fright.halo.visible and game.stage.film.get_shader_parameter("panic")==0.,"mild impact")
+			else: level = attack.volume_db
+			expect(fright.frame(fright.length,game.stage,sound,options) and attack.volume_db< -50.,"fade before chime")
+			fright.exit_stage(game.stage)
+			expect(not attack.playing and not fright.visible and game.stage.film.get_shader_parameter("black")==0.,"return to shop")
+
 func test():
 	root.size = Vector2i(1280,720)
 	root.content_scale_size = Vector2i(1280,720)
@@ -171,6 +223,7 @@ func test():
 	root.add_child(game)
 	await process_frame
 	game.set_process(false)
+	audio_and_scares()
 	game.credits()
 	game.home()
 	game.preferences()
@@ -180,6 +233,13 @@ func test():
 		for other in Settings.Sound.BUS:
 			expect(AudioServer.is_bus_mute(AudioServer.get_bus_index(other))==(bus==other),"mute "+bus)
 		game.change(bus,59)
+	expect(game.files.read("prefs").Steps==59,"step setting saved with preferences")
+	for bus in ["Music","Effects","Scare"]:
+		game.change(bus+"On",false)
+		expect(AudioServer.is_bus_mute(AudioServer.get_bus_index(bus)),"off switch "+bus)
+		game.change(bus+"On",true)
+	game.change("reset",true)
+	expect(game.cfg.Steps==12 and game.cfg.Music==50 and game.cfg.Scare==44,"restore audio defaults")
 	game.change("res",25)
 	expect(game.stage.size==Vector2i(Vector2(root.size)*.25) and game.ui.size==game.size,"independent GUI")
 	game.change("res",150)
@@ -190,6 +250,7 @@ func test():
 	game.new_game()
 	for i in 3: game.customize("breed",i)
 	game.begin()
+	game.run.rng.seed = 419
 	expect(game.mode=="intro","new game")
 	for i in 12: game._process(.1)
 	expect(game.dog.position.distance_to(Vector3(.38,0,4.91))<.1,"dog stays in intro frame")
@@ -207,7 +268,7 @@ func test():
 	aim(game.trail.NOTE)
 	expect(game.ui.use_button.text=="Read","read prompt")
 	tap(game.ui.use_button)
-	expect(game.mode=="paper","wall note")
+	expect(game.mode=="paper" and latest_audio("paper","Effects"),"wall note")
 	game.back()
 	game._process(.1)
 	expect(game.run.s.tutorial==1 and game.trail.step==1,"return arrows")
@@ -241,6 +302,7 @@ func test():
 		game.action("primary")
 		for j in 4: game._process(.1)
 	expect(game.mode=="play" and game.run.s.served==1 and game.run.s.tutorial==3 and game.belt.packages.is_empty(),"sale")
+	expect(latest_audio("drawer","Effects"),"cash drawer")
 	expect(game.run.s.cash==balance+payment and game.ui.task.text.is_empty(),"exact price and tutorial complete")
 	game.care()
 	game.dog_action("pet")
@@ -273,9 +335,8 @@ func test():
 	game.toggle_night()
 	game.back()
 	expect(not game.feed.night and game.stage.film.get_shader_parameter("feed")==0.,"normal view restored")
-	aim(Vector3(3.47,1.48,2.59))
+	aim(Vector3(3.47,1.63,2.59))
 	expect(game.contact=="","no remote customer menu")
-	game.audio.next_note = 5.
 	await tap_via_engine(game.ui.slot_button)
 	expect(game.run.s.equipped,"touch release must not re-holster")
 	await tap_via_engine(game.ui.slot_button)
@@ -285,8 +346,10 @@ func test():
 	tap(game.ui.use_button)
 	expect(game.mode=="shot" and latest_audio("shot","Effects"),"fire")
 	for i in 2: game._process(.1)
-	expect(game.mode=="scare" and latest_audio("scare","Scare"),"scare after successful shot")
-	for i in 10: game._process(.1)
+	expect(game.mode=="scare" and latest_audio("rush","Scare"),"scare after successful shot")
+	for i in 6: game._process(.1)
+	expect(game.fright.struck and game.fright.attack.bus=="Scare","synchronised attack")
+	for i in 8: game._process(.1)
 	expect(game.mode=="play" and game.run.s.caught==1 and game.run.s.lives==3 and latest_audio("ding","Effects"),"then confirmation chime")
 	scenario(-1)
 	balance = game.run.s.cash
@@ -298,7 +361,7 @@ func test():
 		scenario(24)
 		for index in game.run.s.customer.items.size(): game.scan_product(index)
 		expect(game.files.read(1).lives==2-i,"persist strikes immediately")
-		for k in 16: game._process(.1)
+		for k in 18: game._process(.1)
 	expect(game.mode=="loss" and not game.run.active(),"game over")
 	for i in 10: game._process(.1)
 	expect(game.dog.position.distance_to(Vector3(1.34,0,1.14))<.1,"dog stays at door")
@@ -306,6 +369,7 @@ func test():
 	game.home()
 	game.character(2)
 	game.begin()
+	game.run.rng.seed = 419
 	game.finish_story()
 	game.run.s.tutorial = 3
 	for x in [-4.25,4.25]:
@@ -338,12 +402,12 @@ func test():
 			game.leave_cameras()
 		game.action("pistol")
 		if id>=Indicator.SKINWALKER:
-			aim(Vector3(3.47,1.49,2.59))
+			aim(Vector3(3.47,1.63,2.59))
 			expect(game.contact=="shoot","physical shot "+str(id))
 			game.action("primary")
 		else: game.shoot()
 		expect(game.mode=="shot" and game.run.s.caught==id+1,"successful shot "+str(id))
-		for i in 13: game._process(.1)
+		for i in 17: game._process(.1)
 		if game.mode=="summary": game.continue_shift()
 		expect(game.mode=="play","next customer")
 		await process_frame
@@ -354,14 +418,14 @@ func test():
 	scenario(62)
 	game.equip(true)
 	game.shoot()
-	for i in 12: game._process(.1)
+	for i in 17: game._process(.1)
 	expect(game.mode=="summary" and game.run.s.shift==2,"shift end")
 	game.continue_shift()
 	game.run.s.cash = Economy.GOAL-1
 	scenario(92)
 	game.equip(true)
 	game.shoot()
-	for i in 12: game._process(.1)
+	for i in 17: game._process(.1)
 	expect(game.mode=="clinic","million")
 	game.ending(true)
 	expect(game.run.s.status=="endless","endless")
@@ -417,7 +481,7 @@ func verify_case(id):
 		expect(fx.is_visible_in_tree(),"CCTV only case")
 		if id==102: expect(fx.twin.profile.seed==npc.profile.seed and fx.twin.position.x>.5,"matching double")
 		if id==106:
-			expect(game.stage.film.get_shader_parameter("interference")>0. and latest_audio("scare","Scare"),"Screamer uses scare bus")
+			expect(game.stage.film.get_shader_parameter("interference")>0. and latest_audio("tube","Scare"),"Screamer uses scare bus")
 			expect(game.run.s.lives==3,"camera burst is harmless")
 	elif fx:
 		expect(not fx.visible,"no second CCTV effect")
