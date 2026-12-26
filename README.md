@@ -1,12 +1,25 @@
 # ONE MILLION LEFT
 
-**Alpha 0.4.0** · Godot 4.7.2 · GDScript · Compatibility-Renderer · Deutsch und Englisch
+**Alpha 0.5.0** · Godot 4.7.2 · GDScript · Compatibility-Renderer · Deutsch und Englisch
 
 Dein Hund braucht eine Behandlung für eine Million Euro. Deine Eltern haben dir die Schlüssel zu ihrem alten Laden überlassen. Nachts kommen Kunden, die sich nur durch ein einziges unmögliches Zeichen verraten.
 
-![An der Kasse liegt ein Einkauf. Der anvisierte Milchkarton ist weiß umrandet.](.github/screens/checkout.png)
+![Dein Team mit der spielbaren Figur und dem Hund im Umkleideraum](.github/screens/android-creation.png)
 
-## Neu in 0.4.0
+## Neu in 0.5.0
+
+Öffne **Neues Spiel** und wähle unter **Dein Team** die Figur oder den Hund. Tippe auf das Modell oder wechsle über die beiden Reiter. Zum Drehen wischst du über die Vorschau, ziehst mit der Maus oder nutzt die Pfeile. Die Lupe zeigt eine Nahansicht.
+
+- **Spieler** bietet fünf Frisuren und je sechs Farben für Haut, Haare und Jacke. Im Intro erscheint deine Figur. Im Spiel siehst du die gewählte Haut- und Ärmelfarbe, wenn du die Pistole ziehst.
+- **Hund** bietet Golden Retriever, Deutschen Schäferhund und Beagle sowie sechs Halsbandfarben. Beide Namen bleiben bei **Zufall** erhalten.
+- **Schlüssel annehmen** speichert deine Auswahl und startet das Intro. Du kannst Spielstände aus 0.4.0 fortsetzen. Für die neu hinzugekommenen Merkmale gelten dann die Standardwerte.
+- Überarbeitet wurden auch Hauptmenü, Speicherplätze, Pause, Einstellungen, Kameras und Touch-Steuerung.
+
+| Jackenfarbe wechseln | Nahansicht des Schäferhundes |
+|---|---|
+| ![Blaue statt orangefarbener Arbeitsjacke](.github/screens/android-outfit.png) | ![Rasse und Halsband wählen](.github/screens/android-companion.png) |
+
+## Musik und Schreckmomente aus 0.4.0
 
 - **Nachtschicht** ist ein 88 Sekunden langes Musikstück mit tiefen Streichern, entferntem Klavier und elektronischen Klängen. Zwischen den Durchläufen herrscht 12 bis 28 Sekunden musikalische Stille. Die Musik verrät keine Anomalien.
 - **22 neue Geräusche** begleiten unter anderem Regen am Schaufenster, die Tür, das Ablegen der Waren, den Zettel, die Kassenschublade, Stromstörungen und Treffer.
@@ -23,19 +36,21 @@ Die [Liste der neuen Fälle mit Bildern](ANOMALIEN.md) verrät die Erkennungsmer
 
 ## Downloads
 
-[Build 0.4.0 auf GitHub Actions](https://github.com/weborrsite-ui/One-million-left/actions/runs/51649568684) · [Alle Builds](https://github.com/weborrsite-ui/One-million-left/actions/workflows/native.yml)
+[Build 0.5.0 auf GitHub Actions](https://github.com/weborrsite-ui/One-million-left/actions/runs/51656858534) · [Alle Builds](https://github.com/weborrsite-ui/One-million-left/actions/workflows/native.yml)
 
 Das Repository und die Build-Ergebnisse sind öffentlich. Für das Herunterladen von Actions-Artefakten verlangt GitHub eine Anmeldung. Das Spiel selbst funktioniert vollständig offline ohne Konto. Es fordert auf Android keine Internetberechtigung an.
 
 | Gerät | Paket | Start |
 |---|---|---|
-| Android | [OneMillionLeft-Android](https://github.com/weborrsite-ui/One-million-left/actions/runs/51649568684/artifacts/17794580635) | ZIP entpacken und OneMillionLeft.apk öffnen. Im Querformat spielen. Android ab API 24 mit OpenGL ES 3, ARM64, ARMv7 oder x86-64. |
-| Windows | [OneMillionLeft-Windows](https://github.com/weborrsite-ui/One-million-left/actions/runs/51649568684/artifacts/17793602940) | ZIP entpacken und OneMillionLeft.exe starten. Die x86-64-Datei enthält die Spieldaten und ist nicht vom Herausgeber signiert. |
-| iOS | [OneMillionLeft-Xcode](https://github.com/weborrsite-ui/One-million-left/actions/runs/51649568684/artifacts/17794315986) | Das native Projekt auf einem Mac in Xcode öffnen, ein Team wählen und die Signierung einrichten. Für ein Gerät ist Apple-Provisionierung erforderlich. |
+| Android | [OneMillionLeft-Android](https://github.com/weborrsite-ui/One-million-left/actions/runs/51656858534/artifacts/17796747056) | ZIP entpacken und OneMillionLeft.apk öffnen. Im Querformat spielen. Android ab API 24 mit OpenGL ES 3, ARM64, ARMv7 oder x86-64. |
+| Windows | [OneMillionLeft-Windows](https://github.com/weborrsite-ui/One-million-left/actions/runs/51656858534/artifacts/17797285849) | ZIP entpacken und OneMillionLeft.exe starten. Die x86-64-Datei enthält die Spieldaten und ist nicht vom Herausgeber signiert. |
+| iOS | [OneMillionLeft-Xcode](https://github.com/weborrsite-ui/One-million-left/actions/runs/51656858534/artifacts/17795454504) | Das native Projekt auf einem Mac in Xcode öffnen, ein Team wählen und die Signierung einrichten. Für ein Gerät ist Apple-Provisionierung erforderlich. |
 
 **Android-Updates** benötigen dieselbe Signatur wie die installierte Version. Ohne das optionale Actions-Secret `ANDROID_TEST_KEYSTORE` erzeugt jeder Lauf einen neuen Testschlüssel. Bei einem Signaturkonflikt die installierte App behalten, wenn du deine lokalen Spielstände brauchst. Eine Deinstallation löscht sie. Der Build erwartet das Android-Debug-Format für Alias und Passwort. Geheimnisse gehören weder in den Quellcode noch in die Artefakte.
 
 ## Die erste Nachtschicht
+
+![An der Kasse liegt ein Einkauf. Der anvisierte Milchkarton ist weiß umrandet.](.github/screens/checkout.png)
 
 1. Starte ein neues Spiel. Folge den goldenen Pfeilen zu Papas Zettel und richte den Punkt in der Mitte darauf. Wähle **Lesen**.
 2. Folge der Spur zurück hinter die Kasse. Der erste Kunde ist ein Mensch. Er legt Milch, Brot und Kaffee auf das Band.
@@ -72,6 +87,7 @@ Mit Godot 4.7.2 Stable die Datei `project.godot` öffnen. Alle Ressourcen für d
 - `game/economy_config.gd` enthält Preise, Frequenzen und Multiplikatoren. `game/run.gd` verarbeitet den Lauf. `game/mail.gd` enthält 15 Fortschrittsnachrichten. Das offene Ende ist in `game/ending_controller.gd` gekapselt.
 - `ui/` stellt Menüs, HUD, Einstellungen und Filmfilter bereit. Die 3D-Welt erhält ein sichtbares Pixelraster. Die Oberfläche bleibt davon unabhängig. Die Ladenbeschilderung ist überwiegend deutsch.
 - `world/dread.gd` steuert die 3D-Modelle, die Bewegungen und den Zeitpunkt der Schockklänge. `game/sound.gd` verwaltet acht Godot-Audiobusse, die Musikpausen und die Lautstärkeabsenkung während der Schreckmomente.
+- `world/clerk.gd` baut die Spielfigur für die Vorschau und das Intro. `world/fitting.gd` richtet die Szene ein und steuert die Kamera. `ui/fitting_panel.gd` verwaltet die Auswahl und `ui/glyph.gd` zeichnet die Symbole.
 - `main.gd` verbindet Welt, Eingabe, Zustände, Szenenwechsel und UI.
 - `godot --headless --import` importiert Ressourcen. Danach führt `bash scripts/test.sh` die Tests und die deterministische Wirtschaftssimulation aus.
 - `scripts/build.sh` exportiert mit Godot-Templates, Android SDK und JDK unter Linux die APK und die EXE. ANDROID_HOME und JAVA_HOME müssen gesetzt sein. Für den lokalen Build empfiehlt sich ein isoliertes XDG_CONFIG_HOME, da das Skript die Godot-Editorpfade für diese Werkzeuge setzt.
@@ -80,13 +96,13 @@ Mit Godot 4.7.2 Stable die Datei `project.godot` öffnen. Alle Ressourcen für d
 
 ## Tests und Grenzen
 
-Die exportierte Windows-EXE startete auf einem Windows-Runner ohne Grafikfenster. Im Android-15-Emulator (x86-64, ANGLE) wurde die signierte APK bei deaktiviertem WLAN und Mobilfunk installiert. Der Test wechselte per Fingertipp vom [Titel](.github/screens/android-start.png) über die [Charakterwahl](.github/screens/android-creation.png) zur ersten Schicht und betätigte Fach 1. Der Emulator musste einen Shader beim Start neu kompilieren. Die folgenden Aufnahmen stammen aus diesem Test.
+Die exportierte Windows-EXE startete auf einem Windows-Runner ohne Grafikfenster. Im Android-15-Emulator (x86-64, ANGLE) wurde die signierte APK bei deaktiviertem WLAN und Mobilfunk installiert. Der Test wechselte per Fingertipp vom [Titel](.github/screens/android-start.png) über die [Charakterwahl](.github/screens/android-creation.png) zur ersten Schicht und betätigte Fach 1. In der Vorschau prüfte der Test den Wechsel auf die blaue Jacke und die Nahansicht des Hundes. Der Emulator musste einen Shader beim Start neu kompilieren. Die folgenden Aufnahmen stammen aus diesem Test.
 
 | Tutorial im Laden | Auswahl in Fach 1 |
 |---|---|
 | ![Goldene Pfeilspur zum Zettel](.github/screens/android-tutorial.png) | ![Die Pistole bleibt nach dem Antippen in der Hand](.github/screens/android-equipped.png) |
 
-2.177 automatische Prüfungen decken unter anderem die 125 Hinweis-IDs, sechs Kameras bei ein- und ausgeschalteter Nachtsicht, 20 Schreckvarianten in voller und reduzierter Intensität, Audiobusse, Touch-Eingaben, den Weg zur Kasse, alle zwölf Produkttypen, den Einzelscan, Spielstandwechsel, drei Leben und das Millionenziel ab. In einem zusätzlichen lokalen Durchlauf mit simulierten Fingertipps wurden sieben neue Begegnungen einschließlich der Nachtsichtfälle erfolgreich abgeschlossen. In einem kurzen Belastungstest über 125 Kunden und 750 Kanalaufrufe blieben an allen fünf Messpunkten 723 aktive und null verwaiste Szenenknoten.
+2.209 automatische Prüfungen decken unter anderem die Charaktervorschau, das Drehen, das Speichern von Namen und Aussehen, die Übernahme älterer Spielstände, die 125 Hinweis-IDs, sechs Kameras bei ein- und ausgeschalteter Nachtsicht, 20 Schreckvarianten in voller und reduzierter Intensität, Audiobusse, Touch-Eingaben, den Weg zur Kasse, alle zwölf Produkttypen, den Einzelscan, Spielstandwechsel, drei Leben und das Millionenziel ab. In einem lokalen Test mit zehn Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 635 aktive und null verwaiste Szenenknoten. In einem zweiten Test mit 125 Kunden und 750 Kameraaufrufen blieben es an allen fünf Messpunkten 759 aktive und null verwaiste Szenenknoten. Die Oberfläche wurde auch in den Seitenverhältnissen 20∶9 und 4∶3 bei 125 % Textgröße gerendert.
 
 Eine lokale Pegelmessung mit identischem Schrittgeräusch ergab rund 18 dB Absenkung auf dem Kundenkanal. Bei 0 % blieben Kundenschritte, Musik und Schreckton im jeweiligen Messfenster stumm. Die Bestätigungsglocke blieb bei stummem Schreckton hörbar.
 
