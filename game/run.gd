@@ -12,9 +12,10 @@ func start(profile,seed_value=0):
 	s = {"version":1,"profile":profile,"cash":Economy.START,"lives":3,"time":0.,"shift":1,
 		"tutorial":0,"equipped":false,"earned":0,"sales":0,"spent":0,"served":0,"caught":0,"missed":0,"mistakes":0,
 		"best":Economy.START,"shifts":0,"visits":0,"food":1,"water":1,
-		"status":"active","million":false,"story":0,"customer":{},"gap":.45,"last_scare":-1,
+		"status":"active","million":false,"story":0,"customer":{},"gap":.45,"last_scare":-1,"scare_source":-1,
+		"hound_seen":false,"radio_heard":false,"perch":-1,"next_perch":79.,"perch_until":0.,
 		"event":0,"event_left":0.,"next_event":45.,"pos":[2.62,1.58,.26,0.,-.31],"rng":str(rng.state),
-		"intro":true,"reminder":0,"care":0,"follow":false,"summary":false}
+		"intro":true,"intro_page":0,"reminder":0,"care":0,"follow":false,"summary":false}
 
 func load_data(saved):
 	start(saved.profile)
@@ -106,14 +107,10 @@ func _finish(shot):
 	var income = 0
 	var outcome = ""
 	if abnormal:
-		# Pick uniformly among the 4 other creatures and 3 other entrances.
-		if s.last_scare<0:
-			s.last_scare = rng.randi_range(0,19)
-		else:
-			var roll = rng.randi_range(0,11)
-			var family = (s.last_scare/4+1+roll/3)%5
-			var motion = (s.last_scare%4+1+roll%3)%4
-			s.last_scare = family*4+motion
+		s.scare_source = int(s.customer.id)
+		var family = Indicator.scare_family(s.scare_source)
+		var motion = (s.last_scare+1+rng.randi_range(0,2))%4 if s.last_scare>=0 else rng.randi_range(0,3)
+		s.last_scare = family*4+motion
 	if shot and abnormal:
 		s.caught += 1
 		outcome = "caught"

@@ -4,6 +4,7 @@ extends "res://world/kit.gd"
 const Indicator = preload("res://game/indicator.gd")
 var tag
 var tag_lands = 0.
+var language = 0
 const NAMES = ["MILCH","BROT","KAFFEE","REIS","APFEL","KÄSE","TEE","SALZ","PASTA","SEIFE","ZUCKER","SAFT"]
 const COLORS = ["487da0","b66a31","a03124","d0b570","729045","e8ba44","386747","578db1","ad3e2a","66aaa3","984661","de692f"]
 const PAPER = "f1dcb3"
@@ -108,7 +109,9 @@ func product(root,id):
 			box(root,Vector3(0,dims.y*.19,0),Vector3(dims.x*1.007,.032,dims.z*1.008),PAPER)
 			box(root,Vector3(0,dims.y*.91,0),Vector3(dims.x*1.007,.019,dims.z*1.008),"674530")
 	var z = -dims.z*.5-.007
-	sign_text(root,NAMES[id],Vector3(0,label_y,z),.052,"fff1c8",180)
+	var pair = preload("res://game/economy_config.gd").PRODUCTS[id]
+	var word = preload("res://game/lang.gd").fr(pair[1]) if language==2 else pair[1]
+	sign_text(root,NAMES[id] if language==0 else word.to_upper(),Vector3(0,label_y,z),.052,"fff1c8",180)
 	if dims.y>.23:
 		for i in 9:
 			box(root,Vector3((i-4)*.009,.055,z),Vector3(.003+(i%3)*.001,.041,.002),"252827")

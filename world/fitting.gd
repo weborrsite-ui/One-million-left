@@ -4,10 +4,14 @@ const Clerk = preload("res://world/clerk.gd")
 const Pet = preload("res://world/dog.gd")
 const BASE = Vector3(70,0,0)
 const WIDTH = 506.
-const PLAYER = Vector3(-.337,0,0)
-const DOG = Vector3(.594,0,.181)
+const PLAYER = Vector3.ZERO
+const PARK = Vector3(0,-.045,8.35)
 var actor
-var pet
+var litter = []
+var hovered = -1
+var chosen = -1
+var beams = []
+var turns = [0.,0.,0.]
 var angles = [.19,-.66]
 var tab = 0
 var zoom = false
@@ -54,7 +58,6 @@ func build(profile):
 	lamp(self,Vector3(1.72,.99,.818),"ff9761",1.,2.6)
 	yaw = angles.duplicate()
 	update_actor(profile)
-	update_dog(profile)
 	focus = center()
 
 func update_actor(profile):
@@ -70,50 +73,65 @@ func update_actor(profile):
 	actor.rotation.y = PI+yaw[0]
 	actor.pose(0.)
 
+func parking(profile):
+	tab = 1
+	zoom = false
+	if beams.is_empty():
+		for i in 3:
+			beams.append(lamp(self,PARK-BASE+Vector3((i-1)*1.76,1.58,1.05),"ffe2b7",1.33,3.54))
+		lamp(self,PARK-BASE+Vector3(0,2.1,-.72),"6cbfc8",2.,4.5)
+	update_dog(profile)
+
 func update_dog(profile):
-	if is_instance_valid(pet): pet.free()
-	pet = Pet.new()
-	add_child(pet)
-	pet.create(profile.breed,2,Clerk.COLLARS[profile.collar])
-	pet.position = DOG
-	pet.act("sit",999999.)
-	pet.animate(.25,DOG,-1,false)
-	pet.rotation.y = PI+yaw[1]
+	for pet in litter: pet.free()
+	litter.clear()
+	for i in 3:
+		var pet = Pet.new()
+		add_child(pet)
+		pet.create(i,2,Clerk.COLLARS[profile.collar])
+		pet.position = PARK-BASE+Vector3((i-1)*1.66,0,0)
+		pet.act("sit",999999.)
+		pet.clock = i*1.55
+		pet.animate(.25,pet.position+Vector3.BACK,-1,false)
+		pet.rotation.y = PI+turns[i]
+		litter.append(pet)
 
 func center():
-	# x/y are the focus at the centre of the unobstructed image. z is its height.
-	if not zoom: return Vector3(.058,.86,2.895)
-	if tab==0: return Vector3(PLAYER.x,1.529,1.132)
-	return Vector3(DOG.x-.079,.55*pet.size_factor,1.82*pet.size_factor)
+	return Vector3(0,1.529,1.132) if zoom else Vector3(0,.86,2.71)
 
 func animate(dt,stage,bounds):
-	if not is_instance_valid(actor): return
-	actor.visible = not (zoom and tab==1)
+	actor.visible = tab==0
+	for dog in litter: dog.visible = tab==1
+	for light in beams: light.visible = tab==1
+	if tab==1:
+		stage.shot(Vector3(0,.96,12.19),Vector3(0,.54,8.35),37.5)
+		for i in 3:
+			var pet = litter[i]
+			if i==hovered: turns[i] = wrapf(turns[i]+dt*.73,-PI,PI)
+			else: turns[i] = lerp_angle(turns[i],(i-1)*.18,1.-exp(-5.*dt))
+			pet.animate(dt,pet.position+Vector3.BACK,-1,false)
+			pet.rotation.y = PI+turns[i]
+			beams[i].light_energy = lerpf(beams[i].light_energy,2.3 if hovered==i else (1.81 if chosen==i else 1.14),1.-exp(-6.*dt))
+		return
 	actor.pose(dt)
-	pet.animate(dt,pet.position+Vector3.BACK,-1,false)
-	for i in 2:
-		yaw[i] = lerpf(yaw[i],angles[i],1.-exp(-19.*dt))
+	yaw[0] = lerpf(yaw[0],angles[0],1.-exp(-19.*dt))
 	actor.rotation.y = PI+yaw[0]
-	pet.rotation.y = PI+yaw[1]
 	focus = focus.lerp(center(),1.-exp(-11.*dt))
 	var view_height = focus.z*clampf(bounds.y/720.,1.,1.5)
 	var at = BASE+Vector3(focus.x-WIDTH*.5*view_height/bounds.y,focus.y,0)
 	stage.shot(at+Vector3(0,.29,3.98),at,rad_to_deg(2.*atan(view_height/7.96)))
 
 func turn(amount,immediate=false):
-	angles[tab] += amount
-	if immediate: yaw[tab] = angles[tab]
+	angles[0] += amount
+	if immediate: yaw[0] = angles[0]
 
+func screen_at(i,stage,bounds):
+	return stage.eye.unproject_position(litter[i].global_position)*bounds/Vector2(stage.size)
 
-# Project the standing and sitting silhouettes into UI units, not render pixels.
 func pick(pos,stage,bounds):
-	var ratio = bounds/Vector2(stage.size)
-	for i in 2:
-		var at = pet.global_position if i else actor.global_position
-		var height = 1.15*pet.size_factor if i else 1.98
-		var top = stage.eye.unproject_position(at+Vector3.UP*height)*ratio
-		var bottom = stage.eye.unproject_position(at)*ratio
-		var half_width = (bottom.y-top.y)*(.4 if i else .215)
-		if absf(pos.x-top.x)<=half_width and pos.y>=top.y-12 and pos.y<=bottom.y+18:
-			return i
+	for i in litter.size():
+		var base = screen_at(i,stage,bounds)
+		var dy = (base.y-pos.y)/bounds.y
+		var dx = absf(pos.x-base.x)/bounds.y
+		if dx<.151 and dy>-.012 and dy<.458*litter[i].size_factor: return i
 	return -1

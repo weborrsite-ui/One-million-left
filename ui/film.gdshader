@@ -11,6 +11,7 @@ uniform float vignette = .55;
 uniform float panic = 0.;
 uniform float black = 0.;
 uniform float dread = 0.;
+uniform float splash = 0.;
 uniform float tape = 0.;
 void fragment(){
  vec2 uv=UV;
@@ -39,6 +40,15 @@ void fragment(){
    }
    c+=(n-.5)*dread*.078;
    c*=1.-dread*smoothstep(.081,.53,dot(axis,axis));
+ }
+ if(splash>0.){
+   vec2 cell=floor(uv*vec2(260.,146.))/vec2(260.,146.);
+   float rand=fract(sin(floor(cell.x*78.)*12.9898)*43758.5453);
+   float len=pow(rand,5.)*(.11+.28*splash);
+   float edge=min(cell.x,1.-cell.x);
+   float paint=max(1.-smoothstep(.0,.12,edge),1.-smoothstep(len,len+.105,cell.y));
+   float drop=step(.73,n*.15+paint*splash);
+   c=mix(c,vec3(.39+.17*rand,.028,.049),(.55*paint+.37*drop)*splash);
  }
  c=floor(c*48.+.5)/48.;
  if(trail>0.0001) c=(c*2.+texture(TEXTURE,uv+vec2(trail,0)).rgb+texture(TEXTURE,uv-vec2(trail,0)).rgb)*.25;

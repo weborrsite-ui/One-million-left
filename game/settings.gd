@@ -1,7 +1,7 @@
 extends RefCounted
 const Sound = preload("res://game/sound.gd")
 const Controls = preload("res://game/controls.gd")
-const AUDIO = {"Master":80,"Music":50,"Steps":12,"Effects":74,"Scare":44,"Ambient":62,"Voices":70,"Dog":80,"MusicOn":true,"EffectsOn":true,"ScareOn":true,"limiter":true}
+const AUDIO = {"Master":80,"Music":50,"Steps":12,"Effects":74,"Scare":58,"Ambient":62,"Voices":70,"Dog":80,"MusicOn":true,"EffectsOn":true,"ScareOn":true,"limiter":true}
 const PRESETS = [
 	[50,0,0,0,24,0,0,false,false,false,false,false,0,384,8,30],
 	[75,0,1,0,32,1,0,true,true,false,false,true,0,512,10,45],
@@ -13,10 +13,10 @@ const OPTIONS = {
 	"aa":[0,2,4],"distance":[24,32,44,65],"camres":[384,512,640,960,1280],"camfps":[8,10,12,15,20,24,30],"fps":[30,45,60,90,120,144,0]}
 const SLIDERS = {
 	"res":[25,150,5],"brightness":[.5,1.7,.05],"contrast":[.6,1.5,.05],
-	"mouse":[.2,3.,.1],"touch":[.2,4.,.1],"sensitivity":[.5,2.,.1],"fov":[60,110,1],
-	"button":[.7,1.35,.05],"alpha":[.25,1.,.05],"stick":[.7,1.5,.05],"text":[.85,1.25,.05]}
-var v = {"version":1,"en":false,"preset":2,"shake":true,"blur":false,"brightness":1.12,"contrast":1.04,"counter":false,"dynamic":false,
-	"mouse":1.,"touch":1.6,"sensitivity":1.,"fov":72,"invert":false,"toggle":false,"button":1.,"alpha":.86,"stick":1.,"touchUI":false,
+	"mouse":[.2,3.,.1],"sensitivity":[.5,2.,.1],"fov":[60,110,1],
+	"text":[.85,1.25,.05]}
+var v = {"version":1,"fr":false,"en":false,"preset":2,"shake":true,"blur":false,"brightness":1.12,"contrast":1.04,"counter":false,"dynamic":false,
+	"mouse":1.,"sensitivity":1.,"fov":72,"invert":false,"toggle":false,
 	"sub":true,"text":1.,"mild":false,"flashes":true,"symbols":true,"captions":true,"latest":0}
 var reduced = 0
 var elapsed = 0.
@@ -26,12 +26,11 @@ var frames = 0
 func initialize(data):
 	v.merge(AUDIO)
 	v.merge(Controls.KEYS)
-	var mobile = OS.has_feature("mobile")
-	v.touchUI = mobile or DisplayServer.is_touchscreen_available()
-	var tier = 1 if mobile else 2
+	var tier = 2
 	if OS.get_processor_count()<=4: tier -= 1
 	preset(tier)
-	v.merge(data,true)
+	for key in data:
+		if v.has(key): v[key] = data[key]
 
 func preset(index):
 	v.preset = index

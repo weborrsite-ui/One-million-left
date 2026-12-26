@@ -45,6 +45,8 @@ func build(person):
 	quality = person.quality
 	visible = false
 	head = group(self)
+	if id in [I.SPLIT,I.HALF,I.FLOATING,I.SCRAPES]:
+		preload("res://world/traces.gd").paint(self,self)
 	match id:
 		I.SKINWALKER:
 			oval(head,Vector3.ZERO,Vector3(.37,.45,.357),"!d7dfcd")
@@ -117,6 +119,9 @@ func build(person):
 				oval(half,Vector3.ZERO,Vector3(.18,.405,.345),person.complexion)
 				box(half,Vector3(-s*.056,0,0),Vector3(.064,.323,.269),"!25212b")
 				oval(half,Vector3(0,.134,.015),Vector3(.188,.164,.338),person.locks)
+				for j in 5:
+					var v = Vector3(-s*.084,.111-j*.051,-.126)
+					link(half,v,v+Vector3(-s*.03,-.038,-.015),.013,"!892326")
 				eye(half,Vector3(0,.014,-.163),.08)
 				box(half,Vector3(-s*.021,-.088,-.146),Vector3(.074,.023,.022),INK)
 		I.FLOATING:
@@ -254,6 +259,8 @@ func animate(person,dt,effect,viewer,options):
 			if visible and burst<.18 and clock-last_burst>4.5:
 				last_burst = clock
 				return true
+		I.HALF:
+			moving[0].rotation.z = .24+.15*sin(clock*1.77)
 		I.SPLIT:
 			for k in 2:
 				var s = 2*k-1

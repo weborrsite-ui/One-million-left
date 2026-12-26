@@ -6,7 +6,7 @@ var pool = []
 var loopers = {}
 var cursor = 0
 var rng = RandomNumberGenerator.new()
-const IMPACT = ["howl","tube","chatter","splinter","void"]
+const IMPACT = ["howl","tube","chatter","splinter","void","howl","splinter","chatter"]
 const FX = ["shot","shriek","ding","rain","paper","carton","bag","keys","drawer","switch","latch","door","slide","rush","thunder","short_circuit","hinge"]
 var music = AudioStreamPlayer.new()
 var gap = 0.
@@ -29,6 +29,7 @@ func init(options):
 		add_child(p)
 		pool.append(p)
 	for key in FX+IMPACT:
+		if bank.has(key): continue
 		bank[key] = load("res://assets/audio/"+key+".ogg")
 	add_child(music)
 	music.bus = "Music"
@@ -120,9 +121,9 @@ func entrance(open,dist,active):
 
 func hit(family,variation,mild):
 	# The attack on every layer passes through Scare, including CCTV.
-	var pitch = [1.04,1.14,1.,1.09][variation]
-	var gain = [-5.,-1.,0.,0.,-4.][family]
-	return play(IMPACT[family],"Scare",pitch,gain-(15. if mild else 0.))
+	var pitch = [1.04,1.14,1.,1.09][variation]*[1.,1.,1.,1.,1.,.68,.78,1.25][family]
+	var gain = [-2.,1.,2.,2.,-1.,.6,2.,1.][family]
+	return play(IMPACT[family],"Scare",pitch,gain-(18. if mild else 0.))
 
 func ambience(dt,wet,inside,dist,mode):
 	# The music never signals an individual visitor. Only lower it after a decision.

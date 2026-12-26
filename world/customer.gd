@@ -6,6 +6,7 @@ const HAIR = ["2e231e","211e21","ac834e","7f4630","bcb8b3","5a4232"]
 const COATS = ["4b6957","974734","466179","a98542","664e64","6f5f4c","555154","648080"]
 var complexion
 var locks
+var head_mark
 var manifestation
 var body
 var face
@@ -39,6 +40,10 @@ func create(data,model):
 	base_scale = Vector3(r.randf_range(.85,1.12),r.randf_range(.95,1.09),1)
 	body = group(self)
 	body.scale = base_scale
+	if data.id==21:
+		head_mark = group(body)
+		preload("res://world/traces.gd").paint(self,head_mark)
+		head_mark.visible = false
 	shadow = oval(self,Vector3(0,.007,0),Vector3(.68,.009,.52),"11151be8")
 	oval(body,Vector3(0,1.15,0),Vector3(.53,.73,.32),coat)
 	box(body,Vector3(0,1.08,0),Vector3(.442,.51,.264),coat)
@@ -47,6 +52,13 @@ func create(data,model):
 	drum(body,Vector3(0,1.413,0),Vector3(.36,.1,.33),coat)
 	if r.randi()%3==0:
 		box(body,Vector3(-.122,1.27,-.148),Vector3(.118,.107,.026),"d4b67a")
+	var trim = ["423633","222d37","584139","27232a"][int(data.seed)%4]
+	for j in 5:
+		drum(body,Vector3(.016,.966+j*.091,-.17),Vector3(.021,.017,.021),"b89970").rotation.x = PI*.5
+	for s in [-1,1]:
+		box(body,Vector3(s*.126,1.029,-.148),Vector3(.129,.031,.023),trim).rotation.z = s*.34
+		box(body,Vector3(s*.093,1.363,-.141),Vector3(.086,.177,.058),coat).rotation.z = s*-.46
+		if cut in [1,5]: box(body,Vector3(s*.098,1.296,-.181),Vector3(.012,.221,.016),"ded3b0")
 	face = group(body,Vector3(0,1.65,-.018))
 	var width = r.randf_range(.303,.36)
 	oval(face,Vector3.ZERO,Vector3(width,.405,.326),skin)
@@ -77,10 +89,16 @@ func create(data,model):
 		arms.append(arm)
 		oval(arm,Vector3(0,-.206,0),Vector3(.17,.56,.196),coat)
 		drum(arm,Vector3(0,-.39,0),Vector3(.137,.25,.145),coat)
+		drum(arm,Vector3(0,-.473,0),Vector3(.149,.067,.153),trim)
+		drum(arm,Vector3(0,-.418,0),Vector3(.148,.018,.155),"a48e67" if cut%2 else trim)
+		oval(arm,Vector3(-s*.051,-.545,-.047),Vector3(.06,.099,.063),skin)
 		oval(arm,Vector3(0,-.556,0),Vector3(.105,.181,.126),skin)
 		var leg = group(body,Vector3(.124*s,.845,0))
 		feet.append(leg)
 		drum(leg,Vector3(0,-.382,0),Vector3(.198,.753,.204),trousers)
+		box(leg,Vector3(0,-.808,-.042),Vector3(.188,.054,.293),trim)
+		for j in 3:
+			box(leg,Vector3(0,-.693,-.099-j*.024),Vector3(.096,.012,.014),"746452")
 		oval(leg,Vector3(0,-.76,-.044),Vector3(.218,.163,.336),"211f22")
 	oval(face,Vector3(0,-.042,-.163),Vector3(.054,.083,.061),skin)
 	mouth = oval(face,Vector3(0,-.111,-.165),Vector3(.108,.017,.013),"633533")
@@ -146,7 +164,11 @@ func pose(dt, effect=-1, speaking=false):
 		arms[i].rotation = Vector3(-s*swing*.65,0,s*.077)
 		arms[i].scale = Vector3.ONE
 		eyes[i].scale = Vector3.ONE
+		if fmod(phase+profile.mood*.69,4.21)<.098: eyes[i].scale.y = .16
+		if not walking: arms[i].rotation.x += .048*sin(phase*2.5+i)
+	bag.rotation.x = -.52*arms[0].rotation.x+.043*sin(phase*4.)
 	visible = true
+	if head_mark: head_mark.visible = effect==21
 	shadow.visible = true
 	if effect<0:
 		return

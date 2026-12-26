@@ -86,14 +86,33 @@ static func effect(id, cctv, night=false, camera=TILL):
 		return 20+variant if variant>=0 and variant<4 else variant-4 if variant>=4 else -1
 	return read(id,"body")
 
-static func words(client,en,player="Alex"):
+static func words(client,en,player="Alex",fr=false):
 	var v = read(client.id,"voice")
 	if v==HACKER:
+		if fr: return "ERR// %s ... je connais ta sauvegarde." % player
 		return ("ERR// %s ... I know your save file." if en else "ERR// %s ... ich kenne deinen Spielstand.") % player
 	if v==GIBBERISH:
 		return "Sschk ... norr vaal iktik, rruh rruh thess."
-	return (LINES[v] if v>=0 else SMALLTALK[int(client.mood)])[int(en)]
+	var line = LINES[v] if v>=0 else SMALLTALK[int(client.mood)]
+	return preload("res://game/lang.gd").fr(line[1]) if fr else line[int(en)]
 
 static func display(id,minute):
 	var v = read(id,"display")
 	return DISPLAY[v] if v>=0 else "%02d:%02d" % [(22+int(minute)/60)%24,int(minute)%60]
+
+# Link each impossible sign to a rig. The entrance varies independently.
+static func scare_family(id):
+	if id<20:
+		return [0,6,3,4,2][int(id)/4]
+	if id<40: return 1
+	if id<60: return 5
+	if id<80: return 0
+	if id<100: return 1
+	match id:
+		SPLIT,HALF,FLOATING,DOUBLE,BACK_DOUBLE,TWO_FACES: return 6
+		PASSENGER,HOLES,SLUG: return 7
+		NIGHT_GHOST,WATCHER: return 4
+		NIGHT_DANCER,SCREAMER,HACKER,MASK: return 1
+		ALIEN,MIST,CUPID: return 2
+		IMPOSTOR,NECK,T_POSE: return 3
+		_: return 0

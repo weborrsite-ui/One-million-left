@@ -9,8 +9,9 @@ var pin
 var sheet
 var step = -1
 
-func build(en):
-	var page = EN if en else DE
+var page
+func build(en,fr=false):
+	page = EN.map(preload("res://game/lang.gd").fr) if fr else (EN if en else DE)
 	sheet = group(self,NOTE)
 	sheet.rotation.z = -.042
 	box(sheet,Vector3(0,0,-.021),Vector3(1.,1.22,.028),"422f20")
@@ -18,6 +19,7 @@ func build(en):
 	box(sheet,Vector3(0,.396,.011),Vector3(.841,.164,.009),"a42c1a")
 	sign_text(sheet,page[0],Vector3(0,.402,.02),.113,"ffeac1")
 	var short = ["NICHT ANSPRECHEN","NICHT SCANNEN","PISTOLE   /   FACH 1","ZIELEN & SCHIESSEN"] if not en else ["DO NOT TALK","DO NOT SCAN","PISTOL   /   SLOT 1","AIM & SHOOT"]
+	if fr: short = ["NE PAS PARLER","NE RIEN SCANNER","PISTOLET   /   CASE 1","VISER ET TIRER"]
 	for i in 4:
 		sign_text(sheet,short[i],Vector3(0,.196-i*.147,.021),.066,"3f2315")
 		box(sheet,Vector3(0,.131-i*.147,.016),Vector3(.797,.008,.004),"865e37")

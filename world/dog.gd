@@ -57,6 +57,10 @@ func create(breed,model=1,collar="a52e1b"):
 			piece(pinna,3,Vector3(0,.076,-.032),Vector3(.1,.197,.13),"875340")
 		else:
 			oval(pinna,Vector3(s*.023,-.106,0),Vector3(.128,.32 if breed==2 else .259,.219),ear)
+		# Tufts, whisker spots and a highlight on each paw.
+		for j in 3:
+			oval(torso,Vector3(s*(.116+j*.027),.115-j*.039,-.344),Vector3(.094,.144,.127),chest if j<2 else coat).rotation.z = s*.34
+			oval(head,Vector3(s*(.056+j*.014),-.076+.018*(j%2),-.242+j*.013),Vector3.ONE*.011,"664435")
 		var eye = group(head,Vector3(s*.089,.026,-.156))
 		eyes.append(eye)
 		oval(eye,Vector3.ZERO,Vector3(.051,.06,.044),"271f1a")
@@ -67,6 +71,8 @@ func create(breed,model=1,collar="a52e1b"):
 			legs.append(leg)
 			oval(leg,Vector3(0,-.074,0),Vector3(.164,.301,.175),coat)
 			drum(leg,Vector3(0,-.248,0),Vector3(.096,.227,.098),chest)
+			for i in 3:
+				oval(leg,Vector3(.036*(i-1),-.366,-.094),Vector3(.046,.044,.061),snout)
 			oval(leg,Vector3(0,-.349,-.036),Vector3(.127,.095,.169),chest)
 	tail = group(torso,Vector3(0,.067,.41))
 	oval(tail,Vector3(0,0,.188),Vector3(.094,.108,.464),coat)
@@ -141,7 +147,7 @@ func animate(dt,player,indicator,ill):
 	jaw.rotation.x = -.32 if mode in ["pet","drink","bark"] else -.052
 	tongue.visible = jaw.rotation.x<-.2
 	for i in 2:
-		eyes[i].scale.y = .07 if down and mode=="sleep" else 1.
+		eyes[i].scale.y = .07 if (down and mode=="sleep") or fmod(clock,4.24)<.098 else 1.
 		ears[i].rotation.z = (-1 if i else 1)*(.13+.088*pulse)
 	if active:
 		match action:

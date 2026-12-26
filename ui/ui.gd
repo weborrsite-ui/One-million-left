@@ -18,7 +18,6 @@ const Eco = preload("res://game/economy_config.gd")
 
 var game
 var cfg
-var en = false
 var f = 1.
 var sheet_body
 var scroll
@@ -33,15 +32,10 @@ var task
 var direction
 var aim_marks
 var slot_button
-var stick
-var thumb
-var use_button
 var progress
 var reslabel
 var fps
-var center = Vector2.ZERO
-var radius = 77.
-var touches = {}
+var flags = []
 
 func start(root):
 	game = root
@@ -51,12 +45,11 @@ func start(root):
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func t(de,eng):
-	return eng if cfg.en else de
+	return game.t(de,eng)
 
 func clear():
+	flags.clear()
 	editor = null
-	touches.clear()
-	en = cfg.en
 	f = cfg.text
 	for child in get_children():
 		remove_child(child)
@@ -160,7 +153,9 @@ func button(parent,title,fn,kind=0,h=52,px=23):
 	b.add_theme_color_override("font_pressed_color",WHITE)
 	b.add_theme_color_override("font_disabled_color",Color("66706c"))
 	b.clip_text = true
-	if fn.is_valid(): b.pressed.connect(fn)
+	if fn.is_valid():
+		b.pressed.connect(func(): game.audio.play("switch","Effects",randf_range(1.03,1.15),-15.))
+		b.pressed.connect(fn)
 	parent.add_child(b)
 	return b
 
@@ -229,6 +224,21 @@ func sheet(title,back,width=782,left=false,nav=false):
 	sheet_body = fill(stack(fill(padding),12))
 	return sheet_body
 
+func reveal(node,delay):
+	var x = node.position.x
+	node.position.x -= 19
+	node.modulate.a = .0
+	var tween = node.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(node,"position:x",x,.47).set_delay(delay)
+	tween.tween_property(node,"modulate:a",1.,.32).set_delay(delay)
+
+func hover_bar(bar,title):
+	bar.mouse_entered.connect(func():
+		if bar.disabled: return
+		game.audio.play("latch","Effects",1.43,-29.)
+		bar.create_tween().tween_property(title,"position:x",79.,.13))
+	bar.mouse_exited.connect(func(): bar.create_tween().tween_property(title,"position:x",67.,.14))
+
 func home():
 	shade(.995,minf(.98,860./size.x))
 	var x = maxf(76.,size.x*.061)
@@ -241,6 +251,12 @@ func home():
 	a.material = press_font
 	var b = label(Vector2(x-2,y+161),"LEFT",124,FIRE,BOLD)
 	b.material = press_font
+	reveal(a,0.)
+	reveal(b,.08)
+	var neon = b.create_tween().set_loops()
+	neon.tween_interval(3.1)
+	neon.tween_property(b,"self_modulate",Color(.64,.53,.52),.32 if cfg.flashes else .056)
+	neon.tween_property(b,"self_modulate",Color.WHITE,.46 if cfg.flashes else .12)
 	glyph(self,"barcode",Vector2(x+226,y+249),Vector2(160,34),Color("c5bdaca4"))
 	var recent = game.recent()
 	var entries = [
@@ -248,7 +264,7 @@ func home():
 		["play",t("Spiel fortsetzen","Continue"),game.resume_last],
 		["save",t("Speicherstände","Save slots"),game.slots],
 		["settings",t("Einstellungen","Settings"),game.preferences],
-		["credits","Credits",game.credits]]
+		["credits",t("Mitwirkende","Credits"),game.credits]]
 	if recent:
 		var first = entries[0]
 		entries[0] = entries[1]
@@ -261,17 +277,29 @@ func home():
 		var tint = INK if i==0 else Color("697371") if bar.disabled else WHITE
 		glyph(bar,entry[0],Vector2(20,15),26,tint)
 		var title = line_label(bar,Vector2(67,0),Vector2(276,56),entry[1],23,tint)
+		reveal(bar,.12+i*.046)
+		hover_bar(bar,title)
 		title.add_theme_color_override("font_shadow_color",Color.TRANSPARENT)
 		if i==0:
 			glyph(bar,"next",Vector2(337,15),26,INK)
 		else:
 			rect(bar,Vector2(0,56),Vector2(382,1),Color("70838049"))
 	var build = ProjectSettings.get_setting("application/config/version","")
-	label(Vector2(x,y+662),"V "+build+"    /    OFFLINE",15,DIM)
-	var cam = Vector2(size.x-291,42)
-	rect(self,cam,Vector2(240,45),Color("050b0dc9"),3)
-	rect(self,cam+Vector2(18,18),Vector2(9,9),FIRE,5)
-	line_label(self,cam+Vector2(39,0),Vector2(193,45),"CAM  01    /    02:17",18,WHITE)
+	label(Vector2(x,y+662),"V "+build+"    /    "+t("OFFLINE","OFFLINE"),15,DIM)
+	var exit_button = fixed(Vector2(x+196,y+655),Vector2(185,38),t("Spiel beenden","Quit game")+"   ×",game.shutdown,4,16)
+	exit_button.add_theme_color_override("font_color",DIM)
+	var corner = Vector2(size.x-253,37)
+	rect(self,corner,Vector2(208,58),Color("080f12e6"),4,LINE)
+	for i in 3:
+		var b_flag = fixed(corner+Vector2(6+i*66,5),Vector2(63,47),"",game.language.bind(i),4)
+		flags.append(b_flag)
+		b_flag.tooltip_text = ["Deutsch","English","Français"][i]
+		var flag = preload("res://ui/flag.gd").new()
+		flag.country = i
+		flag.mouse_filter = MOUSE_FILTER_IGNORE
+		put(b_flag,flag,Vector2(12,11),Vector2(39,24))
+		if i==game.language_id():
+			rect(b_flag,Vector2(8,47),Vector2(47,3),FIRE)
 	if recent:
 		var s = game.files.read(recent)
 		var pos = Vector2(size.x-404,size.y-124)
@@ -280,8 +308,6 @@ func home():
 		glyph(self,"paw",pos+Vector2(17,26),29,FIRE)
 		line_label(self,pos+Vector2(62,8),Vector2(275,34),s.profile.name+"  &  "+s.profile.dog,22)
 		line_label(self,pos+Vector2(62,42),Vector2(275,29),t("Schicht ","Shift ")+str(s.shift)+"   /   "+game.euro(s.cash),17,DIM)
-	if cfg.touchUI and size.x<size.y:
-		label(Vector2(size.x-416,99),t("Im Querformat spielen","Play in landscape"),17,DIM,TEXT,350,2)
 
 func counter():
 	if cfg.counter:
@@ -338,49 +364,26 @@ func hud():
 	direction = preload("res://ui/trail_pointer.gd").new()
 	direction.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(direction)
-	# Empty slots are inert. Tapping the first one toggles the sidearm.
+	# Only slot one holds equipment.
 	var start = Vector2(w*.5-192,h-106)
 	rect(self,start-Vector2(7,7),Vector2(398,88),Color("0b1115dc"),6,Color("5b605e"))
 	for i in 5:
 		var at = start+Vector2(78*i,0)
 		if i==0:
-			slot_button = fixed(at,Vector2(72,74),"",game.action.bind("pistol"),0)
+			slot_button = fixed(at,Vector2(72,74),"",Callable(),0)
+			slot_button.mouse_filter = MOUSE_FILTER_IGNORE
 			var picture = TextureRect.new()
 			picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			picture.texture = preload("res://assets/pistol.svg")
 			picture.mouse_filter = MOUSE_FILTER_IGNORE
 			put(self,picture,at+Vector2(5,19),Vector2(62,42))
 			label(at+Vector2(6,0),game.key("pistol"),15,WHITE)
-			touches[slot_button] = "pistol"
 		else:
 			rect(self,at,Vector2(72,74),Color("1b2428c2"),3,Color("39464a"))
 			glyph(self,"frame",at+Vector2(10,11),Vector2(52,52),Color("84959022"))
 			rect(self,at+Vector2(32,36),Vector2(9,2),Color("637170"))
 	set_equipped(game.run.s.equipped)
-	if cfg.touchUI:
-		radius = 79.*cfg.stick
-		center = Vector2(radius+77.,h-radius-60.)
-		stick = rect(self,center-Vector2.ONE*radius,Vector2.ONE*radius*2,Color("18282a80"),160,Color("e2e8deaa"))
-		for i in 4:
-			var dir = Vector2.UP.rotated(i*PI*.5)
-			var mark = glyph(stick,"left",Vector2.ONE*(radius-10)+dir*(radius-16),20,Color("fff0d4bc"))
-			mark.pivot_offset = Vector2(10,10)
-			mark.rotation = (i+1)*PI*.5
-		thumb = rect(self,center-Vector2(32,32),Vector2(64,64),Color("efece6cf"),38)
-		rect(thumb,Vector2(7,7),Vector2(50,50),Color("39484350"),30,Color("15273458"))
-		stick.modulate.a = cfg.alpha
-		thumb.modulate.a = cfg.alpha
-		var b = cfg.button
-		use_button = fixed(Vector2(w-206*b-50,h-161*b),Vector2(206,82)*b,"",game.action.bind("use"),1,22)
-		var run = fixed(Vector2(center.x-73*b,h-2.*radius-69*b-68),Vector2(146,59)*b,"    "+t("Sprint","Run"),Callable(),2,19*b)
-		glyph(run,"run",Vector2(14,16)*b,26*b,WHITE)
-		run.button_down.connect(game.sprint.bind(true))
-		run.button_up.connect(game.sprint.bind(false))
-		var pause = icon_btn(Vector2(w-74*b-40,25),Vector2(74,61)*b,"pause",game.pause,2,28*b)
-		touches.merge({run:"run",use_button:"use",pause:"pause"})
-		for n in [use_button,run,pause]: n.modulate.a = cfg.alpha
-	else:
-		label(Vector2(w-288,39),game.key("pause")+"   /   Pause",19,WHITE,TEXT,235,2)
+	label(Vector2(w-288,39),game.key("pause")+"   /   Pause",19,WHITE,TEXT,235,2)
 	counter()
 
 func set_equipped(armed):
@@ -389,7 +392,7 @@ func set_equipped(armed):
 	slot_button.add_theme_stylebox_override("normal",style)
 	slot_button.add_theme_stylebox_override("hover",style)
 
-func update_hud(s,context,notice,subtitle,verb,hint):
+func update_hud(s,context,notice,subtitle,hint):
 	coin.text = game.euro(s.cash)
 	for i in 3: health[i].modulate = Color.WHITE if i<s.lives else Color("3c565b")
 	shift.text = t("SCHICHT ","SHIFT ")+str(s.shift)+"    /    "+("%.2f" % (maxi(s.cash,0)*.0001))+" %   ·   1 M"
@@ -403,10 +406,6 @@ func update_hud(s,context,notice,subtitle,verb,hint):
 	if s.tutorial<2:
 		var point = game.trail.NOTE if s.tutorial==0 else Vector3(3.47,1.3,1.53)
 		direction.track(game.stage.eye,point,size)
-	if cfg.touchUI:
-		thumb.position = center+game.controls.stick*radius-Vector2(32,32)
-		use_button.visible = not verb.is_empty()
-		use_button.text = verb
 
 func character(profile):
 	editor = preload("res://ui/fitting_panel.gd").new()
@@ -426,16 +425,16 @@ func settings_page(page):
 	var fields = [
 		["Master","Music","Effects","Steps","Scare","Ambient","Voices","Dog","MusicOn","EffectsOn","ScareOn","limiter"],
 		["res","dynamic","texture","model","shadow","distance","lighting","aa","fog","vhs","grain","warp","shake","blur","reflection","particles","camres","camfps","brightness","contrast","fps","counter"],
-		["mouse","touch","sensitivity","fov","invert","toggle","touchUI","button","alpha","stick"],
+		["mouse","sensitivity","fov","invert","toggle"],
 		["sub","text","mild","flashes","shake","blur","symbols","captions"]]
 	var labels = [
 		["Gesamt|Master","Musik|Music","Effekte|Effects","Kundenschritte|Customer steps","Jumpscares","Umgebung|Ambience","Stimmen|Voices","Hund|Dog","Musik aktiv|Enable music","Effekte aktiv|Enable effects","Schreckton aktiv|Enable scare sounds","Lautstärke begrenzen|Limit volume"],
 		["3D-Auflösung|3D resolution","Dynamische Auflösung|Dynamic resolution","Texturen|Textures","Modelle|Models","Schatten|Shadows","Sichtweite|View distance","Licht|Lighting","MSAA","Nebel|Fog","VHS","Filmkorn|Grain","Verzerrung|Distortion","Kamerawackeln|Camera motion","Bewegungsunschärfe|Motion blur","Reflexionen|Reflections","Partikel|Particles","Kamerabreite|CCTV width","Kamera-FPS|CCTV fps","Helligkeit|Brightness","Kontrast|Contrast","FPS-Limit|FPS cap","FPS anzeigen|Show FPS"],
-		["Maus|Mouse","Touch","Kamera|Camera","Sichtfeld|Field of view","Y invertieren|Invert Y","Sprint umschalten|Toggle sprint","Touch-Buttons|Touch buttons","Button-Größe|Button size","Deckkraft|Opacity","Joystick-Größe|Joystick size"],
+		["Maus|Mouse","Kamera|Camera","Sichtfeld|Field of view","Y invertieren|Invert Y","Sprint umschalten|Toggle sprint"],
 		["Untertitel|Subtitles","Textgröße|Text size","Sanfte Jumpscares|Mild scares","Blitze reduzieren|Reduce flashes","Kamerawackeln|Camera motion","Bewegungsunschärfe|Motion blur","Hinweise mit Symbolen|Symbol cues","Geräusche als Text|Sound captions"]]
 	if page==4:
-		for i in 2:
-			button(p,["Deutsch","English"][i],game.option.bind("en",bool(i)),1 if i==int(en) else 0)
+		for i in 3:
+			button(p,["Deutsch","English","Français"][i],game.language.bind(i),1 if i==game.language_id() else 0)
 		return
 	if page==1:
 		var presets = row(p,6)
@@ -448,7 +447,7 @@ func settings_page(page):
 		var id = fields[page][i]
 		var line = row(p)
 		var split = labels[page][i].split("|")
-		fill(text(line,split[mini(int(en),split.size()-1)],22))
+		fill(text(line,t(split[0],split[split.size()-1]),22))
 		if id in Setting.SLIDERS or id in Setting.Sound.BUS:
 			var bounds = Setting.SLIDERS.get(id,[0,100,1])
 			var slider = HSlider.new()

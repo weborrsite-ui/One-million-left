@@ -11,11 +11,11 @@ var room
 var profile
 var y = 0.
 var names = []
-var tabs = []
+var back_button
 var colors = {}
 var breeds = []
 var cut_label
-var panels = []
+
 var zoom
 var zoom_in
 var zoom_out
@@ -33,6 +33,10 @@ func build(hud,edit):
 	room = game.fitting
 	profile = edit
 	y = (ui.size.y-720.)*.5
+	if room.tab:
+		parking()
+		sync()
+		return
 	ui.stock(Vector2.ZERO,Vector2(W,ui.size.y))
 	ui.rect(ui,Vector2(W-1,0),Vector2(1,ui.size.y),Color("94a19270"))
 	ui.rect(ui,Vector2(0,y+77),Vector2(5,46),ui.FIRE)
@@ -40,30 +44,50 @@ func build(hud,edit):
 	ui.glyph(back,"back",Vector2(6,13),20)
 	ui.glyph(ui,"barcode",Vector2(W-X-72,y+29),Vector2(72,17),Color("7d8886"))
 	ui.line_label(ui,Vector2(W-X-208,y+12),Vector2(123,48),ui.t("PLATZ 0","SLOT 0")+str(profile.slot),15,ui.DIM,ui.TEXT,2)
-	var title = ui.label(Vector2(X,y+54),ui.t("DEIN TEAM","YOUR TEAM"),54,ui.WHITE,ui.BOLD)
-	title.material = ui.press_font
-	random_button = ui.fixed(Vector2(W-X-128,y+77),Vector2(128,49),"     "+ui.t("Zufall","Shuffle"),game.random_style,2,18)
+	ui.glyph(ui,"person",Vector2(X,y+91),27,ui.FIRE)
+	ui.line_label(ui,Vector2(X+40,y+76),Vector2(184,54),"01   /   02",19,ui.DIM)
+	random_button = ui.fixed(Vector2(W-X-143,y+77),Vector2(143,49),"     "+ui.t("Zufall","Shuffle"),game.random_style,2,18)
 	ui.glyph(random_button,"dice",Vector2(12,13),23,ui.FIRE)
-	for i in 2:
-		var b = ui.fixed(Vector2(X+i*INNER*.5,y+151),Vector2(INNER*.5,58),"    "+[ui.t("Spieler","Player"),ui.t("Hund","Dog")][i],select_tab.bind(i),4,22)
-		var icon = ui.glyph(b,["person","paw"][i],Vector2(39,16),25)
-		var bar = ui.rect(b,Vector2(0,55),Vector2(INNER*.5,3),ui.FIRE)
-		tabs.append([b,icon,bar])
-		var panel = ui.put(ui,Control.new(),Vector2(X,y+225),Vector2(INNER,380))
-		panel.mouse_filter = MOUSE_FILTER_IGNORE
-		panels.append(panel)
-		name_field(panel,i)
-	swatch(panels[0],79,"skin",ui.t("Hautfarbe","Skin tone"),Person.SKIN)
-	cycle(panels[0],151)
-	swatch(panels[0],224,"hair",ui.t("Haarfarbe","Hair"),Person.HAIR)
-	swatch(panels[0],296,"jacket",ui.t("Jacke","Jacket"),Clerk.JACKETS)
-	breed_panel(panels[1])
+	ui.rect(ui,Vector2(X,y+149),Vector2(INNER,2),ui.LINE)
+	ui.rect(ui,Vector2(X,y+149),Vector2(INNER*.5,2),ui.FIRE)
+	var panel = ui.put(ui,Control.new(),Vector2(X,y+169),Vector2(INNER,410))
+	panel.mouse_filter = MOUSE_FILTER_IGNORE
+	name_field(panel,0)
+	swatch(panel,94,"skin",ui.t("Hautfarbe","Skin tone"),Person.SKIN)
+	cycle(panel,177)
+	swatch(panel,260,"hair",ui.t("Haarfarbe","Hair"),Person.HAIR)
+	swatch(panel,343,"jacket",ui.t("Jacke","Jacket"),Clerk.JACKETS)
 	ui.rect(ui,Vector2(X,y+597),Vector2(INNER,1),ui.LINE)
-	take_button = ui.fixed(Vector2(X,y+619),Vector2(INNER,67),ui.t("Schlüssel annehmen","Take the keys"),game.begin,1,23)
-	ui.glyph(take_button,"key",Vector2(21,19),28,ui.INK)
+	take_button = ui.fixed(Vector2(X,y+619),Vector2(INNER,67),ui.t("Weiter","Next"),game.choose_pet,1,23)
 	ui.glyph(take_button,"next",Vector2(INNER-49,21),25,ui.INK)
 	preview_controls()
 	sync()
+
+func parking():
+	var w = ui.size.x
+	var h = ui.size.y
+	ui.stock(Vector2.ZERO,Vector2(w,85))
+	back_button = ui.fixed(Vector2(30,18),Vector2(135,49),"    "+ui.t("Zurück","Back"),game.choose_actor,4,19)
+	ui.glyph(back_button,"back",Vector2(6,14),20)
+	ui.line_label(ui,Vector2(w-174,16),Vector2(135,54),"02   /   02",19,ui.DIM,ui.TEXT,2)
+	ui.line_label(ui,Vector2(180,10),Vector2(w-360,65),ui.t("Wähle deinen Hund","Choose your dog"),29,ui.WHITE,ui.BOLD,1)
+	ui.rect(ui,Vector2(0,84),Vector2(w,2),ui.FIRE)
+	var span = minf(343.,h*.485)
+	for i in 3:
+		var title = ["Golden Retriever",ui.t("Deutscher Schäferhund","German Shepherd"),"Beagle"][i]
+		var x = room.screen_at(i,game.stage,ui.size).x
+		var b = ui.fixed(Vector2(x-span*.5,h*.748),Vector2(span,54),"",game.pick_pet.bind(i),2)
+		ui.line_label(b,Vector2(26,0),Vector2(span-52,54),title,19,ui.WHITE,ui.TEXT,1)
+		var mark = ui.glyph(b,"check",Vector2(span-33,16),22,ui.FIRE)
+		breeds.append([b,mark])
+	ui.stock(Vector2(0,h-106),Vector2(w,106))
+	for i in 2:
+		var panel = ui.put(ui,Control.new(),Vector2(34+i*449,h-88),Vector2(INNER,76))
+		panel.mouse_filter = MOUSE_FILTER_IGNORE
+		if i: swatch(panel,8,"collar",ui.t("Halsband","Collar"),Clerk.COLLARS)
+		else: name_field(panel,1)
+	take_button = ui.fixed(Vector2(w-337,h-85),Vector2(306,63),ui.t("Schlüssel annehmen","Take the keys"),game.begin,1,21)
+	ui.glyph(take_button,"key",Vector2(16,19),24,ui.INK)
 
 func name_field(panel,index):
 	var label_text = ui.t("Dein Name","Your name") if index==0 else ui.t("Hundename","Dog name")
@@ -124,18 +148,6 @@ func arrow(parent,x,step):
 	ui.glyph(b,"left" if step<0 else "right",Vector2(16,16),22)
 	return b
 
-func breed_panel(panel):
-	ui.line_label(panel,Vector2(0,70),Vector2(INNER,42),ui.t("Hunderasse","Breed"),19,ui.DIM)
-	for i in 3:
-		var title = ["Golden Retriever",ui.t("Deutscher Schäferhund","German Shepherd"),"Beagle"][i]
-		var b = ui.button(panel,"",game.customize.bind("breed",i),0,52)
-		b.position.y = 113+i*59
-		b.size = Vector2(INNER,52)
-		var mark = ui.glyph(b,"check",Vector2(INNER-43,14),23,ui.FIRE)
-		ui.line_label(b,Vector2(19,0),Vector2(INNER-70,52),title,21)
-		breeds.append([b,mark])
-	swatch(panel,296,"collar",ui.t("Halsband","Collar"),Clerk.COLLARS)
-
 func preview_controls():
 	var w = ui.size.x
 	var h = ui.size.y
@@ -157,27 +169,21 @@ func toggle_zoom():
 	room.zoom = not room.zoom
 	sync()
 
-func select_tab(index):
-	room.tab=index
-	sync()
-
 func update_label():
+	if room.tab: return
 	var fallback = "Milo" if room.tab else "Alex"
 	var value = (profile.dog if room.tab else profile.name).strip_edges()
 	subject.text = value if not value.is_empty() else fallback
 
 func sync():
 	update_label()
-	zoom_in.visible = not room.zoom
-	zoom_out.visible = room.zoom
-	for i in 2:
-		var on = room.tab==i
-		panels[i].visible = on
-		var b = tabs[i][0]
-		b.add_theme_stylebox_override("normal",ui.flat(Color("352624") if on else ui.INK,3))
-		b.add_theme_color_override("font_color",ui.WHITE if on else ui.DIM)
-		tabs[i][1].modulate = ui.FIRE if on else ui.DIM
-		tabs[i][2].visible = on
+	if room.tab:
+		take_button.disabled = room.chosen<0
+	else:
+		zoom_in.visible = not room.zoom
+		zoom_out.visible = room.zoom
+		var cut = Clerk.CUTS[profile.cut]
+		cut_label.text = ui.t(cut[0],cut[1])
 	for key in colors:
 		for i in colors[key].size():
 			var selected = profile[key]==i
@@ -187,8 +193,7 @@ func sync():
 			entry[0].add_theme_stylebox_override("normal",edge)
 			entry[0].add_theme_stylebox_override("hover",ui.flat(ui.INK,5,ui.FIRE if not selected else ui.WHITE))
 			entry[1].visible = selected
-	cut_label.text = Clerk.CUTS[profile.cut][int(ui.en)]
 	for i in breeds.size():
-		var on = profile.breed==i
+		var on = room.chosen==i
 		breeds[i][0].add_theme_stylebox_override("normal",ui.flat(Color("362621") if on else ui.INK,4,ui.FIRE if on else ui.LINE))
 		breeds[i][1].visible = on

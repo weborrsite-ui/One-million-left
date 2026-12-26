@@ -89,7 +89,7 @@ var night_button
 func camera_screen(index,count):
 	var w = size.x
 	var h = size.y
-	var name_tag = CHANNELS[index][int(en)]
+	var name_tag = t(CHANNELS[index][0],CHANNELS[index][1])
 	glyph(self,"frame",Vector2(27,25),size-Vector2(54,50),Color("e6fde7bb"))
 	rect(self,Vector2(50,39),Vector2(438,58),Color("081111dc"),4)
 	rect(self,Vector2(69,62),Vector2(12,12),Color("ff513a"),7)
@@ -97,7 +97,7 @@ func camera_screen(index,count):
 	line_label(self,Vector2(209,39),Vector2(266,58),name_tag.to_upper(),21,MINT)
 	var night = game.feed.night
 	var caption = t("Nachtsicht","Night vision")+("  ·  "+t("AN","ON") if night else "  ·  "+t("AUS","OFF"))
-	if not cfg.touchUI: caption = "["+game.key("night_vision")+"]   "+caption
+	caption = "["+game.key("night_vision")+"]   "+caption
 	night_button = fixed(Vector2(w-539,37),Vector2(302,59),"      "+caption,game.toggle_night,1 if night else 2,19)
 	glyph(night_button,"eye",Vector2(15,17),25,INK if night else MINT)
 	var close = fixed(Vector2(w-222,37),Vector2(171,59),"    "+t("Schließen","Close"),game.leave_cameras,2,19)
@@ -107,7 +107,9 @@ func camera_screen(index,count):
 		var at = Vector2((w-count*span)*.5+i*span,h-102)
 		var b = fixed(at,Vector2(span-7,71),"",game.switch_camera.bind(i),1 if i==index else 2)
 		line_label(b,Vector2(0,3),Vector2(span-7,25),"0"+str(i+1),15,INK if i==index else MINT, BOLD,1)
-		line_label(b,Vector2(0,25),Vector2(span-7,39),CHANNELS[i][int(en)],18,INK if i==index else WHITE,TEXT,1)
+		line_label(b,Vector2(0,25),Vector2(span-7,39),t(CHANNELS[i][0],CHANNELS[i][1]),18,INK if i==index else WHITE,TEXT,1)
+
+var skip_button
 
 func story_card(title,body):
 	rect(self,Vector2.ZERO,Vector2(size.x,36),INK)
@@ -116,8 +118,11 @@ func story_card(title,body):
 	label(Vector2(64,size.y-154),title,21,FIRE,BOLD)
 	var p = para(self,body,22,WHITE)
 	p.position = Vector2(64,size.y-115)
-	p.size = Vector2(size.x-371,104)
-	fixed(Vector2(size.x-258,size.y-116),Vector2(203,59),t("Überspringen","Skip"),game.finish_story,0,20)
+	p.size = Vector2(size.x-304,104)
+	p.modulate.a = .15
+	p.create_tween().tween_property(p,"modulate:a",1.,.26)
+	line_label(self,Vector2(size.x-246,size.y-105),Vector2(214,39),t("Klicken zum Weiterlesen","Click to continue"),15,DIM,TEXT,1)
+	skip_button = fixed(Vector2(size.x-218,size.y-64),Vector2(158,41),t("Überspringen","Skip"),game.finish_story,2,17)
 
 func inbox():
 	var p = sheet(t("POST","MAIL"),game.pause,790)
@@ -133,7 +138,7 @@ func inbox():
 		p.add_child(sep)
 
 func paper():
-	var words = game.trail.EN if en else game.trail.DE
+	var words = game.trail.page
 	var pos = size*.5-Vector2(307,309)
 	rect(self,Vector2.ZERO,size,Color("0b1014ac"))
 	var paper_bg = rect(self,pos,Vector2(614,618),Color("e9d8af"),1)

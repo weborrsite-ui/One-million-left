@@ -24,6 +24,9 @@ static func chapter(balance):
 	while i+1<STEPS.size() and balance>=STEPS[i+1]: i += 1
 	return i
 
-static func message(index,profile,en):
+static func message(index,profile,en,fr=false):
 	var line = NOTES[clampi(index,0,NOTES.size()-1)]
+	if fr:
+		var lang = preload("res://game/lang.gd")
+		return lang.fr(line[1])+"    /    "+lang.fr(line[3]).format({"d":profile.dog,"n":profile.name})
 	return line[int(en)]+"    /    "+line[2+int(en)].format({"d":profile.dog,"n":profile.name})

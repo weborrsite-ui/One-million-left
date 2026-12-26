@@ -25,12 +25,12 @@ var npc
 var hero
 var tool_mesh
 var slot = 0
+var choosing_slot = false
+var confirm_slot = 0
 var mode = ""
 var edit = {}
 var fitting
-var drag_id = -1
 var rotating = false
-var drag_start = Vector2.ZERO
 var timer = 0.
 var elapsed = 0.
 var autosave = 0.
@@ -61,12 +61,16 @@ var last_clock = ""
 var sleeping = false
 var exit_pending = false
 var must_rebuild = false
+var encounters
+var return_channel = -1
+var return_night = false
 var fright = preload("res://world/dread.gd").new()
 var scare_effect
 var talk_left = 0.
-var sprint_id = -1
 
 func _ready():
+	var smoke = DisplayServer.get_name()=="headless" and OS.get_cmdline_user_args().has("--smoke-test")
+	if smoke: files.folder = "user://smoke_"+str(Time.get_ticks_usec())+"_"
 	settings.initialize(files.read("prefs"))
 	controls.setup(cfg)
 	stage.start(self)
@@ -83,15 +87,49 @@ func _ready():
 	resized.connect(on_resize)
 	home()
 	capture_photo()
+	if smoke: smoke_test.call_deferred()
+
+# Exercise the packaged assets, local archive and normal audio shutdown.
+func smoke_test():
+	language(2)
+	new_game()
+	await get_tree().process_frame
+	choose_pet()
+	pick_pet(1)
+	begin()
+	await get_tree().process_frame
+	advance_story()
+	advance_story()
+	advance_story()
+	for i in 45: await get_tree().process_frame
+	if mode=="play" and files.read(slot).profile.breed==1 and trail.page[0]=="NUIT DE GARDE":
+		print("EXE_SMOKE_OK")
+	else:
+		push_error("Exported game did not reach the shop")
+	shutdown()
+
+const Lang = preload("res://game/lang.gd")
+
+func language_id():
+	return 2 if cfg.fr else int(cfg.en)
+
+func language(i):
+	cfg.fr = i==2
+	if mode=="home":
+		cfg.en = i==1
+		save_settings()
+		home()
+	else:
+		option("en",i==1)
 
 func t(de,en):
-	return en if cfg.en else de
+	return Lang.fr(en) if cfg.fr else (en if cfg.en else de)
 
 func euro(amount):
 	var n = str(absi(amount))
 	var grouped = ""
 	while n.length()>3:
-		grouped = ("," if cfg.en else ".")+n.right(3)+grouped
+		grouped = (" " if cfg.fr else ("," if cfg.en else "."))+n.right(3)+grouped
 		n = n.left(-3)
 	return ("−" if amount<0 else "")+n+grouped+" €"
 
@@ -103,9 +141,9 @@ func key(id):
 
 func transition(next):
 	if is_instance_valid(fitting) and next!="create":
+		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 		fitting.free()
 		fitting = null
-	drag_id = -1
 	if fright.active: fright.exit_stage(stage)
 	if mode=="camera":
 		feed.stop()
@@ -114,10 +152,9 @@ func transition(next):
 	mode = next
 	timer = 0.
 	controls.reset()
-	sprint_id = -1
 	rotating = false
 	ui.clear()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next=="play" and not cfg.touchUI else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next=="play" else Input.MOUSE_MODE_VISIBLE
 	if is_instance_valid(tool_mesh): tool_mesh.visible = false
 	if is_instance_valid(hero): hero.visible = false
 	stage.film.set_shader_parameter("trail",0.)
@@ -131,9 +168,13 @@ func rebuild():
 	shop = Shop.new()
 	stage.scene.add_child(shop)
 	shop.build(cfg)
+	encounters = preload("res://world/encounters.gd").new()
+	shop.add_child(encounters)
+	encounters.build(shop)
 	trail = preload("res://world/tutorial.gd").new()
 	shop.add_child(trail)
-	trail.build(cfg.en)
+	trail.build(cfg.en,cfg.fr)
+	belt.language = language_id()
 	trail.update(3,0.,controls.pos)
 	feed.setup(stage,shop,cfg)
 	must_rebuild = false
@@ -189,7 +230,7 @@ func home():
 	ui.home()
 
 func menu_shot():
-	stage.shot(Vector3(-5.4,1.57,16.3),Vector3(-3.14,1.7,4.4),maxf(39.,53.*size.y/size.x))
+	stage.shot(Vector3(-5.3,1.32,18.3),Vector3(-2.45,2.38,4.7),maxf(39.,53.*size.y/size.x))
 
 func recent():
 	for i in [cfg.latest,1,2,3]:
@@ -210,6 +251,7 @@ func new_game():
 	slots(true)
 
 func slots(new=false):
+	choosing_slot = new
 	transition("slots")
 	ui.save_slots(new)
 
@@ -220,6 +262,7 @@ func select_slot(id,new):
 	if files.read(id).is_empty():
 		character(id)
 		return
+	confirm_slot = id
 	transition("confirm")
 	var col = ui.sheet(t("PLATZ ERSETZEN?","REPLACE SAVE?"),slots.bind(true))
 	ui.para(col,t("Erst mit der Annahme der Schlüssel wird dieser Speicherstand überschrieben.","This save will be overwritten when you take the keys."))
@@ -234,6 +277,26 @@ func character(id):
 	fitting.build(edit)
 	fitting.animate(0.,stage,size)
 	ui.character(edit)
+
+func choose_pet():
+	fitting.parking(edit)
+	fitting.animate(0.,stage,size)
+	ui.clear()
+	ui.character(edit)
+
+func choose_actor():
+	fitting.tab = 0
+	fitting.hovered = -1
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	fitting.animate(0.,stage,size)
+	ui.clear()
+	ui.character(edit)
+
+func pick_pet(i):
+	fitting.chosen = i
+	edit.breed = i
+	ui.editor.sync()
+	audio.play("bark","Dog",[1.,.86,1.27][i],-15.)
 
 func customize(field,value):
 	if mode!="create" or edit[field]==value: return
@@ -254,28 +317,20 @@ func spin(amount):
 	if mode=="create": fitting.turn(amount)
 
 func preview_input(e):
-	# A drag belongs to the finger that started it, even over the edge of the panel.
-	if e is InputEventMouse and e.device==InputEvent.DEVICE_ID_EMULATION: return
-	if e is InputEventScreenTouch:
-		if e.pressed and drag_id<0 and ui.editor.draggable(e.position):
-			drag_id = e.index
-			drag_start = e.position
-		elif not e.pressed and e.index==drag_id:
-			drag_id = -1
-			preview_pick(e.position)
-	elif e is InputEventScreenDrag and e.index==drag_id:
-		fitting.turn(-e.relative.x*.012,true)
-	elif e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
-		if rotating and not e.pressed: preview_pick(e.position)
+	if fitting.tab:
+		if e is InputEventMouse:
+			var i = fitting.pick(e.position,stage,size)
+			if i!=fitting.hovered:
+				fitting.hovered = i
+				Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if i>=0 else Input.CURSOR_ARROW)
+			if i>=0 and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
+				pick_pet(i)
+				get_viewport().set_input_as_handled()
+		return
+	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
 		rotating = e.pressed and ui.editor.draggable(e.position)
-		if rotating: drag_start = e.position
 	elif e is InputEventMouseMotion and rotating:
 		fitting.turn(-e.relative.x*.012,true)
-
-func preview_pick(pos):
-	if fitting.zoom or pos.distance_to(drag_start)>10: return
-	var target = fitting.pick(pos,stage,size)
-	if target>=0: ui.editor.select_tab(target)
 
 func begin():
 	slot = edit.slot
@@ -300,6 +355,10 @@ func restore():
 	subtitle_until = 0.
 	var p = run.s.pos
 	controls.pos = Vector3(p[0],p[1],p[2])
+	for wall in shop.walls:
+		if wall.has_point(Vector2(p[0],p[2])):
+			controls.pos = Vector3(3.47,1.58,.11)
+			break
 	controls.yaw = p[3]
 	controls.pitch = p[4]
 	make_hands()
@@ -425,16 +484,17 @@ func story(kind):
 	transition(kind)
 	if kind=="intro":
 		dog.position = Vector3(.38,0,4.91)
-		dog.act("wait",20.)
+		dog.act("wait",999999.)
 		dog.look = Vector3(1.7,.0,7.)
 		dog.rotation.y = PI
 		hero.visible = true
 		hero.rotation.y = PI
 	else:
 		dog.position = Vector3(1.34,.0,1.14)
-		dog.act("wait",20.)
+		dog.act("wait",999999.)
 		dog.look = Vector3(0,0,4)
-	show_story(0)
+	show_story(clampi(run.s.intro_page,0,2) if kind=="intro" else 0)
+	audio.play("paper" if kind=="intro" else "hinge","Effects",.81,-12.)
 
 func show_story(i):
 	ui.clear()
@@ -448,6 +508,17 @@ func show_story(i):
 		ui.story_card(t("MAMA   /   22:01","MUM   /   22:01"),t("Hier sind die Schlüssel, %s. Der Laden gehört jetzt dir. Das Licht spinnt noch. Das Bett hinter der Kasse ist für %s.","Here are the keys, %s. The shop is yours. The lights still flicker. The bed behind the counter is for %s.") % [p.name,p.dog])
 	else:
 		ui.story_card(t("PAPA   /   22:07","DAD   /   22:07"),t("Nachts kaufen hier auch andere ein. Ich habe dir hinten einen Zettel an die Wand gehängt.","Others come to shop at night. I left a note on the back wall for you."))
+
+func advance_story():
+	if mode=="loss" or selection==2:
+		finish_story()
+		return
+	timer = 0.
+	run.s.intro_page = selection+1
+	save()
+	show_story(run.s.intro_page)
+	audio.play("keys" if selection==1 else "door","Effects",.92,-9.)
+	movie(0.)
 
 func finish_story():
 	if mode=="loss":
@@ -600,10 +671,18 @@ func finish_customer(outcome,before):
 	if not cfg.flashes:
 		scare_effect = shop.lamp(stage.scene,stage.eye.position+(-stage.eye.global_basis.z)*.65,"ffba68",1.3,1.8)
 
+func ambush(family):
+	return_channel = feed.channel if mode=="camera" else -1
+	return_night = feed.night
+	defeat = "ambush"
+	save()
+	transition("scare")
+	fright.enter(family*4+(3 if family==5 else 2),false,cfg,stage,audio)
+
 func scare():
 	transition("scare")
 	ghost.visible = false
-	fright.enter(run.s.last_scare,defeat=="caught",cfg,stage,audio)
+	fright.enter(run.s.last_scare,defeat=="caught",cfg,stage,audio,run.s.scare_source)
 	if defeat=="scare":
 		fright.damage_label = ui.label(Vector2(0,size.y*.78),t("− 1 LEBEN","− 1 LIFE"),36,ui.FIRE,ui.BOLD,size.x,1)
 		fright.damage_label.modulate.a = 0.
@@ -624,6 +703,12 @@ func result_frame(dt):
 	if fright.active:
 		fright.exit_stage(stage)
 		controls.orient(stage.eye)
+	if defeat=="ambush":
+		if return_channel>=0:
+			feed.night = return_night
+			switch_camera(return_channel)
+		else: play()
+		return
 	ghost.free()
 	ghost = null
 	stage.film.set_shader_parameter("feed",0.)
@@ -668,7 +753,7 @@ func ending(stay):
 	else: stats()
 
 func letter(index):
-	return Run.Mail.message(index,run.s.profile,cfg.en)
+	return Run.Mail.message(index,run.s.profile,cfg.en,cfg.fr)
 
 func reminder():
 	var line = [t("Kurze Ruhepausen einlegen.","Take short rests."),t("Frisches Wasser bereitstellen.","Keep fresh water nearby."),t("Die Station bleibt erreichbar.","The ward is available."),t("Wir denken an euch.","We’re thinking of you.")][run.s.reminder]
@@ -711,7 +796,6 @@ func tutorial_hint():
 		0:
 			if contact=="note": return t("Lies Papas Zettel.","Read Dad’s note.")
 			if controls.pos.z>-.7:
-				if cfg.touchUI: return t("Links laufen, rechts umsehen. Folge den Pfeilen.","Move on the left, look on the right. Follow the arrows.")
 				var keys = key("forward")+key("left")+key("back")+key("right")
 				return keys+t(" zum Laufen. Folge den Pfeilen."," to move. Follow the arrows.")
 			return t("Folge den Pfeilen zum Zettel.","Follow the arrows to the note.")
@@ -739,13 +823,13 @@ func hud():
 		"scan":
 			verb = t("Scannen","Scan")
 			var product = run.s.customer.items[target_index]
-			title = Eco.PRODUCTS[product][int(cfg.en)]
+			title = t(Eco.PRODUCTS[product][0],Eco.PRODUCTS[product][1])
 			if product==4 and run.s.customer.id==Indicator.APPLE_NOTE:
 				title += "   ·   "+run.s.profile.name
 		"shoot": verb = t("Schießen","Shoot")
-	if not cfg.touchUI and not verb.is_empty():
+	if not verb.is_empty():
 		title = key("use")+"   "+verb+("   ·   "+title if not title.is_empty() else "")
-	ui.update_hud(run.s,title,notice if elapsed<notice_until else "",subtitle if elapsed<subtitle_until else "",verb,tutorial_hint())
+	ui.update_hud(run.s,title,notice if elapsed<notice_until else "",subtitle if elapsed<subtitle_until else "",tutorial_hint())
 
 func equip(value):
 	audio.play("latch","Effects",.68 if value else .96,-13.)
@@ -776,12 +860,6 @@ func action(id):
 					if run.s[focus]: care()
 					else: dog_action("eat" if focus=="food" else "drink")
 
-func sprint(held):
-	if cfg.toggle:
-		if held: action("run")
-	elif held: Input.action_press("run")
-	else: Input.action_release("run")
-
 func back():
 	if mode=="create" and get_viewport().gui_get_focus_owner() is LineEdit:
 		get_viewport().gui_release_focus()
@@ -796,7 +874,10 @@ func back():
 		"intro","loss": finish_story()
 		"settings": back_settings()
 		"summary": continue_shift()
-		"credits","slots","confirm","create","stats": home()
+		"create":
+			if fitting.tab: choose_actor()
+			else: home()
+		"credits","slots","confirm","stats": home()
 
 func _input(e):
 	if mode.is_empty(): return
@@ -810,6 +891,11 @@ func _input(e):
 		options_page(2,true)
 		get_viewport().set_input_as_handled()
 		return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_ENTER and e.alt_pressed:
+		var fullscreen = get_window().mode==Window.MODE_FULLSCREEN
+		get_window().mode = Window.MODE_WINDOWED if fullscreen else Window.MODE_FULLSCREEN
+		get_viewport().set_input_as_handled()
+		return
 	if e.is_action_pressed("pause") or (e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE and not e.echo):
 		back()
 		get_viewport().set_input_as_handled()
@@ -818,31 +904,17 @@ func _input(e):
 		toggle_night()
 		get_viewport().set_input_as_handled()
 		return
+	if mode in ["intro","loss"]:
+		var click = e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT
+		if click and ui.skip_button.get_global_rect().has_point(e.position): return
+		if click or (e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_SPACE,KEY_ENTER]):
+			advance_story()
+			get_viewport().set_input_as_handled()
+		return
 	if mode=="create": preview_input(e)
 	if mode=="play":
-		if cfg.touchUI and e is InputEventMouse:
-			# Touch is handled immediately per finger below. Do not let the
-			# corresponding emulated mouse release trigger the same button again.
-			if e.device==InputEvent.DEVICE_ID_EMULATION: get_viewport().set_input_as_handled()
-			return
-		if cfg.touchUI and e is InputEventScreenTouch:
-			if e.pressed:
-				for button in ui.touches:
-					if button.visible and button.get_global_rect().has_point(e.position):
-						var action_id = ui.touches[button]
-						get_viewport().set_input_as_handled()
-						if action_id=="run":
-							sprint_id = e.index
-							sprint(true)
-						else: action(action_id)
-						return
-			elif sprint_id==e.index:
-				sprint(false)
-				sprint_id = -1
-				get_viewport().set_input_as_handled()
-				return
-		if e is InputEventMouseMotion or e is InputEventScreenDrag or e is InputEventScreenTouch:
-			controls.pointer(e,ui.center,ui.radius,size.x)
+		if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+			controls.aim(e.relative)
 		if e is InputEventKey or e is InputEventMouseButton:
 			for id in ["primary","prev","next","pistol","run","use"]:
 				if e.is_action_pressed(id):
@@ -861,12 +933,17 @@ func on_resize():
 	elif mode=="play": play()
 	elif mode=="pause": pause()
 	elif mode=="settings": options_page(page,true)
+	elif mode=="slots": slots(choosing_slot)
+	elif mode=="confirm": select_slot(confirm_slot,true)
+	elif mode=="summary": shift_end()
+	elif mode=="credits": credits()
+	elif mode=="stats": stats()
+	elif mode=="clinic": clinic()
 	elif mode=="create":
-		drag_id = -1
 		rotating = false
 		ui.clear()
-		ui.character(edit)
 		fitting.animate(0.,stage,size)
+		ui.character(edit)
 	elif mode=="mail": inbox()
 	elif mode in ["intro","loss"]: show_story(selection)
 	elif mode=="dog": care()
@@ -944,7 +1021,7 @@ func live(dt):
 				speech_delay = 9.
 				audio.play("voice","Voices",.74+.08*(npc.profile.seed%8),-17.)
 				talk_left = 1.
-				var words = "„"+Indicator.words(npc.profile,cfg.en,s.profile.name)+"“"
+				var words = "„"+Indicator.words(npc.profile,cfg.en,s.profile.name,cfg.fr)+"“"
 				if cfg.sub:
 					subtitle = words
 					subtitle_until = elapsed+4.4
@@ -977,24 +1054,18 @@ func live(dt):
 	elif mode=="camera": feed.update(dt)
 
 func movie(dt):
+	var glide = 1.-exp(-timer*.35)
+	var sway = sin(timer*.74)
 	if mode=="intro":
-		if timer>=14.4:
-			finish_story()
-			return
-		var part = int(timer/4.8)
-		if part!=selection:
-			show_story(part)
-			if part==1: audio.play("keys","Effects",.92,-7.)
-		match part:
-			0: stage.shot(Vector3(1.21,.95,7.77-timer*.036),Vector3(-.06,.975,4.91),43.)
-			1:
-				if timer<6.35: stage.shot(Vector3(-1.43,.72,5.65),key_ring.global_position-Vector3.UP*.135,38.)
-				else: stage.shot(Vector3(-2,1.46,12.7-timer*.16),Vector3(0,1.86,4.91),52.)
-			2: stage.shot(Vector3(-.25,1.5,2.79),Vector3(1.+(timer-9.6)*.58,1.,-.8),68.)
+		key_ring.rotation.z = .13*sin(timer*4.3)
 		hero.pose(dt)
+		dog.look = Vector3(-.27+.54*sway,0,6.1)
+		match selection:
+			0: stage.shot(Vector3(1.21,.95,7.77-glide*.29),Vector3(-.06,.975+.02*sway,4.91),43.)
+			1: stage.shot(Vector3(-1.43+.06*glide,.72,5.65),key_ring.global_position-Vector3.UP*.135,38.)
+			2: stage.shot(Vector3(-.25,1.5,2.79),Vector3(1.+glide*2.7,1.+.04*sway,-.8),68.)
 	else:
-		stage.shot(Vector3(2.51,.94,-.44-timer*.09),Vector3(.57,.74,2.28),55.)
-		if timer>6.: finish_story()
+		stage.shot(Vector3(2.51,.94,-.44-glide*.71),Vector3(.57,.74+.02*sway,2.28),55.)
 
 func _process(delta):
 	if sleeping or mode=="": return
@@ -1004,19 +1075,25 @@ func _process(delta):
 	talk_left -= dt
 	var s = run.s
 	var playing = mode in ["play","camera"]
-	if playing: live(dt)
+	if playing:
+		live(dt)
+		var family = encounters.tick(self,dt)
+		if family>=0:
+			ambush(family)
+			return
 	if mode in ["scare","shot"]: result_frame(dt)
 	trail.update(s.tutorial if mode=="play" else 3,elapsed,controls.pos)
 	if mode in ["intro","loss"]: movie(dt)
 	if mode=="home":
 		menu_shot()
-		stage.eye.position.x += .048*sin(elapsed*.26)
+		stage.eye.position.x += .36*sin(elapsed*.19)
+		stage.eye.position.y += .098*cos(elapsed*.31)
 	if mode=="dog": dog_shot(true)
 	var at_door = controls.pos.distance_to(Vector3(0,1.58,4))<1.6
 	var cctv = mode=="camera"
 	if is_instance_valid(belt.tag): belt.tag.visible = not cctv and belt.age>=belt.tag_lands
 	if is_instance_valid(leaving): at_door = at_door or leaving.position.distance_to(Vector3(0,0,4))<2.1
-	if is_instance_valid(npc):
+	if is_instance_valid(npc) and mode!="scare":
 		at_door = at_door or npc.position.distance_to(Vector3(0,0,4))<2.1
 		var effect = Indicator.effect(npc.profile.id,cctv,feed.night,feed.channel)
 		npc.pose(dt,effect if effect<Indicator.SKINWALKER else -1,talk_left>0.)
@@ -1036,7 +1113,9 @@ func _process(delta):
 	var wet = not slot or s.event in [2,3] or s.shift%3==1
 	shop.animate(dt,elapsed,wet,power,at_door)
 	audio.entrance(at_door,controls.pos.distance_to(shop.points.door),playing)
-	audio.ambience(dt,wet,stage.eye.position.z<4.,controls.pos.distance_to(shop.points.fridge),mode)
+	var cam_pos = stage.eye.position
+	var inside = cam_pos.z<4. and cam_pos.z>shop.deep and cam_pos.x>shop.left and cam_pos.x<shop.right
+	audio.ambience(dt,wet,inside,controls.pos.distance_to(shop.points.fridge),mode)
 	var v = Indicator.read(s.customer.get("id",-1),"dog") if slot and not s.customer.is_empty() else -1
 	if mode=="create": fitting.animate(dt,stage,size)
 	elif mode!="pause":

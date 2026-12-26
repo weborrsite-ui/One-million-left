@@ -20,14 +20,19 @@ func start(root):
 	sun.light_color = Color("99b8cf")
 	eye.current = true
 	eye.near = 0.035
-	env.background_mode = Environment.BG_COLOR
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	var night = ShaderMaterial.new()
+	night.shader = preload("res://world/midnight.gdshader")
+	env.sky.sky_material = night
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.background_color = Color("101d2a")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("a6c1d6")
 	env.ambient_light_energy = .41
 	env.fog_enabled = true
 	env.fog_light_color = Color("203044")
-	env.fog_density = .022
+	env.fog_density = .017
 	eye.environment = env
 	root.add_child(screen)
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

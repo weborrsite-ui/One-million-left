@@ -67,16 +67,17 @@ func logic():
 		for index in copy.s.customer.items.size(): copy.scan(index)
 		expect(copy.s.lives==2 and copy.s.missed==1,"missed new case loses one life")
 	r.start({},331)
-	for i in 400:
+	for i in 800:
 		r.spawn()
 		r.s.customer.ready = true
-		r.s.customer.id = 0
+		r.s.customer.id = i%Indicator.COUNT
 		var last = r.s.last_scare
 		for index in r.s.customer.items.size(): r.scan(index)
-		expect(last<0 or (last/4!=r.s.last_scare/4 and last%4!=r.s.last_scare%4),"repeated creature or motion")
+		expect(last<0 or (last%4!=r.s.last_scare%4),"repeated motion")
+		expect(r.s.last_scare/4==Indicator.scare_family(i%Indicator.COUNT),"matched scare")
 		scares[r.s.last_scare] = true
 		r.s.lives = 3
-	expect(scares.size()==20,"all 20 scares")
+	expect(scares.size()==32,"all 32 scares")
 	var a = Archive.new()
 	a.folder = prefix
 	for i in range(1,4):
@@ -103,17 +104,9 @@ func logic():
 	expect(r.shoot()=="","cannot fire without pistol")
 	var input = Controls.new()
 	input.setup({})
-	for id in 2:
-		var e = InputEventScreenTouch.new()
-		e.pressed = true
-		e.index = id
-		e.position = Vector2(100+id*600,75)
-		input.pointer(e,Vector2(100,100),70,1280)
-	var drag = InputEventScreenDrag.new()
-	drag.index = 1
-	drag.relative = Vector2(45,34)
-	input.pointer(drag,Vector2(100,100),70,1280)
-	expect(input.stick.y<0 and input.yaw<PI and input.move_id!=input.look_id,"two touch pointers")
+	input.aim(Vector2(45,34))
+	expect(input.yaw<PI and input.pitch<-.09,"mouse look")
+	expect(InputMap.has_action("primary") and InputMap.has_action("night_vision"),"Windows input map")
 
 func scenario(id):
 	game.run.spawn()
@@ -131,29 +124,34 @@ func aim(at):
 func aim_at_product(i):
 	var p = game.belt.packages[i]
 	aim(p.target+p.size.y*.5*Vector3.UP)
-	expect(game.contact=="scan" and game.target_index==i and game.ui.use_button.text=="Scan","scan target "+str(i))
+	expect(game.contact=="scan" and game.target_index==i and game.ui.prompt.text.contains("Scan"),"scan target "+str(i))
 	for k in game.belt.packages:
 		expect(game.belt.packages[k].outline.visible==(i==k),"single outline "+str(k))
 
-func touch(id,pos,down=true):
-	var finger = InputEventScreenTouch.new()
-	finger.pressed = down
-	finger.position = pos
-	finger.index = id
-	game._input(finger)
+func press_key(key):
+	var event = InputEventKey.new()
+	event.physical_keycode = key
+	event.pressed = true
+	game._input(event)
 
-func tap(button):
-	var pos = button.get_global_rect().get_center()
-	touch(2,pos)
-	touch(2,pos,false)
+func click_primary():
+	var event = InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	game._input(event)
 
-func tap_via_engine(button):
-	# A primary touch also creates mouse events when GUI emulation is enabled.
+func click_button(button):
+	var hover = InputEventMouseMotion.new()
+	hover.position = button.get_global_rect().get_center()
+	Input.parse_input_event(hover)
+	await process_frame
+	await process_frame
 	for down in [true,false]:
-		var finger = InputEventScreenTouch.new()
-		finger.pressed = down
-		finger.position = button.get_global_rect().get_center()
-		Input.parse_input_event(finger)
+		var click = InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = button.get_global_rect().get_center()
+		Input.parse_input_event(click)
 		await process_frame
 		await process_frame
 
@@ -190,7 +188,7 @@ func audio_and_scares():
 	var fright = game.fright
 	var options = game.cfg.duplicate()
 	options.warp = true
-	for id in 20:
+	for id in 32:
 		var level = 0.
 		for mild in [false,true]:
 			options.mild = mild
@@ -201,10 +199,13 @@ func audio_and_scares():
 			expect(visible==1 and fright.roots[id/4].visible,"one visible rig")
 			var start = fright.actor.position
 			fright.frame(fright.cue_time-.01,game.stage,sound,options)
-			expect(not fright.struck,"impact not early")
+			expect(not fright.struck and game.stage.film.get_shader_parameter("splash")==0.,"no splash before attack")
 			fright.frame(fright.hit_time,game.stage,sound,options)
 			expect(fright.struck and fright.attack.stream==sound.bank[Settings.Sound.IMPACT[id/4]] and fright.attack.bus=="Scare" and start!=fright.actor.position,"motion and impact")
-			expect((fright.shriek!=null)==(not mild and fright.family in [0,3]),"second layer only on full jaw attacks")
+			expect((fright.shriek!=null)==(not mild and fright.family in [0,3,5,6,7]),"second layer only on full jaw attacks")
+			if id/4==6:
+				fright.frame(fright.hit_time+.33,game.stage,sound,options)
+				expect((game.stage.film.get_shader_parameter("splash")>.8)==(not mild),"pixel streaks only at full intensity")
 			if fright.shriek: expect(latest_audio("shriek","Scare"),"jaw uses scare controls")
 			var attack = fright.attack
 			if mild:
@@ -212,64 +213,69 @@ func audio_and_scares():
 			else: level = attack.volume_db
 			expect(fright.frame(fright.length,game.stage,sound,options) and attack.volume_db< -50.,"fade before chime")
 			fright.exit_stage(game.stage)
-			expect(not attack.playing and not fright.visible and game.stage.film.get_shader_parameter("black")==0.,"return to shop")
+			expect(game.stage.film.get_shader_parameter("splash")==0. and not attack.playing and not fright.visible and game.stage.film.get_shader_parameter("black")==0.,"return to shop")
 
 func check_fitting_room():
 	var editor = game.ui.editor
 	var room = game.fitting
 	await process_frame
-	expect(room.actor.is_visible_in_tree() and room.pet.is_visible_in_tree() and not game.dog.visible,"shared 3D fitting room")
-	expect(room.pick(Vector2(792,309),game.stage,game.size)==0 and room.pick(Vector2(1004,453),game.stage,game.size)==1,"pick at supersampled resolution")
+	expect(room.actor.is_visible_in_tree() and room.litter.is_empty() and not game.dog.visible,"actor only")
 	expect(game.files.read(1).is_empty(),"preview does not take a save")
 	editor.names[0].text = "Noa"
 	editor.names[0].text_changed.emit("Noa")
-	await tap_via_engine(editor.random_button)
+	await click_button(editor.random_button)
 	expect(game.edit.name=="Noa" and game.edit.dog=="Milo" and game.edit.jacket!=0,"shuffle keeps names")
 	for i in game.Clerk.CUTS.size():
 		game.customize("cut",i)
 		expect(room.actor.profile.cut==i and editor.cut_label.text==game.Clerk.CUTS[i][1],"preview hairstyle "+str(i))
-	await tap_via_engine(editor.next)
+	await click_button(editor.next)
 	expect(game.edit.cut==0,"cycle hairstyles")
-	await tap_via_engine(editor.prev)
+	await click_button(editor.prev)
 	expect(game.edit.cut==4,"reverse hairstyles")
 	for pair in [["skin",3],["hair",4],["jacket",2]]:
 		var field = pair[0]
-		await tap_via_engine(editor.colors[field][pair[1]][0])
-		expect(room.actor.profile[field]==pair[1] and editor.colors[field][pair[1]][1].visible,"touch swatch "+field)
+		await click_button(editor.colors[field][pair[1]][0])
+		expect(room.actor.profile[field]==pair[1] and editor.colors[field][pair[1]][1].visible,"mouse swatch "+field)
 	var initial = room.angles[0]
-	await tap_via_engine(editor.spin_left)
-	expect(is_equal_approx(room.angles[0],initial+.59),"rotation button turns exactly once")
-	touch(1,Vector2(1004,453))
-	touch(1,Vector2(1004,453),false)
-	expect(room.tab==1 and editor.panels[1].visible,"select dog directly")
-	var drag = InputEventScreenDrag.new()
-	drag.relative = Vector2(96,0)
-	drag.position = Vector2(1100,453)
-	touch(2,Vector2(1004,453))
-	var dog_angle = room.angles[1]
-	drag.index = 3
-	game._input(drag)
-	expect(room.angles[1]==dog_angle,"second finger ignored")
-	drag.index = 2
-	game._input(drag)
-	touch(2,drag.position,false)
-	expect(room.angles[1]!=dog_angle and is_equal_approx(room.angles[0],initial+.59),"independent drag")
-	await tap_via_engine(editor.zoom)
-	game._process(.1)
-	expect(room.zoom and not room.actor.visible and room.pet.visible,"focus on dog")
+	await click_button(editor.spin_left)
+	expect(room.angles[0]!=initial,"turn actor")
+	await click_button(editor.zoom)
+	expect(room.zoom,"portrait")
+	await click_button(editor.take_button)
+	editor = game.ui.editor
+	expect(room.tab==1 and room.litter.size()==3 and not room.actor.visible and editor.take_button.disabled,"separate parking lot")
+	# The pick test runs with supersampling, at the same UI coordinates as native.
 	for i in 3:
-		await tap_via_engine(editor.breeds[i][0])
-		expect(game.edit.breed==i and is_equal_approx(room.pet.size_factor,[1.,1.1,.8][i]),"dog choice "+str(i))
-	editor.names[1].text = "Keks"
-	editor.names[1].text_changed.emit("Keks")
-	await tap_via_engine(editor.colors.collar[3][0])
-	expect(game.edit.collar==3 and room.pet.mats.has(game.Clerk.COLLARS[3]),"collar mesh")
-	await tap_via_engine(editor.tabs[0][0])
-	game._process(.1)
-	expect(room.actor.visible and room.tab==0 and editor.subject.text=="Noa","return to portrait")
+		var pos = room.screen_at(i,game.stage,game.size)-Vector2(0,122)
+		var motion = InputEventMouseMotion.new()
+		motion.position = pos
+		Input.parse_input_event(motion)
+		await process_frame
+		await process_frame
+		var angle = room.turns[i]
+		game._process(.1)
+		expect(room.hovered==i and angle!=room.turns[i],"parking hover "+str(i))
+		var click = InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = pos
+		click.pressed = true
+		Input.parse_input_event(click)
+		await process_frame
+		click.pressed = false
+		Input.parse_input_event(click)
+		await process_frame
+		await process_frame
+		expect(room.chosen==i and game.edit.breed==i and not editor.take_button.disabled,"choose dog")
+	editor.names[0].text = "Keks"
+	editor.names[0].text_changed.emit("Keks")
+	await click_button(editor.colors.collar[3][0])
+	expect(game.edit.collar==3,"collar changed")
+	await click_button(editor.back_button)
 	game.on_resize()
-	expect(game.ui.editor.names[1].text=="Keks" and game.ui.editor.names[0].text=="Noa" and room.tab==0,"resize keeps profile")
-	await tap_via_engine(game.ui.editor.take_button)
+	expect(game.ui.editor.names[0].text=="Noa" and room.tab==0,"back keeps profile")
+	await click_button(game.ui.editor.take_button)
+	expect(game.ui.editor.names[0].text=="Keks" and room.chosen==2 and game.files.read(1).is_empty(),"preserve dog before save")
+	await click_button(game.ui.editor.take_button)
 	expect(game.mode=="intro" and not is_instance_valid(room),"accept selected team")
 	expect(game.hero.profile.cut==4 and game.hero.profile.jacket==2 and game.hero.visible and game.dog.mats.has(game.Clerk.COLLARS[3]),"same team in cutscene")
 	expect(game.tool_mesh.mats.has(game.Clerk.JACKETS[2]) and game.tool_mesh.mats.has(game.Person.SKIN[3]),"first person sleeve and skin")
@@ -297,6 +303,17 @@ func test():
 	await process_frame
 	game.set_process(false)
 	audio_and_scares()
+	expect(game.ui.flags.size()==3,"all three flags")
+	await click_button(game.ui.flags[1])
+	expect(game.language_id()==1 and game.files.read("prefs").en,"English flag")
+	await click_button(game.ui.flags[2])
+	expect(game.t("Zurück","Back")=="Retour" and game.files.read("prefs").fr,"French flag")
+	expect(game.trail.page[0]=="NUIT DE GARDE" and game.belt.language==2,"localized world")
+	expect(game.letter(0).begins_with("CLINIQUE") and game.letter(0).contains("Milo"),"French letters")
+	for item in Indicator.LINES+Indicator.SMALLTALK+Economy.PRODUCTS+game.Clerk.CUTS+game.ui.CHANNELS:
+		expect(game.Lang.FR.has(item[1]),"French "+item[1])
+	await click_button(game.ui.flags[0])
+	expect(game.t("Zurück","Back")=="Zurück","German flag")
 	game.credits()
 	game.home()
 	game.preferences()
@@ -312,7 +329,7 @@ func test():
 		expect(AudioServer.is_bus_mute(AudioServer.get_bus_index(bus)),"off switch "+bus)
 		game.change(bus+"On",true)
 	game.change("reset",true)
-	expect(game.cfg.Steps==12 and game.cfg.Music==50 and game.cfg.Scare==44,"restore audio defaults")
+	expect(game.cfg.Steps==12 and game.cfg.Music==50 and game.cfg.Scare==58,"restore audio defaults")
 	game.change("res",25)
 	expect(game.stage.size==Vector2i(Vector2(root.size)*.25) and game.ui.size==game.size,"independent GUI")
 	game.change("res",150)
@@ -326,28 +343,41 @@ func test():
 	expect(game.mode=="intro","new game")
 	for i in 12: game._process(.1)
 	expect(game.dog.position.distance_to(Vector3(.38,0,4.91))<.1,"dog stays in intro frame")
-	game.finish_story()
-	game.cfg.touchUI = true
+	for i in 190: game._process(.1)
+	expect(game.mode=="intro" and game.selection==0,"intro waits indefinitely")
+	var click = InputEventMouseButton.new()
+	click.position = Vector2(181,299)
+	click.pressed = true
+	click.button_index = MOUSE_BUTTON_LEFT
+	game._input(click)
+	expect(game.selection==1 and latest_audio("keys","Effects"),"click for keys")
+	game.home()
+	game.resume_last()
+	expect(game.mode=="intro" and game.selection==1,"return to unread intro card")
+	game._input(click)
+	expect(game.selection==2,"click for shop")
+	await click_button(game.ui.skip_button)
+	expect(game.mode=="play","skip button")
 	game.play()
 	for i in 120: game._process(.1)
 	expect(game.run.s.customer.is_empty() and game.trail.arrows[0].visible,"no queue before reading")
 	aim(game.trail.NOTE)
 	expect(game.contact=="","no remote reading")
-	game.controls.stick = Vector2.UP
+	Input.action_press("forward")
 	for i in 33: game._process(.05)
-	game.controls.stick = Vector2.ZERO
+	Input.action_release("forward")
 	expect(game.controls.pos.z< -4.25,"arrow path is walkable")
 	aim(game.trail.NOTE)
-	expect(game.ui.use_button.text=="Read","read prompt")
-	tap(game.ui.use_button)
+	expect(game.ui.prompt.text.contains("Read"),"read prompt")
+	press_key(KEY_E)
 	expect(game.mode=="paper" and latest_audio("paper","Effects"),"wall note")
 	game.back()
 	game._process(.1)
 	expect(game.run.s.tutorial==1 and game.trail.step==1,"return arrows")
 	aim(game.trail.TILL)
-	game.controls.stick = Vector2.UP
+	Input.action_press("forward")
 	for i in 32: game._process(.05)
-	game.controls.stick = Vector2.ZERO
+	Input.action_release("forward")
 	expect(game.controls.pos.distance_to(game.trail.TILL)<.25,"return behind the register")
 	game.controls.pos = game.trail.TILL
 	aim(game.belt.ORIGIN)
@@ -357,12 +387,8 @@ func test():
 	var payment = game.run.s.customer.total
 	var balance = game.run.s.cash
 	aim_at_product(1)
-	touch(0,game.ui.center-Vector2(0,40))
-	touch(1,Vector2(game.size.x*.62,310))
-	tap(game.ui.use_button)
-	expect(game.controls.move_id==0 and game.controls.look_id==1 and game.run.s.customer.scanned==[1],"scan with three fingers")
-	touch(0,Vector2.ZERO,false)
-	touch(1,Vector2.ZERO,false)
+	click_primary()
+	expect(game.run.s.customer.scanned==[1],"mouse scan")
 	expect(game.run.scan(1)=="" and game.run.scan(3)=="" and game.run.s.cash==balance,"no duplicate or early payout")
 	game.pause()
 	game.quit_to_menu()
@@ -395,8 +421,8 @@ func test():
 		game.switch_camera(i)
 		game._process(.05)
 		expect(game.mode=="camera" and game.feed.channel==i and game.feed.feeds.size()==6,"CCTV channel "+str(i))
-	await tap_via_engine(game.ui.night_button)
-	expect(game.feed.night and game.stage.film.get_shader_parameter("feed")==2.,"night mode touch")
+	await click_button(game.ui.night_button)
+	expect(game.feed.night and game.stage.film.get_shader_parameter("feed")==2.,"night mode click")
 	game.switch_camera(1)
 	expect(game.feed.night and game.feed.channel==1,"night persists across feeds")
 	var press = InputEventKey.new()
@@ -409,13 +435,13 @@ func test():
 	expect(not game.feed.night and game.stage.film.get_shader_parameter("feed")==0.,"normal view restored")
 	aim(Vector3(3.47,1.63,2.59))
 	expect(game.contact=="","no remote customer menu")
-	await tap_via_engine(game.ui.slot_button)
-	expect(game.run.s.equipped,"touch release must not re-holster")
-	await tap_via_engine(game.ui.slot_button)
-	expect(not game.run.s.equipped,"second touch holsters once")
-	await tap_via_engine(game.ui.slot_button)
-	expect(game.run.s.equipped and game.contact=="shoot" and game.ui.use_button.text=="Shoot","pistol touch slot")
-	tap(game.ui.use_button)
+	press_key(KEY_1)
+	expect(game.run.s.equipped,"key draws weapon")
+	press_key(KEY_1)
+	expect(not game.run.s.equipped,"key holsters once")
+	press_key(KEY_1)
+	expect(game.run.s.equipped and game.contact=="shoot" and game.ui.prompt.text.contains("Shoot"),"pistol keyboard slot")
+	press_key(KEY_E)
 	expect(game.mode=="shot" and latest_audio("shot","Effects"),"fire")
 	for i in 2: game._process(.1)
 	expect(game.mode=="scare" and latest_audio("rush","Scare"),"scare after successful shot")
@@ -437,19 +463,63 @@ func test():
 	expect(game.mode=="loss" and not game.run.active(),"game over")
 	for i in 10: game._process(.1)
 	expect(game.dog.position.distance_to(Vector3(1.34,0,1.14))<.1,"dog stays at door")
-	game.finish_story()
+	for i in 100: game._process(.1)
+	expect(game.mode=="loss","loss also waits")
+	game._input(click)
+	expect(game.mode=="stats","finish loss scene")
 	game.home()
 	game.character(2)
 	game.begin()
 	game.run.rng.seed = 419
 	game.finish_story()
 	game.run.s.tutorial = 3
-	for x in [-4.25,4.25]:
+	# Isolated scares leave the same customer in the shop.
+	scenario(-1)
+	var before = game.run.s.customer.seed
+	game.controls.pos = Vector3(-5.3,1.58,4.34)
+	game._process(.1)
+	expect(game.mode=="scare" and game.fright.family==5 and game.files.read(2).hound_seen,"one-shot hound")
+	for i in 19: game._process(.1)
+	expect(game.mode=="play" and game.run.s.lives==3 and game.run.s.customer.seed==before,"no checkout penalty")
+	game.run.s.perch = 3
+	game.run.s.perch_until = game.run.s.time+25.
+	game.switch_camera(3)
+	game.toggle_night()
+	for i in 5: game._process(.1)
+	expect(game.mode=="scare" and game.fright.family==7,"camera gaze")
+	for i in 18: game._process(.1)
+	expect(game.mode=="camera" and game.feed.night and game.feed.channel==3,"restore same camera and night vision")
+	game.leave_cameras()
+	game.run.s.perch = 0
+	game.controls.pos = Vector3(-2.51,1.58,2.33)
+	aim(game.encounters.PERCHES[0])
+	game._process(.1)
+	aim(Vector3(0,1.32,-1))
+	expect(game.encounters.fixed_on==0. and game.mode=="play","glance does not trigger")
+	game.controls.pos = Vector3(-6,1.58,2.33)
+	aim(game.encounters.PERCHES[0])
+	for i in 5: game._process(.1)
+	expect(game.mode=="play" and game.encounters.fixed_on==0.,"no gaze through walls")
+	game.controls.pos = Vector3(-2.51,1.58,2.33)
+	aim(game.encounters.PERCHES[0])
+	for i in 5: game._process(.1)
+	expect(game.mode=="scare","sustained gaze through glass")
+	for i in 18: game._process(.1)
+	game.run.s.perch = 1
+	game.controls.pos = Vector3(3.47,1.58,.11)
+	aim(game.encounters.PERCHES[1])
+	for i in 5: game._process(.1)
+	expect(game.mode=="scare" and game.run.s.perch==-1,"ceiling gaze")
+	for i in 18: game._process(.1)
+	game.controls.pos = Vector3(-15.1,1.58,24.3)
+	game._process(.1)
+	expect(game.run.s.radio_heard and game.files.read(2).radio_heard,"bus stop secret")
+	for x in [-2.95,4.25]:
 		game.controls.pos = Vector3(x,1.58,-5.31)
 		game.controls.yaw = 0.
-		game.controls.stick = Vector2.UP
+		Input.action_press("forward")
 		for i in 10: game.controls.walk(.1,game.shop.walls,game.stage.eye)
-		game.controls.stick = Vector2.ZERO
+		Input.action_release("forward")
 		expect(game.controls.pos.z> -5.7,"locked rear room")
 	game.controls.pos = game.trail.TILL
 	for product in 12:
