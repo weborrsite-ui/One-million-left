@@ -1,14 +1,14 @@
 # ONE MILLION LEFT
 
-**Alpha 0.6.0 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
+**Alpha 0.6.1 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
 
-Dein Hund braucht eine Behandlung für eine Million Euro. Deine Eltern haben dir die Schlüssel zu ihrem alten Laden überlassen. Nachts kommen Kunden, die sich nur durch ein einziges unmögliches Zeichen verraten.
+Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern haben dir die Schlüssel zu ihrem alten Laden überlassen. Nachts kommen Kunden, die sich nur durch ein einziges unmögliches Zeichen verraten.
 
 ![Der Nachtmarkt bei Regen im Hauptmenü](.github/screens/title.png)
 
 ## Windows-Download
 
-[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.6.0/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.6.0/SHA256SUMS)
+[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.6.1/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.6.1/SHA256SUMS)
 
 Die EXE enthält alle Spieldaten. Du kannst sie direkt starten und offline spielen. Windows kann bei der unsignierten Datei einen unbekannten Herausgeber melden. Das Spiel nutzt drei lokale Speicherplätze im Ordner `%APPDATA%\Godot\app_userdata\ONE MILLION LEFT`. Es braucht weder ein Konto noch eine Installation.
 
@@ -24,8 +24,8 @@ Wähle oben rechts über die Flaggen Deutsch, Englisch oder Französisch. Die Sp
 | ![Figur in der Umkleide](.github/screens/clerk.png) | ![Drei Hunde vor dem Markt](.github/screens/parking.png) |
 
 1. Gib deinen Namen ein. Wähle Hautfarbe, Frisur, Haarfarbe und Jacke. Ziehe mit der Maus über die Vorschau, um deine Figur zu drehen. Die Lupe zeigt eine Nahansicht.
-2. Drücke **Weiter**. Golden Retriever, Deutscher Schäferhund und Beagle warten auf dem Parkplatz. Fahre mit der Maus über einen Hund, damit er sich dreht. Klicke auf ihn, gib ihm einen Namen und wähle sein Halsband.
-3. **Schlüssel annehmen** legt den Spielstand an. In den Zwischenszenen blätterst du per Linksklick, Leertaste oder Eingabe weiter. **Überspringen** findest du unten rechts.
+2. Drücke **Weiter**. Golden Retriever, Deutscher Schäferhund und Beagle warten auf dem Parkplatz. Fahre mit der Maus über einen Hund, damit er sich dreht. Mit **Esc** kannst du vor der Auswahl zur Figur zurückkehren.
+3. Klicke direkt auf einen der drei Hunde. Damit wählst du Hapsis Rasse, speicherst das Spiel und startest das Intro. In den Zwischenszenen blätterst du per Linksklick, Leertaste oder Eingabe weiter. **Überspringen** findest du unten rechts.
 
 ## Nachts an der Landstraße
 
@@ -64,6 +64,8 @@ Ein Schuss auf einen Menschen kostet 3.200 €. Wer den letzten Artikel einer An
 
 Eine Schicht dauert 16 Entscheidungen. Die Schwierigkeit wächst mit der Zahl der Kunden. Es gibt keine Umbauten, Putzaufgaben oder Warenbestellungen mehr. Büro und Lager sind abgesperrt. Bei einer Million Euro verfügbarem Guthaben meldet sich die Klinik. Du kannst den Laden verlassen oder im Endlosmodus weiterspielen. Die Geschichte des Hundes bleibt offen.
 
+Auch bei älteren Spielständen heißt dein Hund ab dem nächsten Laden **Hapsi**. Rasse, Halsband und Spielfortschritt bleiben erhalten.
+
 Das Spiel speichert unter anderem nach jedem gescannten Artikel, jeder Entscheidung und beim Pausieren. Drei lokale Plätze und die separaten Einstellungen liegen in `user://`. Spielstände aus 0.1.0 setzen an der Kasse ohne Tutorial wieder ein. Guthaben, Leben, Schichten und Story bleiben erhalten. Frühere Umbau- und Bestandsdaten entfallen. Für die Pfeilspur einen neuen Spielstand verwenden.
 
 ## Entwicklung und Tests
@@ -76,9 +78,9 @@ bash scripts/test.sh
 bash scripts/build.sh
 ```
 
-Der [GitHub-Actions-Lauf für 0.6.0](https://github.com/weborrsite-ui/One-million-left/actions/runs/51940547728) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/51940547728/artifacts/17908682896) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
+Der [GitHub-Actions-Lauf für 0.6.1](https://github.com/weborrsite-ui/One-million-left/actions/runs/51944825794) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/51944825794/artifacts/17911360612) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
 
-3.660 Prüfungen decken unter anderem Maus und Tastatur, die drei Flaggen, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickrichtung und Sichtblockaden, Audio, Spielstände, den Einzelscan und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
+3.692 Prüfungen decken unter anderem Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickrichtung und Sichtblockaden, Audio, Spielstände, den Einzelscan und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
 
 Die Wirtschaftssimulation rechnet mit 8 bis 13 Sekunden Beobachtung, 1,6 Sekunden pro Scan und 0,4 % Fehlalarmen bei Menschen. Bei 0,3 % übersehenen Anomalien erreichten 76 von 80 Läufen das Ziel. Die erfolgreichen Läufe dauerten im Mittel 9,30 Stunden bei 24,6 % Verkaufsanteil. Bei 1 % übersehenen Anomalien waren 36 von 80 Läufen erfolgreich. Die Werte hängen stark von Spieltempo und Fehlerquote ab. Die angestrebten 8 bis 10 Stunden müssen in echten Durchläufen überprüft werden.
 
