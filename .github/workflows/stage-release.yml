@@ -1,0 +1,37 @@
+name: Stage verified Windows download
+on:
+  push:
+    branches: [main]
+    paths: [.github/windows-release.json]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Check tested build and attach the identical EXE to its draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/contents/.github/windows-release.json?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > manifest.json
+          tag=$(jq -er .tag manifest.json)
+          run=$(jq -er .run manifest.json)
+          digest=$(jq -er .sha256 manifest.json)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$run" =~ ^[0-9]+$ && "$digest" =~ ^[a-f0-9]{64}$ ]]
+          gh api "repos/$GH_REPO/actions/runs/$run" > run.json
+          jq -e '.conclusion=="success" and .head_branch=="main" and .event=="push" and .path==".github/workflows/native.yml"' run.json
+          gh release view "$tag" --json isDraft --jq '.isDraft' | grep -Fx true
+          gh run download "$run" -n OneMillionLeft-Windows -D verified
+          cd verified
+          test -f OneMillionLeft.exe && test ! -L OneMillionLeft.exe
+          printf '%s  OneMillionLeft.exe\n' "$digest" > SHA256SUMS
+          sha256sum --check SHA256SUMS
+          gh release upload "$tag" OneMillionLeft.exe SHA256SUMS
