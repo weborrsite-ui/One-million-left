@@ -1,4 +1,5 @@
 extends RefCounted
+const DOG_NAME = "Hapsi"
 const Economy = preload("res://game/economy_config.gd")
 const Mail = preload("res://game/mail.gd")
 const Indicator = preload("res://game/indicator.gd")
@@ -9,18 +10,19 @@ var s = {}
 func start(profile,seed_value=0):
 	if seed_value: rng.seed = seed_value
 	else: rng.randomize()
-	s = {"version":1,"profile":profile,"cash":Economy.START,"lives":3,"time":0.,"shift":1,
+	s = {"version":1,"profile":profile.duplicate(),"cash":Economy.START,"lives":3,"time":0.,"shift":1,
 		"tutorial":0,"equipped":false,"earned":0,"sales":0,"spent":0,"served":0,"caught":0,"missed":0,"mistakes":0,
 		"best":Economy.START,"shifts":0,"visits":0,"food":1,"water":1,
 		"status":"active","million":false,"story":0,"customer":{},"gap":.45,"last_scare":-1,"scare_source":-1,
 		"hound_seen":false,"radio_heard":false,"perch":-1,"next_perch":79.,"perch_until":0.,
 		"event":0,"event_left":0.,"next_event":45.,"pos":[2.62,1.58,.26,0.,-.31],"rng":str(rng.state),
 		"intro":true,"intro_page":0,"reminder":0,"care":0,"follow":false,"summary":false}
+	s.profile.dog = DOG_NAME
 
 func load_data(saved):
 	start(saved.profile)
 	for k in s:
-		if saved.has(k): s[k] = saved[k]
+		if k!="profile" and saved.has(k): s[k] = saved[k]
 	# Original store saves resume at the till, without replaying the first shift.
 	if not saved.has("tutorial"):
 		s.tutorial = 3

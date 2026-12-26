@@ -306,7 +306,7 @@ func home():
 		rect(self,pos,Vector2(354,82),Color("091012e1"),3,LINE)
 		rect(self,pos,Vector2(4,82),FIRE)
 		glyph(self,"paw",pos+Vector2(17,26),29,FIRE)
-		line_label(self,pos+Vector2(62,8),Vector2(275,34),s.profile.name+"  &  "+s.profile.dog,22)
+		line_label(self,pos+Vector2(62,8),Vector2(275,34),s.profile.name+"  &  "+game.Run.DOG_NAME,22)
 		line_label(self,pos+Vector2(62,42),Vector2(275,29),t("Schicht ","Shift ")+str(s.shift)+"   /   "+game.euro(s.cash),17,DIM)
 
 func counter():

@@ -95,14 +95,22 @@ func smoke_test():
 	new_game()
 	await get_tree().process_frame
 	choose_pet()
-	pick_pet(1)
-	begin()
+	await get_tree().process_frame
+	var click = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = fitting.screen_at(1,stage,size)
+	preview_input(click)
+	if mode!="intro" or selection!=0:
+		push_error("Dog selection did not open the intro")
+		shutdown()
+		return
 	await get_tree().process_frame
 	advance_story()
 	advance_story()
 	advance_story()
 	for i in 45: await get_tree().process_frame
-	if mode=="play" and files.read(slot).profile.breed==1 and trail.page[0]=="NUIT DE GARDE":
+	if mode=="play" and files.read(slot).profile.breed==1 and run.s.profile.dog==Run.DOG_NAME and trail.page[0]=="NUIT DE GARDE":
 		print("EXE_SMOKE_OK")
 	else:
 		push_error("Exported game did not reach the shop")
@@ -217,7 +225,7 @@ func home():
 	transition("home")
 	slot = 0
 	clear_actors()
-	run.start({"name":"Alex","skin":1,"hair":2,"breed":0,"dog":"Milo"})
+	run.start({"name":"Alex","skin":1,"hair":2,"breed":0})
 	rebuild()
 	make_pet(0)
 	dog.position = Vector3(1.48,.01,5.02)
@@ -265,11 +273,11 @@ func select_slot(id,new):
 	confirm_slot = id
 	transition("confirm")
 	var col = ui.sheet(t("PLATZ ERSETZEN?","REPLACE SAVE?"),slots.bind(true))
-	ui.para(col,t("Erst mit der Annahme der Schlüssel wird dieser Speicherstand überschrieben.","This save will be overwritten when you take the keys."))
+	ui.para(col,t("Dieser Spielstand wird überschrieben, sobald du einen Hund anklickst.","Clicking a dog will overwrite this save."))
 	ui.button(col,t("Weiter","Continue"),character.bind(id),3)
 
 func character(id):
-	edit = {"name":"Alex","skin":0,"hair":0,"cut":0,"jacket":0,"dog":"Milo","breed":0,"collar":0,"slot":id}
+	edit = {"name":"Alex","skin":0,"hair":0,"cut":0,"jacket":0,"dog":Run.DOG_NAME,"breed":0,"collar":0,"slot":id}
 	transition("create")
 	dog.visible = false
 	fitting = Fitting.new()
@@ -279,10 +287,10 @@ func character(id):
 	ui.character(edit)
 
 func choose_pet():
-	fitting.parking(edit)
-	fitting.animate(0.,stage,size)
+	rotating = false
 	ui.clear()
-	ui.character(edit)
+	fitting.parking()
+	fitting.animate(0.,stage,size)
 
 func choose_actor():
 	fitting.tab = 0
@@ -293,24 +301,27 @@ func choose_actor():
 	ui.character(edit)
 
 func pick_pet(i):
-	fitting.chosen = i
+	if mode!="create" or fitting.tab!=1 or i<0 or i>=fitting.litter.size(): return
 	edit.breed = i
-	ui.editor.sync()
 	audio.play("bark","Dog",[1.,.86,1.27][i],-15.)
+	slot = edit.slot
+	edit.name = edit.name.strip_edges().left(16)
+	if edit.name.is_empty(): edit.name = "Alex"
+	run.start(edit)
+	restore()
 
 func customize(field,value):
-	if mode!="create" or edit[field]==value: return
+	if mode!="create" or fitting.tab or field not in ["skin","hair","cut","jacket"] or edit[field]==value: return
 	edit[field] = value
-	if field in ["collar","breed"]: fitting.update_dog(edit)
-	else: fitting.update_actor(edit)
+	fitting.update_actor(edit)
 	ui.editor.sync()
 
 func random_style():
-	for field in (["breed","collar"] if fitting.tab else ["skin","hair","cut","jacket"]):
-		var length = 3 if field=="breed" else (Clerk.CUTS.size() if field=="cut" else 6)
+	if mode!="create" or fitting.tab: return
+	for field in ["skin","hair","cut","jacket"]:
+		var length = Clerk.CUTS.size() if field=="cut" else 6
 		edit[field] = (edit[field]+randi_range(1,length-1))%length
-	if fitting.tab: fitting.update_dog(edit)
-	else: fitting.update_actor(edit)
+	fitting.update_actor(edit)
 	ui.editor.sync()
 
 func spin(amount):
@@ -331,14 +342,6 @@ func preview_input(e):
 		rotating = e.pressed and ui.editor.draggable(e.position)
 	elif e is InputEventMouseMotion and rotating:
 		fitting.turn(-e.relative.x*.012,true)
-
-func begin():
-	slot = edit.slot
-	for k in ["name","dog"]:
-		edit[k] = edit[k].strip_edges().left(16)
-		if edit[k].is_empty(): edit[k] = "Alex" if k=="name" else "Milo"
-	run.start(edit.duplicate())
-	restore()
 
 func load_slot(id):
 	var saved = files.read(id)
@@ -907,6 +910,9 @@ func _input(e):
 	if mode in ["intro","loss"]:
 		var click = e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT
 		if click and ui.skip_button.get_global_rect().has_point(e.position): return
+		if click and e.double_click and mode=="intro" and selection==0:
+			get_viewport().set_input_as_handled()
+			return
 		if click or (e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_SPACE,KEY_ENTER]):
 			advance_story()
 			get_viewport().set_input_as_handled()
@@ -943,7 +949,7 @@ func on_resize():
 		rotating = false
 		ui.clear()
 		fitting.animate(0.,stage,size)
-		ui.character(edit)
+		if not fitting.tab: ui.character(edit)
 	elif mode=="mail": inbox()
 	elif mode in ["intro","loss"]: show_story(selection)
 	elif mode=="dog": care()

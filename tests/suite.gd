@@ -146,11 +146,14 @@ func click_button(button):
 	Input.parse_input_event(hover)
 	await process_frame
 	await process_frame
+	await click_at(button.get_global_rect().get_center())
+
+func click_at(pos):
 	for down in [true,false]:
 		var click = InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
 		click.pressed = down
-		click.position = button.get_global_rect().get_center()
+		click.position = pos
 		Input.parse_input_event(click)
 		await process_frame
 		await process_frame
@@ -221,10 +224,10 @@ func check_fitting_room():
 	await process_frame
 	expect(room.actor.is_visible_in_tree() and room.litter.is_empty() and not game.dog.visible,"actor only")
 	expect(game.files.read(1).is_empty(),"preview does not take a save")
-	editor.names[0].text = "Noa"
-	editor.names[0].text_changed.emit("Noa")
+	editor.player_name.text = "Noa"
+	editor.player_name.text_changed.emit("Noa")
 	await click_button(editor.random_button)
-	expect(game.edit.name=="Noa" and game.edit.dog=="Milo" and game.edit.jacket!=0,"shuffle keeps names")
+	expect(game.edit.name=="Noa" and game.edit.dog=="Hapsi" and game.edit.jacket!=0,"shuffle keeps names")
 	for i in game.Clerk.CUTS.size():
 		game.customize("cut",i)
 		expect(room.actor.profile.cut==i and editor.cut_label.text==game.Clerk.CUTS[i][1],"preview hairstyle "+str(i))
@@ -242,47 +245,61 @@ func check_fitting_room():
 	await click_button(editor.zoom)
 	expect(room.zoom,"portrait")
 	await click_button(editor.take_button)
-	editor = game.ui.editor
-	expect(room.tab==1 and room.litter.size()==3 and not room.actor.visible and editor.take_button.disabled,"separate parking lot")
-	# The pick test runs with supersampling, at the same UI coordinates as native.
+	expect(room.tab==1 and room.litter.size()==3 and not room.actor.visible,"separate parking lot")
+	expect(game.ui.get_child_count()==0,"no overlays, buttons or name fields on the parking lot")
+	game.on_resize()
+	expect(game.ui.get_child_count()==0,"resize keeps parking unobstructed")
+	for res in [25,100,150]:
+		game.change("res",res)
+		for i in 3:
+			var dog = room.litter[i]
+			for point in [dog.torso.global_position,dog.head.global_position]:
+				var pos = game.stage.eye.unproject_position(point)*game.size/Vector2(game.stage.size)
+				expect(room.pick(pos,game.stage,game.size)==i,"model hit %d at %d percent" % [i,res])
+		var empty = room.screen_at(1,game.stage,game.size)+Vector2(96,-5)
+		expect(room.pick(empty,game.stage,game.size)==-1,"empty space inside former button area")
+		await click_at(empty)
+		await click_at(Vector2(640,565))
+		expect(game.mode=="create" and game.files.read(1).is_empty(),"click outside dog ignored")
+	press_key(KEY_ESCAPE)
+	expect(game.ui.editor.player_name.text=="Noa" and room.tab==0,"escape keeps profile")
+	await click_button(game.ui.editor.take_button)
 	for i in 3:
-		var pos = room.screen_at(i,game.stage,game.size)-Vector2(0,122)
+		if i>0:
+			game.home()
+			game.character(i+1)
+			game.choose_pet()
+			room = game.fitting
+		var pos = room.screen_at(i,game.stage,game.size)
 		var motion = InputEventMouseMotion.new()
 		motion.position = pos
 		Input.parse_input_event(motion)
 		await process_frame
 		await process_frame
 		var angle = room.turns[i]
-		game._process(.1)
+		for frame in 7: game._process(.1)
 		expect(room.hovered==i and angle!=room.turns[i],"parking hover "+str(i))
-		var click = InputEventMouseButton.new()
-		click.button_index = MOUSE_BUTTON_LEFT
-		click.position = pos
-		click.pressed = true
-		Input.parse_input_event(click)
-		await process_frame
-		click.pressed = false
-		Input.parse_input_event(click)
-		await process_frame
-		await process_frame
-		expect(room.chosen==i and game.edit.breed==i and not editor.take_button.disabled,"choose dog")
-	editor.names[0].text = "Keks"
-	editor.names[0].text_changed.emit("Keks")
-	await click_button(editor.colors.collar[3][0])
-	expect(game.edit.collar==3,"collar changed")
-	await click_button(editor.back_button)
-	game.on_resize()
-	expect(game.ui.editor.names[0].text=="Noa" and room.tab==0,"back keeps profile")
-	await click_button(game.ui.editor.take_button)
-	expect(game.ui.editor.names[0].text=="Keks" and room.chosen==2 and game.files.read(1).is_empty(),"preserve dog before save")
-	await click_button(game.ui.editor.take_button)
-	expect(game.mode=="intro" and not is_instance_valid(room),"accept selected team")
-	expect(game.hero.profile.cut==4 and game.hero.profile.jacket==2 and game.hero.visible and game.dog.mats.has(game.Clerk.COLLARS[3]),"same team in cutscene")
-	expect(game.tool_mesh.mats.has(game.Clerk.JACKETS[2]) and game.tool_mesh.mats.has(game.Person.SKIN[3]),"first person sleeve and skin")
+		await click_at(room.screen_at(i,game.stage,game.size))
+		expect(game.mode=="intro" and not is_instance_valid(room) and game.selection==0,"click starts intro once")
+		var saved_dog = game.files.read(i+1).profile
+		expect(saved_dog.breed==i and saved_dog.dog=="Hapsi","selected breed and fixed name")
+		expect(game.letter(0).contains("Hapsi"),"clinic uses fixed name")
+		if i==0:
+			expect(game.hero.profile.cut==4 and game.hero.profile.jacket==2 and game.hero.visible and game.dog.mats.has(game.Clerk.COLLARS[0]),"same team in cutscene")
+			expect(game.tool_mesh.mats.has(game.Clerk.JACKETS[2]) and game.tool_mesh.mats.has(game.Person.SKIN[3]),"first person sleeve and skin")
 	var saved = game.files.read(1)
-	expect(saved.profile==game.edit and saved.profile.dog=="Keks" and saved.profile.name=="Noa","save appearance")
+	expect(saved.profile.dog=="Hapsi" and saved.profile.name=="Noa","save appearance")
 	game.home()
 	var previous = saved.duplicate(true)
+	previous.profile.dog = "Keks"
+	previous.profile.breed = 2
+	previous.profile.collar = 3
+	previous.profile.slot = 3
+	game.files.write(3,previous)
+	game.load_slot(3)
+	expect(game.run.s.profile.dog=="Hapsi" and game.files.read(3).profile.dog=="Hapsi","legacy dog renamed on load")
+	expect(game.run.s.profile.breed==2 and game.dog.mats.has(game.Clerk.COLLARS[3]),"preserve old breed and collar")
+	game.home()
 	for key in ["cut","jacket","collar"]: previous.profile.erase(key)
 	previous.profile.slot = 3
 	game.files.write(3,previous)
@@ -291,7 +308,7 @@ func check_fitting_room():
 	expect(game.hero.skin==game.Person.SKIN[3] and game.hero.hair==game.Person.HAIR[4] and game.run.s.lives==previous.lives,"legacy profile retained")
 	game.home()
 	game.load_slot(1)
-	expect(game.hero.profile==saved.profile and game.run.s.profile.collar==3,"restored appearance")
+	expect(game.hero.profile==saved.profile and game.run.s.profile.collar==0,"restored appearance")
 
 func test():
 	root.size = Vector2i(1280,720)
@@ -309,7 +326,7 @@ func test():
 	await click_button(game.ui.flags[2])
 	expect(game.t("Zurück","Back")=="Retour" and game.files.read("prefs").fr,"French flag")
 	expect(game.trail.page[0]=="NUIT DE GARDE" and game.belt.language==2,"localized world")
-	expect(game.letter(0).begins_with("CLINIQUE") and game.letter(0).contains("Milo"),"French letters")
+	expect(game.letter(0).begins_with("CLINIQUE") and game.letter(0).contains("Hapsi"),"French letters")
 	for item in Indicator.LINES+Indicator.SMALLTALK+Economy.PRODUCTS+game.Clerk.CUTS+game.ui.CHANNELS:
 		expect(game.Lang.FR.has(item[1]),"French "+item[1])
 	await click_button(game.ui.flags[0])
@@ -360,7 +377,9 @@ func test():
 	expect(game.mode=="play","skip button")
 	game.play()
 	for i in 120: game._process(.1)
-	expect(game.run.s.customer.is_empty() and game.trail.arrows[0].visible,"no queue before reading")
+	expect(game.run.s.customer.is_empty() and game.run.s.tutorial==0,"no queue before reading")
+	# The nearest arrow fades as it passes under the player.
+	expect(game.trail.arrows.filter(func(arrow): return arrow.visible).size()>=7,"visible tutorial trail")
 	aim(game.trail.NOTE)
 	expect(game.contact=="","no remote reading")
 	Input.action_press("forward")
@@ -469,7 +488,8 @@ func test():
 	expect(game.mode=="stats","finish loss scene")
 	game.home()
 	game.character(2)
-	game.begin()
+	game.choose_pet()
+	game.pick_pet(0)
 	game.run.rng.seed = 419
 	game.finish_story()
 	game.run.s.tutorial = 3

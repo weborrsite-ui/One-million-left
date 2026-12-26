@@ -17,7 +17,7 @@ func save_slots(new):
 		if empty:
 			line_label(b,Vector2(128,0),Vector2(550,133),t("Freier Platz","Empty slot"),23,DIM)
 		else:
-			var title = s.profile.name+"  &  "+s.profile.dog
+			var title = s.profile.name+"  &  "+game.Run.DOG_NAME
 			glyph(b,"paw",Vector2(127,26),26,col)
 			line_label(b,Vector2(166,16),Vector2(415,46),title,25,WHITE)
 			var info = t("Schicht ","Shift ")+str(s.shift) if active else t("Abgeschlossen","Finished")
@@ -37,7 +37,7 @@ func report(p,s):
 		[t("Übersehen","Missed"),s.missed],[t("Ausgaben","Expenses"),game.euro(s.spent)],
 		[t("Fehlentscheidungen","Mistakes"),s.mistakes],[t("Volle Schichten","Shifts completed"),s.shifts]]
 	var head = row(p,20)
-	var title = fill(text(head,s.profile.name+"  &  "+s.profile.dog,23,WHITE))
+	var title = fill(text(head,s.profile.name+"  &  "+game.Run.DOG_NAME,23,WHITE))
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	text(head,t("SCHICHT ","SHIFT ")+str(s.shift),21,FIRE,BOLD)
 	var columns = row(p,32)
