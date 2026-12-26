@@ -1,6 +1,6 @@
-# Die 25 neuen Anomalien in 0.3.0
+# Die 25 besonderen Anomalien
 
-**Spoiler für die Nachtschicht.** Die Liste ist nur hier im Projekt verfügbar. Im Spiel bleibt die Entscheidung bei dir.
+**Spoiler für die Nachtschicht.** Die Kamerabilder stammen aus Version 0.3.0. Die Liste ist nur hier im Projekt verfügbar. Im Spiel bleibt die Entscheidung bei dir.
 
 Bei jeder Begegnung gilt genau ein Zeichen. Manche sind auf mehreren Wegen sichtbar. Ein Gesicht am Hinterkopf ist beispielsweise dasselbe Gesicht, egal ob du hinter den Kunden gehst oder die Rückkamera öffnest.
 
