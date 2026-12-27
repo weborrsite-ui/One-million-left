@@ -1,6 +1,6 @@
 # ONE MILLION LEFT
 
-**Alpha 0.7.0 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
+**Alpha 0.8.0 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
 
 Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern haben dir die Schlüssel zu ihrem alten Laden überlassen. Nachts kommen Kunden, die sich nur durch ein einziges unmögliches Zeichen verraten.
 
@@ -8,7 +8,7 @@ Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern hab
 
 ## Windows-Download
 
-[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.7.0/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.7.0/SHA256SUMS)
+[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.8.0/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.8.0/SHA256SUMS)
 
 Die EXE enthält alle Spieldaten. Du kannst sie direkt starten und offline spielen. Windows kann bei der unsignierten Datei einen unbekannten Herausgeber melden. Das Spiel nutzt drei lokale Speicherplätze im Ordner `%APPDATA%\Godot\app_userdata\ONE MILLION LEFT`. Es braucht weder ein Konto noch eine Installation.
 
@@ -29,7 +29,13 @@ Wähle oben rechts über die Flaggen Deutsch, Englisch oder Französisch. Die Sp
 
 ## Nachts an der Landstraße
 
-Der Nachtmarkt steht an einer Landstraße zwischen einem alten Wasserturm und einem Bahnviadukt. Auf dem rund 60 × 55 Meter großen Gelände führen Wege hinter den Markt zur Anlieferung und zum Werkhof. Die Häuser am Horizont und der Zug sind Kulissen.
+Der Nachtmarkt steht an einer Landstraße zwischen einem alten Wasserturm und einem Bahnviadukt. Auf dem rund 60 × 55 Meter großen Gelände führen Wege hinter den Markt zur Anlieferung und zum Werkhof. Neben dem Markt steht jetzt eine Tankstelle mit vier Zapfsäulen. Gegenüber der Bushaltestelle leuchtet das Motelschild. Am Waldrand liegen Holzstapel, Absperrungen und ein Containerplatz. Tankstelle, Motel und die neuen Verkaufsstände dienen als Kulisse.
+
+| Tankstelle | Motel |
+|---|---|
+| ![Zapfsäulen im Regen](.github/screens/pump.png) | ![Motel an der Landstraße](.github/screens/motel.png) |
+| ![Obstkisten und Einkaufskörbe](.github/screens/produce.png) | ![Brotregal](.github/screens/bread.png) |
+| ![Wagenrückgabe](.github/screens/carts.png) | ![Containerplatz](.github/screens/cargo.png) |
 
 ![Der Markt und seine Leuchtreklame im Regen](.github/screens/outside.png)
 
@@ -42,11 +48,11 @@ Der Himmel zeigt Wolken, Mond und Sterne. Die Fenster werfen kühles Licht auf d
 
 ## Karte in Blender bearbeiten
 
-Öffne [Nachtmarkt.blend](art_source/Nachtmarkt.blend) mit Blender 4.3.2 oder neuer. Die Sammlungen 01, 02, 03 und 05 enthalten die neuen Modelle. Sammlung 04 zeigt den bisherigen Markt mit seiner Umgebung und den Lichtquellen als statische Referenz. Sie lässt sich im Outliner ausblenden. Die Spielfiguren, Interaktionen, Kollisionen, der bewegte Himmel und die Wettereffekte laufen in Godot.
+Öffne [Nachtmarkt.blend](art_source/Nachtmarkt.blend) mit Blender 4.3.2 oder neuer. Die Sammlungen 01 bis 03 und 05 bis 09 enthalten die neuen Modelle. Sammlung 04 zeigt den bisherigen Markt mit seiner Umgebung und den Lichtquellen als statische Referenz. Sie lässt sich im Outliner ausblenden. Die Spielfiguren, Interaktionen, Kollisionen, der bewegte Himmel und die Wettereffekte laufen in Godot.
 
 1. Speichere das Projekt im Ordner `art_source`. Wechsle in den Objektmodus und blende alle Kulissen ein, die ins Spiel sollen.
-2. Öffne [export_details.py](art_source/export_details.py) im Texteditor von Blender und führe es aus. Es ersetzt `world/night.glb` durch die sichtbaren Meshes der vier Sammlungen. Der nächste Godot-Import übernimmt sie.
-3. Passe nach dem Verschieben großer Objekte ihre Kollisionsrechtecke und Lampen in `world/shop.gd` unter `add_district_details()` an. Ein Meter entspricht einer Einheit. Die Positionen in Godot entsprechen Blender-X, Blender-Z und dem negativen Blender-Y.
+2. Öffne [export_details.py](art_source/export_details.py) im Texteditor von Blender und führe es aus. Es ersetzt `world/night.glb` durch die sichtbaren Meshes dieser Sammlungen. Der nächste Godot-Import übernimmt sie.
+3. Passe nach dem Verschieben großer Objekte ihre Kollisionsrechtecke und Lampen in `world/shop.gd` unter `add_district_details()` an. Die neuen Objekte aus `art_source/props.py` nutzen zusätzlich die generierten Rechtecke in `world/fixtures.gd`. Die fünf Werte pro Zeile geben X, Z, Breite, Tiefe und Sichthöhe an. Beim Neuaufbau prüft Blender, ob sich diese Rechtecke überschneiden. Ein Meter entspricht einer Einheit. Die Positionen in Godot entsprechen Blender-X, Blender-Z und dem negativen Blender-Y.
 
 Die Skripte `art_source/survey.gd` und `art_source/night.py` sind für einen vollständigen Neuaufbau der Ausgangsdatei vorgesehen. Ein Neuaufbau überschreibt manuelle Änderungen an der Blender-Datei und dem Export.
 
@@ -99,7 +105,7 @@ bash scripts/test.sh
 bash scripts/build.sh
 ```
 
-Der [GitHub-Actions-Lauf für 0.7.0](https://github.com/weborrsite-ui/One-million-left/actions/runs/52126130008) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52126130008/artifacts/17982499060) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
+Der [GitHub-Actions-Lauf für 0.8.0](https://github.com/weborrsite-ui/One-million-left/actions/runs/52155661767) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52155661767/artifacts/17994525953) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
 
 3.705 Prüfungen decken unter anderem Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickrichtung und Sichtblockaden, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
 
