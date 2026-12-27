@@ -1,6 +1,6 @@
 # ONE MILLION LEFT
 
-**Alpha 0.8.0 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
+**Alpha 0.9.0 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
 
 Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern haben dir die Schlüssel zu ihrem alten Laden überlassen. Nachts kommen Kunden, die sich nur durch ein einziges unmögliches Zeichen verraten.
 
@@ -8,12 +8,14 @@ Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern hab
 
 ## Windows-Download
 
-[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.8.0/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.8.0/SHA256SUMS)
+[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.0/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.0/SHA256SUMS)
 
 Die EXE enthält alle Spieldaten. Du kannst sie direkt starten und offline spielen. Windows kann bei der unsignierten Datei einen unbekannten Herausgeber melden. Das Spiel nutzt drei lokale Speicherplätze im Ordner `%APPDATA%\Godot\app_userdata\ONE MILLION LEFT`. Es braucht weder ein Konto noch eine Installation.
 
 **Hinweis zu Schreckmomenten**
-Das Spiel enthält plötzliche laute Geräusche, flackerndes Licht und stilisierte Blutspuren. Unter **Einstellungen → Audio** regelst du die Lautstärke der Jumpscares unabhängig. Unter **Zugang** kannst du sanfte Jumpscares und reduzierte Blitze wählen. Der sanfte Modus lässt die Blutspritzer im Bild und die zweite Schrecktonspur weg.
+Das Spiel enthält plötzliche laute Geräusche, flackerndes Licht und stilisierte Blutspuren. Unter **Einstellungen → Audio** regelst du die Lautstärke der Jumpscares unabhängig. Unter **Zugang** kannst du sanfte Jumpscares und reduzierte Blitze wählen. Im sanften Modus bleibt die Kreatur weiter weg. Standbild, zweiter Sprung, zusätzliche Aufprallgeräusche und Blutspritzer entfallen.
+
+In Version 0.9.0 hält das letzte Bild kurz an. Die Kreatur springt innerhalb von 81 bis 134 Millisekunden ins Blickfeld. Die acht Modelle haben eigene Bewegungsabläufe und vier verschiedene Anflugrichtungen. Beim zweiten Angriff bewegen sich Augen, Kiefer und Klauen im Takt mit einem weiteren Geräusch. Bei einem erfolgreichen Treffer folgt der Bestätigungston.
 
 ## Vor der ersten Schicht
 
@@ -105,13 +107,13 @@ bash scripts/test.sh
 bash scripts/build.sh
 ```
 
-Der [GitHub-Actions-Lauf für 0.8.0](https://github.com/weborrsite-ui/One-million-left/actions/runs/52155661767) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52155661767/artifacts/17994525953) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
+Der [GitHub-Actions-Lauf für 0.9.0](https://github.com/weborrsite-ui/One-million-left/actions/runs/52159664703) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52159664703/artifacts/17995696913) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
 
-3.705 Prüfungen decken unter anderem Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickrichtung und Sichtblockaden, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
+4.025 Prüfungen decken unter anderem Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickrichtung und Sichtblockaden, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
 
 Die Wirtschaftssimulation rechnet mit 8 bis 13 Sekunden Beobachtung, 1,6 Sekunden pro Scan und 0,4 % Fehlalarmen bei Menschen. Bei 0,3 % übersehenen Anomalien erreichten 76 von 80 Läufen das Ziel. Die erfolgreichen Läufe dauerten im Mittel 9,30 Stunden bei 24,6 % Verkaufsanteil. Bei 1 % übersehenen Anomalien waren 36 von 80 Läufen erfolgreich. Die Werte hängen stark von Spieltempo und Fehlerquote ab. Die angestrebten 8 bis 10 Stunden müssen in echten Durchläufen überprüft werden.
 
-Die visuelle Prüfung erfolgte unter Linux mit Godots OpenGL-Renderer. Längere Tests auf verschiedenen Windows-Grafikkarten und Messungen der Bildrate stehen aus. Die Kollisionen des Begleiters, Gesten und Laufwege sind vereinfacht. Eigene Spiegel- oder Schattenkategorien sind nicht enthalten.
+Die Bilder zeigen Version 0.8.0 unter Linux. Für 0.9.0 sind die Abläufe automatisiert geprüft. Eine Sicht- und Hörprobe der neuen Angriffe auf Windows steht noch aus. Längere Tests auf verschiedenen Windows-Grafikkarten und Messungen der Bildrate stehen aus. Die Kollisionen des Begleiters, Gesten und Laufwege sind vereinfacht. Eigene Spiegel- oder Schattenkategorien sind nicht enthalten.
 
 ## Herkunft und Lizenzen
 
