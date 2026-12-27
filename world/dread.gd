@@ -347,7 +347,8 @@ func enter(id,success,options,stage,sound,indicator=-1):
 	for i in roots.size(): roots[i].visible = i==family
 	stage.eye.position = PIT
 	stage.eye.rotation = Vector3.ZERO
-	stage.film.set_shader_parameter("tape",0.)
+	for key in ["tape","black","dread","panic","splash","strike","shutter"]:
+		stage.film.set_shader_parameter(key,0.)
 	if not mild:
 		# Hold the last rendered view without a GPU readback or a second camera.
 		stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
