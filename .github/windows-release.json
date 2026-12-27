@@ -1,5 +1,7 @@
 {
-  "tag": "v0.8.0",
-  "run": 52155661767,
-  "sha256": "c85455ac274319bc480ac632b8e651cb179892646947c46de80c8eb6690005fa"
+  "tag": "v0.9.0",
+  "run": 52159664703,
+  "head_sha": "4ccf39c1a2e804ec5f2610f6fff9e34a4b67a17f",
+  "archive_sha256": "54ffe9fbc76c81796b4eef089547d7a31ad2163edb91d45dd7acc8663ebd9c21",
+  "publish_prerelease": true
 }

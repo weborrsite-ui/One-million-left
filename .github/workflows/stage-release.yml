@@ -24,10 +24,34 @@ jobs:
           gh api "repos/$GH_REPO/contents/.github/windows-release.json?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > manifest.json
           tag=$(jq -er .tag manifest.json)
           run=$(jq -er .run manifest.json)
-          digest=$(jq -er .sha256 manifest.json)
-          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$run" =~ ^[0-9]+$ && "$digest" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$run" =~ ^[0-9]+$ ]]
           gh api "repos/$GH_REPO/actions/runs/$run" > run.json
           jq -e '.conclusion=="success" and .head_branch=="main" and .event=="push" and .path==".github/workflows/native.yml"' run.json
+          if jq -e '.publish_prerelease == true' manifest.json > /dev/null; then
+            head=$(jq -er .head_sha manifest.json)
+            archive=$(jq -er .archive_sha256 manifest.json)
+            [[ "$head" =~ ^[a-f0-9]{40}$ && "$archive" =~ ^[a-f0-9]{64}$ ]]
+            test "$(jq -r .head_sha run.json)" = "$head"
+            gh api "repos/$GH_REPO/actions/runs/$run/artifacts" > artifacts.json
+            id=$(jq -er '[.artifacts[] | select(.name=="OneMillionLeft-Windows" and .expired==false)] | select(length==1) | .[0].id' artifacts.json)
+            gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > windows.zip
+            printf '%s  windows.zip\n' "$archive" | sha256sum --check
+            test "$(unzip -Z1 windows.zip)" = 'OneMillionLeft.exe'
+            unzip -p windows.zip OneMillionLeft.exe > OneMillionLeft.exe
+            test -s OneMillionLeft.exe
+            sha256sum OneMillionLeft.exe > SHA256SUMS
+            gh release create "$tag" --target "$head" --draft --prerelease --title "ONE MILLION LEFT $tag · Windows x64" --notes "Windows x64 · Offline · https://github.com/$GH_REPO/actions/runs/$run" OneMillionLeft.exe SHA256SUMS
+            draft=$(gh release view "$tag" --json apiUrl --jq .apiUrl)
+            gh api "$draft" > draft.json
+            jq -e --arg head "$head" '.draft and .target_commitish==$head and (.assets|length)==2' draft.json
+            for file in OneMillionLeft.exe SHA256SUMS; do
+              test "$(jq -r --arg file "$file" '.assets[]|select(.name==$file)|.digest' draft.json)" = "sha256:$(sha256sum "$file" | cut -d ' ' -f1)"
+            done
+            gh release edit "$tag" --draft=false
+            exit 0
+          fi
+          digest=$(jq -er .sha256 manifest.json)
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
           gh release view "$tag" --json isDraft --jq '.isDraft' | grep -Fx true
           gh run download "$run" -n OneMillionLeft-Windows -D verified
           cd verified
