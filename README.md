@@ -1,6 +1,6 @@
 # ONE MILLION LEFT
 
-**Alpha 0.6.1 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
+**Alpha 0.6.2 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
 
 Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern haben dir die Schlüssel zu ihrem alten Laden überlassen. Nachts kommen Kunden, die sich nur durch ein einziges unmögliches Zeichen verraten.
 
@@ -8,7 +8,7 @@ Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern hab
 
 ## Windows-Download
 
-[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.6.1/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.6.1/SHA256SUMS)
+[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.6.2/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.6.2/SHA256SUMS)
 
 Die EXE enthält alle Spieldaten. Du kannst sie direkt starten und offline spielen. Windows kann bei der unsignierten Datei einen unbekannten Herausgeber melden. Das Spiel nutzt drei lokale Speicherplätze im Ordner `%APPDATA%\Godot\app_userdata\ONE MILLION LEFT`. Es braucht weder ein Konto noch eine Installation.
 
@@ -41,11 +41,15 @@ Die [Liste der 25 besonderen Anomalien](ANOMALIEN.md) verrät die Merkmale und K
 
 ![Die Pfeilspur führt zu Papas Zettel.](.github/screens/entry.png)
 
-1. Starte ein neues Spiel. Folge den goldenen Pfeilen zu Papas Zettel und richte den Punkt in der Mitte darauf. Wähle **Lesen**.
+1. Starte ein neues Spiel. Folge den goldenen Pfeilen zu Papas Zettel und richte den Punkt in der Mitte darauf. Drücke **E** oder klicke mit der linken Maustaste.
 2. Folge der Spur zurück hinter die Kasse. Der erste Kunde ist ein Mensch. Er legt Milch, Brot und Kaffee auf das Band.
-3. Ziele auf einen Artikel. Sobald er weiß umrandet ist, kannst du **Scannen**. Die Reihenfolge ist frei. Mit dem letzten Artikel wird der Einkauf bezahlt.
+3. Ziele auf einen Artikel. Die weiße Umrandung zeigt die Auswahl. Klicke oder drücke **E**, um ihn zu scannen. Die Reihenfolge ist frei. Mit dem letzten Artikel wird der Einkauf bezahlt.
 4. Ab jetzt bist du auf dich gestellt. Du kannst dir Zeit nehmen. Die Kameras erreichst du am Monitor neben dem Band, die Uhr steht direkt an der Kasse. Kunden sprechen von selbst. Achte auch auf den Hund.
-5. Eine Anomalie hat genau ein unmögliches Merkmal. Sprich sie nicht an und scanne ihren Einkauf nicht. Wähle die Pistole in Fach 1, richte den Punkt an der Kasse auf die Anomalie und drücke **Schießen**. Auf den kurzen Schreckmoment folgt bei einem Treffer ein heller Bestätigungston.
+5. Eine Anomalie hat genau ein unmögliches Merkmal. Sprich sie nicht an und scanne ihren Einkauf nicht. Wähle die Pistole in Fach 1, richte den Punkt an der Kasse auf die Anomalie und schieße mit Linksklick oder **E**. Auf den kurzen Schreckmoment folgt bei einem Treffer ein heller Bestätigungston.
+
+![Auf dem Kassenband ist das Brot weiß umrandet.](.github/screens/belt.png)
+
+Beim Blick auf deinen Hund erscheint nur sein Name **Hapsi**. Klicke auf ihn, um dich um ihn zu kümmern. Futter und Wasser siehst du direkt in den Näpfen. Klicke auf einen leeren Napf oder drücke **E**, um ihn aufzufüllen. Futter kostet 12 €. Volle Näpfe öffnen kein Menü.
 
 Ein Schuss auf einen Menschen kostet 3.200 €. Wer den letzten Artikel einer Anomalie scannt, verliert ein Leben. Nach drei verlorenen Leben endet der Durchlauf. Jumpscares lassen sich abmildern und separat leiser stellen. Der Bestätigungston läuft über die Effekte.
 
@@ -78,9 +82,9 @@ bash scripts/test.sh
 bash scripts/build.sh
 ```
 
-Der [GitHub-Actions-Lauf für 0.6.1](https://github.com/weborrsite-ui/One-million-left/actions/runs/51944825794) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/51944825794/artifacts/17911360612) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
+Der [GitHub-Actions-Lauf für 0.6.2](https://github.com/weborrsite-ui/One-million-left/actions/runs/52123104628) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52123104628/artifacts/17980634694) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
 
-3.692 Prüfungen decken unter anderem Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickrichtung und Sichtblockaden, Audio, Spielstände, den Einzelscan und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
+3.705 Prüfungen decken unter anderem Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickrichtung und Sichtblockaden, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
 
 Die Wirtschaftssimulation rechnet mit 8 bis 13 Sekunden Beobachtung, 1,6 Sekunden pro Scan und 0,4 % Fehlalarmen bei Menschen. Bei 0,3 % übersehenen Anomalien erreichten 76 von 80 Läufen das Ziel. Die erfolgreichen Läufe dauerten im Mittel 9,30 Stunden bei 24,6 % Verkaufsanteil. Bei 1 % übersehenen Anomalien waren 36 von 80 Läufen erfolgreich. Die Werte hängen stark von Spieltempo und Fehlerquote ab. Die angestrebten 8 bis 10 Stunden müssen in echten Durchläufen überprüft werden.
 
