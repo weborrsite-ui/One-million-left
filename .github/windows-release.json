@@ -1,8 +1,8 @@
 {
-  "tag": "v0.9.1",
-  "run": 52160361810,
-  "head_sha": "01e3c628a9cdf826773ea57d8d1fe1b581bc634f",
-  "archive_sha256": "9cbec723867d36d9332c8804bfeb30ba5a10198bede4c0bbe74c194048063e13",
+  "tag": "v0.9.2",
+  "run": 52160841794,
+  "head_sha": "17d662f12e2efe8edd53cbc18938c2e1cf05834a",
+  "archive_sha256": "6a6c1ad430209d11d27a9991853d15cf0b8ff266c8f6a902949c65536c5664dd",
   "publish_prerelease": true,
   "release_target": "verified_manifest_commit"
 }
