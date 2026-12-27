@@ -1,6 +1,6 @@
 # ONE MILLION LEFT
 
-**Alpha 0.9.1 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
+**Alpha 0.9.2 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
 
 Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern haben dir die Schlüssel zu ihrem alten Laden überlassen. Nachts kommen Kunden, die sich nur durch ein einziges unmögliches Zeichen verraten.
 
@@ -8,14 +8,14 @@ Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern hab
 
 ## Windows-Download
 
-[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.1/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.1/SHA256SUMS)
+[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.2/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.2/SHA256SUMS)
 
 Die EXE enthält alle Spieldaten. Du kannst sie direkt starten und offline spielen. Windows kann bei der unsignierten Datei einen unbekannten Herausgeber melden. Das Spiel nutzt drei lokale Speicherplätze im Ordner `%APPDATA%\Godot\app_userdata\ONE MILLION LEFT`. Es braucht weder ein Konto noch eine Installation.
 
 **Hinweis zu Schreckmomenten**
 Das Spiel enthält plötzliche laute Geräusche, flackerndes Licht und stilisierte Blutspuren. Unter **Einstellungen → Audio** regelst du die Lautstärke der Jumpscares unabhängig. Unter **Zugang** kannst du sanfte Jumpscares und reduzierte Blitze wählen. Im sanften Modus bleibt die Kreatur weiter weg. Standbild, zweiter Sprung, zusätzliche Aufprallgeräusche und Blutspritzer entfallen.
 
-Jumpscares treten nur noch auf, wenn du eine Anomalie triffst oder ihren Einkauf abschließt. Kurz vor dem Angriff bleibt das Bild einen Moment stehen. Die Kreatur springt innerhalb von 81 bis 134 Millisekunden ins Blickfeld. Die acht Modelle haben eigene Bewegungsabläufe und vier verschiedene Anflugrichtungen. Beim zweiten Angriff bewegen sich Augen, Kiefer und Klauen im Takt mit einem weiteren Geräusch. Bei einem erfolgreichen Treffer folgt der Bestätigungston.
+Jumpscares treten auf, wenn du eine Anomalie triffst, ihren Einkauf abschließt oder eine versteckte Gestalt länger direkt ansiehst. Kurz vor dem Angriff bleibt das Bild einen Moment stehen. Die Kreatur springt innerhalb von 81 bis 134 Millisekunden ins Blickfeld. Die acht Modelle haben eigene Bewegungsabläufe und vier verschiedene Anflugrichtungen. Beim zweiten Angriff bewegen sich Augen, Kiefer und Klauen im Takt mit einem weiteren Geräusch. Bei einem erfolgreichen Treffer folgt der Bestätigungston.
 
 ## Vor der ersten Schicht
 
@@ -58,7 +58,7 @@ Der Himmel zeigt Wolken, Mond und Sterne. Die Fenster werfen kühles Licht auf d
 
 Die Skripte `art_source/survey.gd` und `art_source/night.py` sind für einen vollständigen Neuaufbau der Ausgangsdatei vorgesehen. Ein Neuaufbau überschreibt manuelle Änderungen an der Blender-Datei und dem Export.
 
-Am Fenster, an der Decke und auf den Kameras erscheinen keine zufälligen Gestalten mehr. Das kleine Monsterhündchen löst beim Näherkommen keinen Schreck mehr aus. Beim Screamer verdecken lautlose Störstreifen den Kopf im Kamerabild. Es gibt acht Schreckmodelle mit je vier Bewegungen. Der Anomalietyp bestimmt das Modell. Dieselbe Eingangsbewegung wird bei zwei aufeinanderfolgenden Kunden nicht wiederholt.
+Nach dem Tutorial können Gestalten an sechs Orten erscheinen, etwa am Fenster, an der Decke oder im Lager auf Kamera 04. Ein direkter Blick von 0,37 Sekunden löst einen Jumpscare aus. Er kostet weder Geld noch Leben. Am Monitor kehrst du danach zum selben Kanal und zur bisherigen Nachtsicht zurück. Das kleine Monsterhündchen löst beim Näherkommen keinen Schreck mehr aus. Beim Screamer verdecken lautlose Störstreifen den Kopf im Kamerabild. Es gibt acht Schreckmodelle mit je vier Bewegungen. Der Anomalietyp bestimmt das Modell. Dieselbe Eingangsbewegung wird bei zwei aufeinanderfolgenden Kunden nicht wiederholt.
 
 Die [Liste der 25 besonderen Anomalien](ANOMALIEN.md) verrät die Merkmale und Kamerakanäle. Im Spiel bleibt die Entscheidung bei dir.
 
@@ -107,13 +107,13 @@ bash scripts/test.sh
 bash scripts/build.sh
 ```
 
-Der [GitHub-Actions-Lauf für 0.9.1](https://github.com/weborrsite-ui/One-million-left/actions/runs/52160361810) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52160361810/artifacts/17995573080) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
+Der [GitHub-Actions-Lauf für 0.9.2](https://github.com/weborrsite-ui/One-million-left/actions/runs/52160841794) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52160841794/artifacts/17996164181) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
 
-4.065 Prüfungen decken unter anderem Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, das Erkunden ohne Jumpscares, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
+4.040 Prüfungen decken unter anderem Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickdauer, Sichtblockaden und die Rückkehr zur Nachtsicht, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
 
 Die Wirtschaftssimulation rechnet mit 8 bis 13 Sekunden Beobachtung, 1,6 Sekunden pro Scan und 0,4 % Fehlalarmen bei Menschen. Bei 0,3 % übersehenen Anomalien erreichten 76 von 80 Läufen das Ziel. Die erfolgreichen Läufe dauerten im Mittel 9,30 Stunden bei 24,6 % Verkaufsanteil. Bei 1 % übersehenen Anomalien waren 36 von 80 Läufen erfolgreich. Die Werte hängen stark von Spieltempo und Fehlerquote ab. Die angestrebten 8 bis 10 Stunden müssen in echten Durchläufen überprüft werden.
 
-Die Bilder zeigen Version 0.8.0 unter Linux. Für 0.9.1 sind die Abläufe automatisiert geprüft. Eine Sicht- und Hörprobe der neuen Angriffe auf Windows steht noch aus. Längere Tests auf verschiedenen Windows-Grafikkarten und Messungen der Bildrate stehen aus. Die Kollisionen des Begleiters, Gesten und Laufwege sind vereinfacht. Eigene Spiegel- oder Schattenkategorien sind nicht enthalten.
+Die Bilder zeigen Version 0.8.0 unter Linux. Für 0.9.2 sind die Abläufe automatisiert geprüft. Eine Sicht- und Hörprobe der neuen Angriffe auf Windows steht noch aus. Längere Tests auf verschiedenen Windows-Grafikkarten und Messungen der Bildrate stehen aus. Die Kollisionen des Begleiters, Gesten und Laufwege sind vereinfacht. Eigene Spiegel- oder Schattenkategorien sind nicht enthalten.
 
 ## Herkunft und Lizenzen
 
