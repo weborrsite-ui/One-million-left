@@ -11,8 +11,6 @@ var twin
 var moving = []
 var focal
 var clock = 0.
-var signal_time = 0.
-var last_burst = -10.
 var signal_strength = 0.
 
 func link(parent,a,b,width,color):
@@ -85,11 +83,10 @@ func build(person):
 			twin.position = Vector3.ZERO
 			twin.phase = person.phase
 		I.SCREAMER:
-			oval(self,Vector3.ZERO,Vector3(.495,.625,.36),"!b4b1a3")
-			for side in [-1,1]:
-				oval(self,Vector3(side*.1,.085,-.156),Vector3(.164,.175,.064),INK)
-				oval(self,Vector3(side*.1,.085,-.195),Vector3(.022,.032,.011),IVORY)
-			grin(self,.25,.314,-.149,10)
+			# Signal dropout stays anchored to the customer's head in both feeds.
+			for i in 9:
+				var band = box(head,Vector3(0,.154-i*.039,0),Vector3(.44+.036*(i%3),.032,.41),INK if i%2 else "!8aa4a0")
+				moving.append(band)
 		I.TWO_FACES:
 			var rear = group(head,Vector3(0,-.012,.195))
 			rear.rotation.y = PI
@@ -214,9 +211,8 @@ func animate(person,dt,effect,viewer,options):
 	clock += dt
 	signal_strength = 0.
 	if effect!=id or (not person.at_till and id in [I.DOUBLE,I.BACK_DOUBLE,I.SCREAMER]):
-		signal_time = 0.
 		visible = false
-		return false
+		return
 	visible = true
 	transform = person.body.transform
 	head.transform = person.face.transform
@@ -248,17 +244,9 @@ func animate(person,dt,effect,viewer,options):
 				person.feet[k].rotation.x = s*beat*.8
 			person.face.rotation.z = -.46*beat
 		I.SCREAMER:
-			# One short burst, then intermittent interference. Reopening the feed
-			# shows the same figure without repeatedly triggering loud audio.
-			signal_time += dt
-			var burst = fmod(signal_time,5.1)
-			visible = burst<1.17
-			signal_strength = (.13 if options.flashes or options.mild else .28) if visible else .065
-			var gap = 1.46 if options.mild else .805+.49*exp(-burst*13.)
-			global_transform = viewer.global_transform.translated_local(Vector3(0,0,-gap)).rotated_local(Vector3.UP,PI)
-			if visible and burst<.18 and clock-last_burst>4.5:
-				last_burst = clock
-				return true
+			signal_strength = .045 if options.flashes or options.mild else .085
+			for i in moving.size():
+				moving[i].position.x = .042*sin(clock*1.65+i*2.7)
 		I.HALF:
 			moving[0].rotation.z = .24+.15*sin(clock*1.77)
 		I.SPLIT:
@@ -295,4 +283,3 @@ func animate(person,dt,effect,viewer,options):
 		I.CUPID:
 			for i in 2:
 				moving[i].rotation.y = (i*2-1)*(.32+.38*sin(clock*4.9))
-	return false

@@ -20,7 +20,7 @@ Bei jeder Begegnung gilt genau ein Zeichen. Manche sind auf mehreren Wegen sicht
 | Out Back Double | 04 | Während die Person an der Kasse wartet, steht ihr Ebenbild zwischen den Kisten im gesperrten Lager. |
 | Nightvision Missing / Ghost | 02 oder 06 mit Nachtsicht | Im normalen Kamerabild steht der Kunde an der Kasse. Bei Nachtsicht fehlt er vollständig. |
 | Nightvision Dancer | 02 oder 06 mit Nachtsicht | Die Person tanzt in einem unmöglichen Rhythmus. Der Tanz endet beim Ausschalten der Nachtsicht. |
-| Screamer | 02 oder 06 | Im gestörten Bild drängt sich ein fremdes Gesicht vor die Linse. Die Störung selbst kostet kein Leben. |
+| Screamer | 02 oder 06 | Lautlose, waagerechte Störstreifen verdecken den Kopf des Kunden. |
 
 **Schließe den Monitor**, wenn du dich entschieden hast. Die Pistole wirkt auf den Kunden an der Kasse. Die Kamerabilder sind keine Ziele.
 

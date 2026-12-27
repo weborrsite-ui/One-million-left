@@ -524,44 +524,31 @@ func test():
 	game.run.rng.seed = 419
 	game.finish_story()
 	game.run.s.tutorial = 3
-	# Isolated scares leave the same customer in the shop.
+	# Older saves can have an active encounter and an overdue spawn timer.
+	var legacy = game.run.save_data().duplicate(true)
+	legacy.merge({"perch":3,"perch_until":999.,"next_perch":0.},true)
+	game.run.load_data(legacy)
+	expect(not game.run.s.has("perch") and not game.run.s.has("next_perch"),"ignore old ambush state")
 	scenario(-1)
 	var before = game.run.s.customer.seed
 	game.controls.pos = Vector3(-5.3,1.58,4.34)
-	game._process(.1)
-	expect(game.mode=="scare" and game.fright.family==5 and game.files.read(2).hound_seen,"one-shot hound")
-	for i in 19: game._process(.1)
-	expect(game.mode=="play" and game.run.s.lives==3 and game.run.s.customer.seed==before,"no checkout penalty")
-	game.run.s.perch = 3
-	game.run.s.perch_until = game.run.s.time+25.
+	for i in 12:
+		game._process(.1)
+		expect(game.mode=="play" and not game.fright.active,"quiet hound")
+	expect(game.encounters.pup.visible,"hound remains scenery")
 	game.switch_camera(3)
 	game.toggle_night()
-	for i in 5: game._process(.1)
-	expect(game.mode=="scare" and game.fright.family==7,"camera gaze")
-	for i in 18: game._process(.1)
-	expect(game.mode=="camera" and game.feed.night and game.feed.channel==3,"restore same camera and night vision")
+	for i in 12:
+		game._process(.1)
+		expect(game.mode=="camera" and game.feed.night and game.feed.channel==3 and not game.fright.active,"no camera ambush")
 	game.leave_cameras()
-	game.run.s.perch = 0
-	game.controls.pos = Vector3(-2.51,1.58,2.33)
-	aim(game.encounters.PERCHES[0])
-	game._process(.1)
-	aim(Vector3(0,1.32,-1))
-	expect(game.encounters.fixed_on==0. and game.mode=="play","glance does not trigger")
-	game.controls.pos = Vector3(-6,1.58,2.33)
-	aim(game.encounters.PERCHES[0])
-	for i in 5: game._process(.1)
-	expect(game.mode=="play" and game.encounters.fixed_on==0.,"no gaze through walls")
-	game.controls.pos = Vector3(-2.51,1.58,2.33)
-	aim(game.encounters.PERCHES[0])
-	for i in 5: game._process(.1)
-	expect(game.mode=="scare","sustained gaze through glass")
-	for i in 18: game._process(.1)
-	game.run.s.perch = 1
-	game.controls.pos = Vector3(3.47,1.58,.11)
-	aim(game.encounters.PERCHES[1])
-	for i in 5: game._process(.1)
-	expect(game.mode=="scare" and game.run.s.perch==-1,"ceiling gaze")
-	for i in 18: game._process(.1)
+	for point in [Vector3(-2.51,1.42,4.36),Vector3(3.92,3.13,-2.16)]:
+		game.controls.pos = Vector3(-2.51,1.58,2.33) if point.z>0 else game.trail.TILL
+		aim(point)
+		for i in 10:
+			game._process(.1)
+			expect(game.mode=="play" and not game.fright.active,"no window or ceiling ambush")
+	expect(game.run.s.lives==3 and game.run.s.customer.seed==before,"no checkout penalty")
 	game.controls.pos = Vector3(-15.1,1.58,24.3)
 	game._process(.1)
 	expect(game.run.s.radio_heard and game.files.read(2).radio_heard,"bus stop secret")
@@ -674,8 +661,9 @@ func verify_case(id):
 		expect(fx.is_visible_in_tree(),"CCTV only case")
 		if id==102: expect(fx.twin.profile.seed==npc.profile.seed and fx.twin.position.x>.5,"matching double")
 		if id==106:
-			expect(game.stage.film.get_shader_parameter("interference")>0. and latest_audio("tube","Scare"),"Screamer uses scare bus")
-			expect(game.run.s.lives==3,"camera burst is harmless")
+			expect(game.stage.film.get_shader_parameter("interference")>0. and not latest_audio("tube","Scare"),"silent signal dropout")
+			expect(fx.moving.size()==9 and fx.moving[0].get_parent()==fx.head and fx.transform==npc.body.transform,"CCTV clue stays on customer")
+			expect(game.run.s.lives==3,"camera clue is harmless")
 	elif fx:
 		expect(not fx.visible,"no second CCTV effect")
 	game.leave_cameras()

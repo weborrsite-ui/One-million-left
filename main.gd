@@ -62,8 +62,6 @@ var sleeping = false
 var exit_pending = false
 var must_rebuild = false
 var encounters
-var return_channel = -1
-var return_night = false
 var fright = preload("res://world/dread.gd").new()
 var scare_effect
 var talk_left = 0.
@@ -178,7 +176,7 @@ func rebuild():
 	shop.build(cfg)
 	encounters = preload("res://world/encounters.gd").new()
 	shop.add_child(encounters)
-	encounters.build(shop)
+	encounters.build()
 	trail = preload("res://world/tutorial.gd").new()
 	shop.add_child(trail)
 	trail.build(cfg.en,cfg.fr)
@@ -675,14 +673,6 @@ func finish_customer(outcome,before):
 	if not cfg.flashes:
 		scare_effect = shop.lamp(stage.scene,stage.eye.position+(-stage.eye.global_basis.z)*.65,"ffba68",1.3,1.8)
 
-func ambush(family):
-	return_channel = feed.channel if mode=="camera" else -1
-	return_night = feed.night
-	defeat = "ambush"
-	save()
-	transition("scare")
-	fright.enter(family*4+(3 if family==5 else 2),false,cfg,stage,audio)
-
 func scare():
 	transition("scare")
 	ghost.visible = false
@@ -707,12 +697,6 @@ func result_frame(dt):
 	if fright.active:
 		fright.exit_stage(stage)
 		controls.orient(stage.eye)
-	if defeat=="ambush":
-		if return_channel>=0:
-			feed.night = return_night
-			switch_camera(return_channel)
-		else: play()
-		return
 	ghost.free()
 	ghost = null
 	stage.film.set_shader_parameter("feed",0.)
@@ -1069,10 +1053,7 @@ func _process(delta):
 	var playing = mode in ["play","camera"]
 	if playing:
 		live(dt)
-		var family = encounters.tick(self,dt)
-		if family>=0:
-			ambush(family)
-			return
+		encounters.tick(self)
 	if mode in ["scare","shot"]: result_frame(dt)
 	trail.update(s.tutorial if mode=="play" else 3,elapsed,controls.pos)
 	if mode in ["intro","loss"]: movie(dt)
@@ -1091,12 +1072,9 @@ func _process(delta):
 		npc.pose(dt,effect if effect<Indicator.SKINWALKER else -1,talk_left>0.)
 		npc.unload(belt.placing,dt,cctv)
 		if npc.manifestation:
-			var burst = npc.manifestation.animate(npc,dt,effect,stage.eye,cfg)
+			npc.manifestation.animate(npc,dt,effect,stage.eye,cfg)
 			if cctv and effect==Indicator.SCREAMER:
 				stage.film.set_shader_parameter("interference",npc.manifestation.signal_strength)
-				if burst:
-					audio.play("static","Scare",.7,-26. if cfg.mild else -12.)
-					audio.hit(1,1,cfg.mild)
 	var power = 1.
 	if (mode=="home" or s.event==4) and not cfg.flashes:
 		power = .68 if fmod(elapsed,4.74)<.13 else 1.
