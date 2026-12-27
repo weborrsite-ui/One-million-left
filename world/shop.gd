@@ -18,6 +18,8 @@ var deep = -8.85
 var opts = {}
 var lights = []
 var outside
+var street
+var pavement
 var receipt
 var picture
 
@@ -76,6 +78,7 @@ func build(settings):
 	front()
 	furniture()
 	grounds()
+	add_district_details()
 	dust = group(self)
 	for i in 45:
 		var p = Vector3(rng.randf_range(-4,6),.001,rng.randf_range(-5,3.7))
@@ -87,6 +90,31 @@ func build(settings):
 	batch(dust)
 	batch(outside)
 	update_visuals()
+
+func add_district_details():
+	street = preload("res://world/night.glb").instantiate()
+	street.name = "NightWorld"
+	add_child(street)
+	var patina = ShaderMaterial.new()
+	patina.shader = preload("res://world/patina.gdshader")
+	for part in street.find_children("*","MeshInstance3D",true,false):
+		for index in part.mesh.get_surface_count():
+			if part.mesh.surface_get_material(index).resource_name=="Patina":
+				part.set_surface_override_material(index,patina)
+	block(5.01,4.62,1.26,.94)
+	block(12,-17,6.1,6.8)
+	block(-1.8,-10.06,2.82,1.21)
+	block(-2.51,-11.27,1.35,1.17)
+	block(5.96,-9.93,1.35,1.17)
+	block(7.05,-2.61,.34,11.75)
+	block(-4.49,-7.5,.16,.91)
+	lights.append(lamp(self,Vector3(2.42,2.56,-9.91),"83eaff",2.3,5.))
+	lights.append(lamp(self,Vector3(7.91,2.75,-1.61),"ed9056",1.56,4.9))
+	block(-12.47,25.34,1.76,.74)
+	block(-18.99,23.54,.12,.12)
+	lights.append(lamp(self,Vector3(5,1.52,5.45),"7bdbfc",.64,2.5))
+	lights.append(lamp(self,Vector3(12,11,-12),"ff9d59",3.3,7.))
+	add_haze()
 
 func front():
 	var face = concrete("805b43",.73,2)
@@ -259,7 +287,9 @@ func shelf(x,z):
 
 func grounds():
 	outside = group(self)
-	box(outside,Vector3(0,-.16,1),Vector3(75,.2,67),concrete("303036",.7))
+	pavement = concrete("363943",.7)
+	pavement.set_shader_parameter("sheen",opts.get("reflection",true))
+	box(outside,Vector3(0,-.16,1),Vector3(75,.2,67),pavement)
 	box(outside,Vector3(0,-.04,4.92),Vector3(15,.065,1.83),"72685a")
 	for i in range(-4,5):
 		box(outside,Vector3(i*2.7,-.053,9.6),Vector3(.09,.01,6.1),"8e8266")
@@ -276,11 +306,6 @@ func grounds():
 	quarter = preload("res://world/district.gd").new()
 	add_child(quarter)
 	quarter.build(self)
-	if opts.get("reflection",true):
-		for i in 200:
-			var x = rng.randf_range(-4,6)
-			var z = rng.randf_range(5.96,12)
-			oval(outside,Vector3(x,-.051,z),Vector3(rng.randf_range(.04,.77),.005,rng.randf_range(.024,.18)),"!fc722134" if absf(x)>2 else "!fdd49041")
 	rain = MultiMeshInstance3D.new()
 	var m = MultiMesh.new()
 	m.transform_format = MultiMesh.TRANSFORM_3D
@@ -304,10 +329,12 @@ func update_visuals():
 		l.light_energy = 1.025
 		l.visible = opts.get("lighting",1)>0 or l.position.x>0
 	for l in lights:
-		l.visible = opts.get("lighting",1)>0 or l.position.z<6
+		l.visible = opts.get("lighting",1)>0 or absf(l.position.z)<6
 
 func animate(dt,t,wet,power,open):
 	door.position.x = move_toward(door.position.x,1.94 if open else 0.,dt*3.)
+	if rain.visible!=wet:
+		pavement.set_shader_parameter("rain",wet)
 	rain.visible = wet
 	rain.position.y = -fmod(t*7.,7.)
 	for l in lamps:
@@ -320,3 +347,36 @@ func animate(dt,t,wet,power,open):
 		var pulse = (.61+.39*sin(a*2.99)) if opts.flashes else (.06 if a<.17 or (a>.29 and a<.34) or (a>3.32 and a<3.51) else 1.)
 		tubes[i].modulate = Color("553228").lerp(Color("ffd994"),pulse)
 		lights[i].light_energy = .83+.79*pulse
+
+func shaft(top:Vector3, bottom:Vector3, width:float, color:String, energy:float):
+	var cylinder = CylinderMesh.new()
+	cylinder.radial_segments = 24
+	cylinder.top_radius = .14
+	cylinder.bottom_radius = width
+	cylinder.height = top.distance_to(bottom)
+	cylinder.cap_top = false
+	cylinder.cap_bottom = false
+	var node = MeshInstance3D.new()
+	node.mesh = cylinder
+	node.position = (top+bottom)*.5
+	node.quaternion = Quaternion(Vector3.UP,(top-bottom).normalized())
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var haze = ShaderMaterial.new()
+	haze.shader = preload("res://world/haze.gdshader")
+	haze.set_shader_parameter("tint",Color(color))
+	haze.set_shader_parameter("strength",energy)
+	node.material_override = haze
+	add_child(node)
+
+func add_haze():
+	if not opts.fog or opts.lighting==0: return
+	shaft(Vector3(2.42,2.78,-9.66),Vector3(2.42,0,-10.54),1.85,"83eaff",.32)
+	for x in [-9.3,9.3]:
+		shaft(Vector3(x,6.34,8.5),Vector3(x,.02,8.5),2.6,"ffb774",.28)
+	for x in [-25,-9,9,25]:
+		shaft(Vector3(x,5.29,16.18),Vector3(x,.02,16.18),2.3,"ffb468",.29)
+	for x in [-2.4,-.14,4.72]:
+		shaft(Vector3(x,2.77,4.8),Vector3(x,.12,5.33),1.35,"ffcf93",.2)
+	for x in [-3.35,-1.7,1.95,3.54]:
+		shaft(Vector3(x,2.31,3.95),Vector3(x-.85,.02,.57),.88,"86cdff",.118)
+	shaft(Vector3(-16,2.66,24.64),Vector3(-16,.04,24.24),1.68,"84efff",.37)

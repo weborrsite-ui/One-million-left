@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 uniform vec3 tint : source_color;
+uniform bool sheen=false;
+uniform bool rain=true;
 uniform float worn = .3;
 uniform float pattern = 0.;
 uniform float detail = 32.;
@@ -41,6 +43,28 @@ void fragment(){
  }else{
    shade*=.68+.46*patch;
    if(fract(p.x*.44+sin(floor(p.y*8.)*.2)*.04+patch*.05)<.012) shade*=.39;
+ }
+ if(sheen && wp.z>5.76 && wp.z<22.5){
+   vec3 ray=normalize(wp-CAMERA_POSITION_WORLD);
+   vec2 ripple=floor(wp.xz*vec2(17.,41.));
+   float jitter=hash(ripple)-.5;
+   float wetness=smoothstep(.29,.64,.42*hash(floor(p*1.3))+.43*patch+.15*speck);
+   float path=(5.6-wp.z)/min(-.01,ray.z);
+   vec2 hit=vec2(wp.x+ray.x*path,-ray.y*path);
+   hit+=vec2(jitter*.79,(hash(vec2(ripple.y,4.))-.5)*2.1);
+   float width=abs(hit.x-1.32);
+   float window=(1.-smoothstep(4.9,6.2,width))*smoothstep(.25,1.2,hit.y);
+   vec3 glow=vec3(.98,.255,.063)*exp(-abs(hit.y-3.15)*1.46);
+   glow+=vec3(.78,.67,.36)*exp(-abs(hit.y-3.52)*3.)*step(.22,fract(hit.x*1.22));
+   glow+=vec3(.19,.62,.92)*exp(-abs(hit.y-1.56))*exp(-abs(hit.x-4.9)*1.9);
+   float glass=wetness*(rain?.72:.16)*smoothstep(.01,.65,-ray.z);
+   EMISSION=glass*(window*glow+vec3(.055,.105,.17));
+   shade*=1.-wetness*.44;
+ }
+ if(pattern==1. && wp.y<.03 && wp.z>-.3){
+   float stripe=step(.16,fract((p.x+.36*p.y)*.65));
+   float fall=smoothstep(.25,3.98,p.y);
+   EMISSION=vec3(.16,.27,.39)*fall*stripe*(.67+.33*patch);
  }
  ALBEDO=base*shade;
  ROUGHNESS=.89;

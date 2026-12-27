@@ -4,9 +4,9 @@ const Controls = preload("res://game/controls.gd")
 const AUDIO = {"Master":80,"Music":50,"Steps":12,"Effects":74,"Scare":58,"Ambient":62,"Voices":70,"Dog":80,"MusicOn":true,"EffectsOn":true,"ScareOn":true,"limiter":true}
 const PRESETS = [
 	[50,0,0,0,24,0,0,false,false,false,false,false,0,384,8,30],
-	[75,0,1,0,32,1,0,true,true,false,false,true,0,512,10,45],
-	[100,1,1,1,44,1,0,true,true,true,true,true,1,640,12,60],
-	[100,2,2,2,65,2,2,true,true,true,true,true,2,960,20,90]]
+	[75,0,1,0,44,1,0,true,true,false,false,true,0,512,10,45],
+	[100,1,1,1,65,1,0,true,true,true,true,true,1,640,12,60],
+	[100,2,2,2,90,2,2,true,true,true,true,true,2,960,20,90]]
 const FIELDS = ["res","texture","model","shadow","distance","lighting","aa","fog","vhs","grain","warp","reflection","particles","camres","camfps","fps"]
 const OPTIONS = {
 	"texture":[0,1,2],"model":[0,1,2],"shadow":[0,1,2],"lighting":[0,1,2],"particles":[0,1,2],

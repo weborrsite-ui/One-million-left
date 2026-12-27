@@ -452,7 +452,7 @@ func change(id,value):
 	else:
 		cfg[id] = value
 		if id in Setting.FIELDS: cfg.preset = 4
-		if id in ["texture","model","reflection","lighting","particles","en"]: must_rebuild = true
+		if id in ["texture","model","reflection","lighting","particles","fog","en"]: must_rebuild = true
 	if id in ["res","dynamic"]: settings.reduced = 0
 	settings.apply(stage)
 	audio.apply(cfg)

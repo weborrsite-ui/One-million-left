@@ -18,7 +18,7 @@ void fragment(){
  float n=fract(sin(dot(floor(uv*vec2(850.,468.)),vec2(41.123,123.091))+floor(TIME*24.))*43758.5);
  uv.x+=warp*(sin(uv.y*55.+TIME*2.)*0.4+sin(uv.y*5.+TIME)) + panic*.04*sin(uv.y*33.+TIME*22.);
  // Sample the 3D layer on a fixed retro grid. Keep the HUD at native resolution.
- vec2 grid = vec2(384. * TEXTURE_PIXEL_SIZE.y/TEXTURE_PIXEL_SIZE.x,384.);
+ vec2 grid = vec2(504. * TEXTURE_PIXEL_SIZE.y/TEXTURE_PIXEL_SIZE.x,504.);
  grid = min(grid,1./TEXTURE_PIXEL_SIZE);
  uv = (floor(uv*grid)+.5)/grid;
  if(panic>0.) {
