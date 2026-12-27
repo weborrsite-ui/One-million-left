@@ -4,6 +4,7 @@ const PAINTS = ["ba4e32","dfb866","538487","729059","c6824e","d6d3c5","6986ad"]
 var rng = RandomNumberGenerator.new()
 var walls = []
 var points = {}
+var bowl_contents = {}
 var lamps = []
 var door
 var dust
@@ -201,8 +202,11 @@ func furniture():
 	for i in 2:
 		var at = Vector3(5.79+i*.51,.08,-.92)
 		drum(self,at,Vector3(.41,.14,.41),METAL)
-		drum(self,at+Vector3.UP*.08,Vector3(.32,.02,.32),"a5562d" if i==0 else "7ca4ac")
-		points[["food","water"][i]] = at
+		var kind = ["food","water"][i]
+		points[kind] = at
+		drum(self,at+Vector3.UP*.071,Vector3(.37,.008,.37),"9d9990")
+		drum(self,at+Vector3.UP*.076,Vector3(.32,.006,.32),"141e22")
+		bowl_contents[kind] = drum(self,at+Vector3.UP*.084,Vector3(.32,.012,.32),"b36736" if i==0 else "88c0cd")
 	for x in [1,2.1,5.85]:
 		for z in range(int(deep)+1,-6):
 			for i in 2:
@@ -215,6 +219,11 @@ func furniture():
 	sign_text(self,("BUREAU" if opts.fr else ("OFFICE" if opts.en else "BÜRO"))+"   /   01",Vector3(-3.21,1.24,deep+.8),.11,"8be8c7",0,TEXT)
 	box(self,Vector3(-2,1.85,deep+.15),Vector3(2.26,1.45,.1),METAL)
 	picture = box(group(self),Vector3(-2,1.85,deep+.21),Vector3(2.1,1.26,.02),"79735c")
+
+func update_bowls(state):
+	for kind in bowl_contents:
+		bowl_contents[kind].visible = bool(state[kind])
+
 func shelf(x,z):
 	var tint = "705740"
 	solid(Vector3(x,.87,z),Vector3(.26,1.74,3.55),tint)

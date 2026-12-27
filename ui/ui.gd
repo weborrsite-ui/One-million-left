@@ -319,12 +319,11 @@ func banner(width,h,px,col):
 	line.clip_text = false
 	line.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var bg = flat(Color("080e12df"),4)
-	bg.content_margin_top = 7
-	bg.content_margin_bottom = 7
-	bg.content_margin_left = 12
-	bg.content_margin_right = 12
-	line.add_theme_stylebox_override("normal",bg)
+	line.add_theme_stylebox_override("normal",StyleBoxEmpty.new())
+	line.add_theme_constant_override("outline_size",2)
+	line.add_theme_color_override("font_outline_color",Color("080b0ec0"))
+	line.add_theme_constant_override("shadow_offset_x",0)
+	line.add_theme_constant_override("shadow_offset_y",1)
 	return line
 
 func display(line,copy):
@@ -333,7 +332,7 @@ func display(line,copy):
 	line.text = copy
 	var width = line.get_theme_font("font").get_string_size(copy,HORIZONTAL_ALIGNMENT_LEFT,-1,line.get_theme_font_size("font_size")).x
 	var limit = 546. if line==task else 650. if line==caption else 604.
-	line.size = Vector2(minf(width+38.,limit),0.)
+	line.size = Vector2(minf(width+8.,limit),0.)
 	line.position.x = (size.x-line.size.x)*.5
 
 func hud():
@@ -357,10 +356,10 @@ func hud():
 		rect(aim_marks,size*.5+Vector2(14*side-1,-7),Vector2(2,14),WHITE)
 		for edge in [-1,1]:
 			rect(aim_marks,size*.5+Vector2(12*side-3,edge*7-1),Vector2(6,2),WHITE)
-	prompt = banner(540,h*.5+39,20,WHITE)
-	message = banner(600,120,21,MINT)
+	prompt = banner(220,h*.5+48,15,WHITE)
+	message = banner(600,120,18,MINT)
 	caption = banner(640,h-196,20,WHITE)
-	task = banner(546,45,20,Color("ffdb93"))
+	task = banner(546,45,17,Color("ffdb93"))
 	direction = preload("res://ui/trail_pointer.gd").new()
 	direction.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(direction)
@@ -383,7 +382,7 @@ func hud():
 			glyph(self,"frame",at+Vector2(10,11),Vector2(52,52),Color("84959022"))
 			rect(self,at+Vector2(32,36),Vector2(9,2),Color("637170"))
 	set_equipped(game.run.s.equipped)
-	label(Vector2(w-288,39),game.key("pause")+"   /   Pause",19,WHITE,TEXT,235,2)
+	label(Vector2(w-288,39),game.key("pause")+"   /   Pause",15,DIM,TEXT,235,2)
 	counter()
 
 func set_equipped(armed):
@@ -398,6 +397,7 @@ func update_hud(s,context,notice,subtitle,hint):
 	shift.text = t("SCHICHT ","SHIFT ")+str(s.shift)+"    /    "+("%.2f" % (maxi(s.cash,0)*.0001))+" %   ·   1 M"
 	progress.size.x = clampf(s.cash*.000263,2,263)
 	aim_marks.visible = cfg.symbols and game.contact=="shoot"
+	prompt.position.y = size.y*.5+(17 if game.contact=="dog" else 48)
 	display(prompt,context)
 	display(message,notice)
 	display(caption,subtitle)

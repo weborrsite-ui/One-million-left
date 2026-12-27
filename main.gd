@@ -407,6 +407,7 @@ func save_settings():
 func play():
 	if not run.active(): return
 	transition("play")
+	shop.update_bowls(run.s)
 	ui.hud()
 	controls.walk(0.,shop.walls,stage.eye)
 	tool_mesh.draw_weapon(run.s.equipped)
@@ -789,9 +790,9 @@ func context():
 			var body_center = npc.body.global_position+Vector3.UP*(1.34*npc.base_scale.y)
 			if aimed(body_center,Vector3(.68,1.03,.47),3.7) or aimed(npc.face.global_position,Vector3(.39,.45,.37)*npc.face.scale,3.7):
 				return "shoot"
-	if aimed(dog.position+Vector3.UP*.38,Vector3(.96,.93,1.08),2.58): return "dog"
 	if aimed(shop.points.food,Vector3(.44,.28,.44),2.42): return "food"
 	if aimed(shop.points.water,Vector3(.44,.28,.44),2.42): return "water"
+	if aimed(dog.position+Vector3.UP*.38,Vector3(.96,.93,1.08),2.58): return "dog"
 	return ""
 
 func tutorial_hint():
@@ -807,32 +808,18 @@ func tutorial_hint():
 			if not is_instance_valid(npc) or not npc.at_till:
 				return t("Warte, bis die Ware auf dem Band liegt.","Wait for the items to land on the belt.")
 			var done = run.s.customer.scanned.size()
-			return t("Ziele auf die Ware und scanne jeden Artikel.   %d / 3","Aim at each product and scan it.   %d / 3") % done
+			return t("Artikel anklicken   %d / 3","Click each item   %d / 3") % done
 	return ""
 
 func hud():
 	contact = context()
 	belt.highlight(target_index)
-	var verb = ""
-	var title = ""
+	var hint = ""
 	match contact:
-		"note": verb = t("Lesen","Read")
-		"monitor": verb = t("Kameras","CCTV")
-		"dog":
-			verb = t("Kümmern","Care")
-			title = run.s.profile.dog
-		"food": verb = t("Füttern","Feed") if not run.s.food else t("Napf ansehen","Check bowl")
-		"water": verb = t("Wasser geben","Give water") if not run.s.water else t("Napf ansehen","Check bowl")
-		"scan":
-			verb = t("Scannen","Scan")
-			var product = run.s.customer.items[target_index]
-			title = t(Eco.PRODUCTS[product][0],Eco.PRODUCTS[product][1])
-			if product==4 and run.s.customer.id==Indicator.APPLE_NOTE:
-				title += "   ·   "+run.s.profile.name
-		"shoot": verb = t("Schießen","Shoot")
-	if not verb.is_empty():
-		title = key("use")+"   "+verb+("   ·   "+title if not title.is_empty() else "")
-	ui.update_hud(run.s,title,notice if elapsed<notice_until else "",subtitle if elapsed<subtitle_until else "",tutorial_hint())
+		"note": hint = key("use")+" · "+t("Lesen","Read")
+		"monitor": hint = key("use")+" · "+t("Kameras","CCTV")
+		"dog": hint = run.s.profile.dog
+	ui.update_hud(run.s,hint,notice if elapsed<notice_until else "",subtitle if elapsed<subtitle_until else "",tutorial_hint())
 
 func equip(value):
 	audio.play("latch","Effects",.68 if value else .96,-13.)
@@ -860,8 +847,7 @@ func action(id):
 				"shoot": shoot()
 				"dog": care()
 				"food","water":
-					if run.s[focus]: care()
-					else: dog_action("eat" if focus=="food" else "drink")
+					if not run.s[focus]: dog_action("eat" if focus=="food" else "drink")
 
 func back():
 	if mode=="create" and get_viewport().gui_get_focus_owner() is LineEdit:

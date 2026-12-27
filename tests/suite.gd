@@ -121,10 +121,13 @@ func aim(at):
 	game.controls.pitch = atan2(d.y,Vector2(d.x,d.z).length())
 	game._process(.05)
 
+func no_prompt():
+	return not game.ui.prompt.visible and game.ui.prompt.text.is_empty()
+
 func aim_at_product(i):
 	var p = game.belt.packages[i]
 	aim(p.target+p.size.y*.5*Vector3.UP)
-	expect(game.contact=="scan" and game.target_index==i and game.ui.prompt.text.contains("Scan"),"scan target "+str(i))
+	expect(game.contact=="scan" and game.target_index==i and no_prompt(),"outline-only scan target "+str(i))
 	for k in game.belt.packages:
 		expect(game.belt.packages[k].outline.visible==(i==k),"single outline "+str(k))
 
@@ -388,6 +391,9 @@ func test():
 	expect(game.controls.pos.z< -4.25,"arrow path is walkable")
 	aim(game.trail.NOTE)
 	expect(game.ui.prompt.text.contains("Read"),"read prompt")
+	for line in [game.ui.prompt,game.ui.caption,game.ui.message,game.ui.task]:
+		expect(line.get_theme_stylebox("normal") is StyleBoxEmpty and line.mouse_filter==Control.MOUSE_FILTER_IGNORE,"transparent HUD text")
+	expect(game.ui.prompt.get_theme_font_size("font_size")==roundi(15*game.ui.f),"small focus label follows text setting")
 	press_key(KEY_E)
 	expect(game.mode=="paper" and latest_audio("paper","Effects"),"wall note")
 	game.back()
@@ -421,20 +427,38 @@ func test():
 	expect(game.mode=="play" and game.run.s.served==1 and game.run.s.tutorial==3 and game.belt.packages.is_empty(),"sale")
 	expect(latest_audio("drawer","Effects"),"cash drawer")
 	expect(game.run.s.cash==balance+payment and game.ui.task.text.is_empty(),"exact price and tutorial complete")
-	game.care()
+	game.controls.pos = Vector3(4.58,1.58,-.62)
+	aim(game.dog.position+Vector3.UP*.38)
+	expect(game.contact=="dog" and game.ui.prompt.visible and game.ui.prompt.text=="Hapsi","name only over dog")
+	click_primary()
+	expect(game.mode=="dog","click on Hapsi opens care")
 	game.dog_action("pet")
 	game.run.s.food = 0
 	game.run.s.water = 0
-	game.dog_action("eat")
-	game.dog_action("drink")
-	expect(game.run.s.food and game.run.s.water,"pet care")
+	game.play()
+	game.controls.pos = Vector3(4.66,1.58,-1.84)
+	for kind in ["food","water"]:
+		aim(game.shop.points[kind])
+		expect(game.contact==kind and no_prompt() and not game.shop.bowl_contents[kind].visible,"unlabelled empty bowl "+kind)
+		if kind=="food": click_primary()
+		else: press_key(KEY_E)
+		aim(game.shop.points[kind])
+		expect(game.mode=="play" and game.run.s[kind] and game.shop.bowl_contents[kind].visible and no_prompt(),"direct refill "+kind)
+		var cash = game.run.s.cash
+		click_primary()
+		expect(game.mode=="play" and game.run.s.cash==cash,"full bowl stays quiet "+kind)
+	# Hapsi can lower his head directly above the rim during a refill.
+	game.dog.position = game.dog.destination
+	aim(game.shop.points.water)
+	expect(game.contact=="water" and no_prompt(),"no name on a bowl while Hapsi drinks")
+	game.controls.pos = game.trail.TILL
 	game.pause()
 	game.quit_to_menu()
 	game.resume_last()
 	expect(game.run.s.served==1 and game.run.s.care==1,"UI resume")
 	scenario(20)
 	aim(game.shop.points.monitor)
-	expect(game.contact=="monitor","monitor reachable")
+	expect(game.contact=="monitor" and game.ui.prompt.text.ends_with("CCTV"),"monitor reachable")
 	game.action("use")
 	for i in 6:
 		game.switch_camera(i)
@@ -459,7 +483,7 @@ func test():
 	press_key(KEY_1)
 	expect(not game.run.s.equipped,"key holsters once")
 	press_key(KEY_1)
-	expect(game.run.s.equipped and game.contact=="shoot" and game.ui.prompt.text.contains("Shoot"),"pistol keyboard slot")
+	expect(game.run.s.equipped and game.contact=="shoot" and no_prompt() and game.ui.aim_marks.visible==game.cfg.symbols,"pistol keyboard slot")
 	press_key(KEY_E)
 	expect(game.mode=="shot" and latest_audio("shot","Effects"),"fire")
 	for i in 2: game._process(.1)
