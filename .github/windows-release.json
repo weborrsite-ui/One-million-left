@@ -3,5 +3,6 @@
   "run": 52159664703,
   "head_sha": "4ccf39c1a2e804ec5f2610f6fff9e34a4b67a17f",
   "archive_sha256": "54ffe9fbc76c81796b4eef089547d7a31ad2163edb91d45dd7acc8663ebd9c21",
-  "publish_prerelease": true
+  "publish_prerelease": true,
+  "release_target": "verified_manifest_commit"
 }
