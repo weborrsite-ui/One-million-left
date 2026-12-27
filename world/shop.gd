@@ -3,6 +3,7 @@ const METAL = "303a3e"
 const PAINTS = ["ba4e32","dfb866","538487","729059","c6824e","d6d3c5","6986ad"]
 var rng = RandomNumberGenerator.new()
 var walls = []
+var sight_heights = {}
 var points = {}
 var bowl_contents = {}
 var lamps = []
@@ -101,6 +102,19 @@ func add_district_details():
 		for index in part.mesh.get_surface_count():
 			if part.mesh.surface_get_material(index).resource_name=="Patina":
 				part.set_surface_override_material(index,patina)
+	for rect in preload("res://world/fixtures.gd").RECTS:
+		block(rect[0],rect[1],rect[2],rect[3])
+		sight_heights[walls.back()] = float(rect[4])
+	for point in [Vector3(-18,4.32,-10),Vector3(-13,4.32,10),Vector3(21.7,4.32,-6),Vector3(-2,4.32,-15)]:
+		lights.append(lamp(self,point,"ff9d57",2.35,7.6))
+		if opts.fog and opts.lighting>0:
+			shaft(point+Vector3.UP*.26,Vector3(point.x,.02,point.z),2.15,"ffc086",.25)
+	for x in [15.34,21.88]:
+		lights.append(lamp(self,Vector3(x,3.8,5.51),"7be1ef",2.5,7.6))
+	for x in [6.4,16.3,21.6]:
+		lights.append(lamp(self,Vector3(x,2.52,26.82),"ff8840",1.58,4.9))
+	for point in [Vector3(-8.92,2.16,5.54),Vector3(-2.87,1.8,2.93),Vector3(-5.36,1.81,5.23),Vector3(4.19,1.69,-2.16)]:
+		lights.append(lamp(self,point,"89d9eb" if point.x< -8 else "ffb560",.92,2.88))
 	block(5.01,4.62,1.26,.94)
 	block(12,-17,6.1,6.8)
 	block(-1.8,-10.06,2.82,1.21)
@@ -371,6 +385,9 @@ func shaft(top:Vector3, bottom:Vector3, width:float, color:String, energy:float)
 func add_haze():
 	if not opts.fog or opts.lighting==0: return
 	shaft(Vector3(2.42,2.78,-9.66),Vector3(2.42,0,-10.54),1.85,"83eaff",.32)
+	for x in [15.34,21.88]:
+		for z in [2.81,7.91]:
+			shaft(Vector3(x,4,z),Vector3(x,.09,z),1.71,"8ae6ff",.21)
 	for x in [-9.3,9.3]:
 		shaft(Vector3(x,6.34,8.5),Vector3(x,.02,8.5),2.6,"ffb774",.28)
 	for x in [-25,-9,9,25]:

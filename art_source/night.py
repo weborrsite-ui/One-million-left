@@ -346,6 +346,7 @@ for z in [2.26,-1.62,-4.29]:
  for i in range(3):box(6.6,3.27+i*.082,z,.16,.05,1.71,'997247')
 end()
 
+exec(compile(Path('art_source/props.py').read_text(), 'art_source/props.py', 'exec'))
 # Only the authored additions are exported. The survey is editable in the master file.
 b.ops.export_scene.gltf(filepath=os.path.abspath('world/night.glb'),export_format='GLB',export_animations=False,export_cameras=False,export_lights=False)
 survey=Path(os.environ.get('OML_SURVEY',Path.home()/'.local/share/godot/app_userdata/ONE MILLION LEFT/survey.json'))

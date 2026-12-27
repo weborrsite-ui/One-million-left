@@ -40,6 +40,8 @@ func build(shop):
 	for i in 420:
 		var p = Vector3(rng.randf_range(-29,29),0,rng.randf_range(-23,30))
 		if (absf(p.x)<12 and p.z>-13 and p.z<23) or absf(p.z-19)<4: continue
+		if p.x>12 and p.x<26 and p.z> -2 and p.z<13: continue
+		if p.x>1 and p.x<24 and p.z>23: continue
 		for j in 3:
 			var grass = piece(self,3,p+Vector3(j*.11,.09,0),Vector3(.19,.29+.3*rng.randf(),.13),"43462a" if j else "28352a")
 			grass.rotation.z = rng.randf_range(-.56,.68)

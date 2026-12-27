@@ -12,7 +12,7 @@ previous = list(bpy.context.selected_objects)
 bpy.ops.object.select_all(action='DESELECT')
 try:
     for group in bpy.context.scene.collection.children:
-        if group.name.startswith(('01 ', '02 ', '03 ', '05 ')):
+        if group.name.startswith(('01 ', '02 ', '03 ', '05 ', '06 ', '07 ', '08 ', '09 ')):
             for obj in group.all_objects:
                 if obj.type == 'MESH' and obj.visible_get():
                     obj.select_set(True)

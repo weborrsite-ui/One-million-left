@@ -34,6 +34,7 @@ func build(shop):
 		if r.position.y>3.7 and r.end.y<4.2: high = .79
 		elif r.size.x<1.4 and r.size.y>3 and r.position.y> -4.1: high = 1.86
 		elif r.position.y>1. and r.end.y<2.: high = 1.12
+		high = shop.sight_heights.get(rect,high)
 		blockers.append(AABB(Vector3(r.position.x,0,r.position.y),Vector3(r.size.x,high,r.size.y)))
 	pup = group(self,HOUND)
 	oval(pup,Vector3(0,.27,0),Vector3(.32,.44,.49),TAR)
