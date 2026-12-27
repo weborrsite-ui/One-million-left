@@ -36,6 +36,7 @@ func init(options):
 	music.volume_db = -6.
 	music.stream = preload("res://assets/audio/night_shift.ogg")
 	music.finished.connect(_music_finished)
+	for kind in 4: make_impact(kind)
 	apply(options)
 	music.play()
 	for params in [["hum",50,2.,.09],["wind",81,2.,.67],["fridge",92,1.,.11],["chime",880,.7,0.],["step",101,.17,.58],["growl",84,.55,.31],["bark",330,.21,.23],["scan",1175,.12,0.],["static",200,.43,1.],["voice",153,.53,.12],["knock",86,.29,.2]]:
@@ -119,10 +120,43 @@ func entrance(open,dist,active):
 	if active:
 		play("slide" if open else "door","Effects",.91,-14.-minf(23.,dist*1.65))
 
+# A short stereo transient with a delayed rattle. Precompute at startup.
+func make_impact(kind):
+	var noise = RandomNumberGenerator.new()
+	noise.seed = 713+kind
+	var samples = int(RATE*.48)
+	var data = PackedByteArray()
+	data.resize(samples*4)
+	var phase = 0.
+	var low = 0.
+	var metal = [571.,1381.,249.,867.][kind]
+	for i in samples:
+		var t = float(i)/RATE
+		var raw = noise.randf_range(-1.,1.)
+		low = lerpf(low,raw,.19)
+		phase += TAU*(47.+kind*6.+114.*exp(-t*48.))/RATE
+		var thud = sin(phase+.34*sin(phase*2.))*exp(-t*13.)
+		var crack = (raw-low)*exp(-t*69.)+.36*low*exp(-t*16.)
+		var ring = sin(TAU*metal*t+2.*sin(t*113.))*exp(-t*25.)
+		var rebound = maxf(0.,t-.093)
+		var snap = smoothstep(0.,.004,rebound)*exp(-rebound*24.)
+		var env = smoothstep(0.,.0015,t)*(1.-smoothstep(.38,.47,t))
+		for ear in 2:
+			var side = 1. if ear==kind%2 else -1.
+			var wave = .51*thud+(.31+.12*side)*crack+.12*ring
+			wave += snap*(.22-.09*side)*(.64*low+.36*sin(phase*1.72))
+			data.encode_s16(i*4+ear*2,clampi(int(wave*env*29000.),-32767,32767))
+	var stream = AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.stereo = true
+	stream.mix_rate = RATE
+	stream.data = data
+	bank["impact"+str(kind)] = stream
+
 func hit(family,variation,mild):
 	# The attack on every layer passes through Scare, including CCTV.
 	var pitch = [1.04,1.14,1.,1.09][variation]*[1.,1.,1.,1.,1.,.68,.78,1.25][family]
-	var gain = [-2.,1.,2.,2.,-1.,.6,2.,1.][family]
+	var gain = [-2.,1.,2.,2.,-1.,.6,2.,1.][family]-1.5
 	return play(IMPACT[family],"Scare",pitch,gain-(18. if mild else 0.))
 
 func ambience(dt,wet,inside,dist,mode):
@@ -130,15 +164,15 @@ func ambience(dt,wet,inside,dist,mode):
 	var shock = mode=="scare" or mode=="shot"
 	duck = move_toward(duck,1. if shock else 0.,dt*(12. if shock else 1.25))
 	var bed = -10. if mode in ["pause","settings","camera"] else -6.
-	music.volume_db = bed-21.*duck
+	music.volume_db = bed-36.*duck
 	if gap>0.:
 		gap -= dt
 		if gap<=0. and not shock: music.play()
 		elif gap<=0.: gap = .5
-	loopers.rain.volume_db = ((-15. if inside else -9.) if wet else -80.)-13.*duck
-	loopers.wind.volume_db = (-33. if inside else -26.)-13.*duck
-	loopers.fridge.volume_db = -22.-minf(48.,dist*3.)-13.*duck
-	loopers.hum.volume_db = (-32. if inside else -52.)-13.*duck
+	loopers.rain.volume_db = ((-15. if inside else -9.) if wet else -80.)-28.*duck
+	loopers.wind.volume_db = (-33. if inside else -26.)-28.*duck
+	loopers.fridge.volume_db = -22.-minf(48.,dist*3.)-28.*duck
+	loopers.hum.volume_db = (-32. if inside else -52.)-28.*duck
 
 func silence():
 	for p in pool+loopers.values()+[music]:

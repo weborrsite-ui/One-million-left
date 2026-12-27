@@ -14,7 +14,8 @@ const SHELL = "415059"
 const RUST = "903d23"
 const TEAL = "307678"
 const ENTER = [Vector3(-1.25,-.42,.51),Vector3(1.34,.33,-.55),Vector3(.1,1.3,2.77),Vector3(0,-1.15,.06)]
-const STRIKE = [.41,.35,.42,.49]
+const STRIKE = [.265,.385,.31,.466]
+const BURST = [.092,.134,.107,.081]
 const I = preload("res://game/indicator.gd")
 const SFX_LEAD = [.28,.24,.21,.08,.055,.28,.08,.21]
 var plates = []
@@ -44,6 +45,15 @@ var cue_time = 0.
 var damage_label
 var halo
 var active = false
+var pressure
+var rush
+var echo
+var gaze = []
+var eyes = []
+var previous_update
+var reveal = 0.
+var repeat_time = 0.
+var entrance_rng = RandomNumberGenerator.new()
 
 func material(paint):
 	if paint is Material or paint.begins_with("!"): return super.material(paint)
@@ -65,7 +75,8 @@ func eye(parent,at,r,lamp,slit=false):
 	oval(g,Vector3.ZERO,Vector3(2.32,2.12,.80)*r,INK)
 	oval(g,Vector3(0,0,.29)*r,Vector3(1.61,1.56,.63)*r,"43343a")
 	oval(g,Vector3(0,0,.54)*r,Vector3(1.17,1.17,.33)*r,lamp)
-	oval(g,Vector3(0,0,.72)*r,Vector3(.32 if slit else .66,1.07 if slit else .71,.12)*r,INK)
+	var pupil = oval(g,Vector3(0,0,.72)*r,Vector3(.32 if slit else .66,1.07 if slit else .71,.12)*r,INK)
+	eyes.append([pupil,pupil.scale,r])
 	oval(g,Vector3(-.20,.245,.82)*r,Vector3(.23,.23,.09)*r,"!ffffff")
 	return g
 
@@ -288,6 +299,7 @@ func build():
 	quality = 2
 	actor = group(self)
 	for family_id in 8:
+		eyes = []
 		var form = group(actor)
 		roots.append(form)
 		form.visible = false
@@ -301,6 +313,7 @@ func build():
 			6: rigs.append(fracture(form))
 			7: rigs.append(crawler(form))
 		batch(form)
+		gaze.append(eyes)
 	for side in [-1,1]: fingers(side)
 	box(self,Vector3(0,0,-6),Vector3(24,16,.1),"!07080c")
 	halo = group(self,Vector3(0,0,-4.1))
@@ -323,7 +336,10 @@ func enter(id,success,options,stage,sound,indicator=-1):
 	plates[1].visible = source!=I.HALF
 	caught = success
 	length = .91 if mild else (1.39 if caught else 1.65)
-	hit_time = .36 if mild else STRIKE[variant]
+	previous_update = stage.render_target_update_mode
+	hit_time = .36 if mild else STRIKE[variant]+entrance_rng.randf_range(-.034,.035)
+	reveal = 0. if mild else hit_time-BURST[variant]-.028
+	repeat_time = hit_time+[.51,.345,.455,.605][variant]
 	cue_time = maxf(.045,hit_time-SFX_LEAD[family])
 	struck = false
 	active = true
@@ -331,8 +347,11 @@ func enter(id,success,options,stage,sound,indicator=-1):
 	for i in roots.size(): roots[i].visible = i==family
 	stage.eye.position = PIT
 	stage.eye.rotation = Vector3.ZERO
-	stage.film.set_shader_parameter("tape",1. if (family==1 or I.channel(source)=="camera") and not mild else 0.)
-	if not mild: sound.play("rush","Scare",.32/hit_time,-14.)
+	stage.film.set_shader_parameter("tape",0.)
+	if not mild:
+		# Hold the last rendered view without a GPU readback or a second camera.
+		stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		rush = sound.play("rush","Scare",.32/hit_time,-22.)
 	frame(0.,stage,sound,options)
 
 func frame(t,stage,sound,options):
@@ -340,9 +359,14 @@ func frame(t,stage,sound,options):
 		struck = true
 		attack = sound.hit(family,variant,mild)
 		attack_level = attack.volume_db
+	if not mild and pressure==null and t>=hit_time-.012:
+		pressure = sound.play("impact"+str((family+variant)%4),"Scare",1.+.037*variant,-6.)
+	if not mild and echo==null and t>=repeat_time:
+		var tail = ["knock","short_circuit","chatter","splinter","void","growl","knock","chatter"][family]
+		echo = sound.play(tail,"Scare",.72+.1*variant,-13.)
 	# A second accent lands as the jaw opens. The soft mode omits it.
 	if not mild and family in [0,3,5,6,7] and shriek==null and t>=hit_time-.058:
-		shriek_level = -1. if family in [0,6] else -4.
+		shriek_level = -2.5 if family in [0,6] else -5.
 		var pitch = [1.13,1.,1.,.65,1.,.56,.86,1.32][family]+.035*variant
 		shriek = sound.play("shriek","Scare",pitch,shriek_level)
 	# Leave a clean gap for the confirmation chime, even for long samples.
@@ -351,9 +375,14 @@ func frame(t,stage,sound,options):
 		shriek.volume_db = shriek_level-fade
 	if is_instance_valid(attack) and attack.bus=="Scare":
 		attack.volume_db = attack_level-fade
-	var ease = smoothstep(hit_time-.23,hit_time,t)
+	if is_instance_valid(echo) and echo.bus=="Scare": echo.volume_db = -13.-fade
+	if is_instance_valid(pressure) and pressure.bus=="Scare": pressure.volume_db = -6.-fade
+	var ease = smoothstep(hit_time-(.23 if mild else BURST[variant]),hit_time,t)
 	var after = maxf(0.,t-hit_time)
-	var impact = ease*exp(-after*7.)
+	var feint = smoothstep(repeat_time-.236,repeat_time-.087,t)*(1.-smoothstep(repeat_time-.087,repeat_time,t))
+	var slam = smoothstep(repeat_time-.088,repeat_time,t)*exp(-maxf(t-repeat_time,0.)*9.)
+	var impact = ease*exp(-after*8.5)
+	if not mild: impact = maxf(impact,slam*.86)
 	var retreat = smoothstep(length-.31,length,t)
 	var pull = retreat if caught else 0.
 	var fall = ENTER[variant]
@@ -362,13 +391,25 @@ func frame(t,stage,sound,options):
 	var goal = [1.152,1.255,1.261,1.37,1.33,1.48,1.29,1.34][family]
 	var z = lerpf(3.43,goal,ease)+.13*surge+2.31*pull
 	var twist = .077*sin(t*8.+family)+surge*.225
-	var second = smoothstep(.19,.36,after)-smoothstep(.41,.57,after)
-	if variant==3:
-		z += .76*second
-		twist += .45*second
+	var second = 0. if mild else slam
 	if not caught: z -= .18*smoothstep(.22,.88,after)
 	var x = fall.x*(1.-ease)+.044*sin(13.*t)*ease
 	var y = fall.y*(1.-ease)+bob-.045*pull
+	if not mild:
+		var hand = -1. if variant%2==0 else 1.
+		z += feint*[.34,.08,.51,1.24][variant]-.145*impact
+		x += hand*(.275*feint-.095*slam)
+		y += .07*impact+(.33 if variant==2 else -.086)*feint
+		twist += hand*(.115*impact-.29*slam+(.91 if variant==2 else .26)*feint)
+		match family:
+			0: twist += .34*smoothstep(.094,.128,after)*(1.-slam)
+			1: x += .117*feint*signf(sin(after*45.))
+			2: y += .069*ease*sin(41.*after)
+			3: y -= .186*feint
+			4: z -= .145*slam
+			5: x += .113*sin(after*24.)*impact
+			6: twist += .29*feint
+			7: twist -= 1.17*feint
 	if mild:
 		x = .033*sin(t*4.)
 		y = .02
@@ -376,10 +417,17 @@ func frame(t,stage,sound,options):
 		z = 2.67-.36*smoothstep(.03,.61,t)
 	actor.position = Vector3(x,y,-z)
 	actor.rotation = Vector3(.045*sin(11.*t),-.13*x,twist+(0. if mild else fall.z*(1.-ease)))
+	for pupil in gaze[family]:
+		var radius = pupil[2]
+		pupil[0].scale = pupil[1]*(1. if mild else .59+.84*impact+.31*feint)
+		pupil[0].position.x = 0. if mild else radius*clampf(-x*.41+.144*feint,-.23,.23)
 	if family!=4:
 		var pieces = rigs[family]
 		var open = (.054 if mild else .198)*ease*(1.-.52*retreat)
 		open += [1.,.04,1.,.56,0.,.78,.53,1.][family]*.047*abs(sin(t*(32. if family==2 else 13.)))
+		if not mild:
+			open = open*(1.-.77*feint)+.087*impact
+			open += .026*sin(after*71.)*slam
 		pieces[0].position.y = -.116-open
 		pieces[0].rotation.x = -.61*open
 		pieces[1].position.y = -.054-open*.43
@@ -405,14 +453,19 @@ func frame(t,stage,sound,options):
 		var s = -1 if i==0 else 1
 		var claw = wrists[i]
 		claw.visible = not mild and family!=4
-		var reach = smoothstep(hit_time-.07+i*.041,hit_time+.164+i*.041,t)
+		var reach = smoothstep(hit_time-.082+i*.041,hit_time+.099+i*.041,t)+.17*slam-.27*feint
 		claw.position = Vector3(s*(1.59-.913*reach+.109*surge+.23*pull),-.39+.191*reach+.062*sin(t*12.+i),-1.6+.719*reach-.91*pull)
 		claw.rotation = Vector3(.34*surge,-s*.32,s*(.42+.138*sin(11.*t)))
 	halo.rotation.z = .14*t
 	halo.visible = not mild
 	var kick = impact if options.shake and not mild else 0.
 	stage.eye.rotation = Vector3(.029*kick*sin(52.*t),.043*kick*cos(39.*t),.095*kick*sin(t*34.+variant))
-	stage.eye.fov = 62.+kick*6.
+	stage.eye.fov = 62.-kick*5.
+	if t<reveal:
+		stage.film.set_shader_parameter("light",options.brightness*(1.-.43*smoothstep(0.,reveal,t)))
+		return false
+	stage.render_target_update_mode = previous_update
+	stage.film.set_shader_parameter("tape",1. if (family==1 or I.channel(source)=="camera") and not mild else 0.)
 	var amount = 0. if mild else minf(1.,impact+second*.47)
 	var light = (.96 if mild else .34+.71*ease)
 	if not options.flashes: light += amount*.16
@@ -420,12 +473,20 @@ func frame(t,stage,sound,options):
 	stage.film.set_shader_parameter("dread",.18 if mild else .55+.39*impact)
 	stage.film.set_shader_parameter("black",(.43 if mild else .98)*smoothstep(length-.183,length,t))
 	stage.film.set_shader_parameter("panic",amount if options.warp else 0.)
+	stage.film.set_shader_parameter("strike",amount if options.warp else 0.)
+	stage.film.set_shader_parameter("shutter",0. if mild or options.flashes else (.76 if variant==3 else .22)*feint)
 	stage.film.set_shader_parameter("splash",smoothstep(hit_time-.023,hit_time+.41,t) if blood else 0.)
 	if is_instance_valid(damage_label):
 		damage_label.modulate.a = smoothstep(hit_time,hit_time+.17,t)
 	return t>=length
 
 func exit_stage(stage):
+	stage.render_target_update_mode = previous_update
+	for layer in [rush,pressure,echo]:
+		if is_instance_valid(layer) and layer.bus=="Scare": layer.stop()
+	rush = null
+	pressure = null
+	echo = null
 	if is_instance_valid(attack) and attack.bus=="Scare": attack.stop()
 	attack = null
 	if is_instance_valid(shriek) and shriek.bus=="Scare": shriek.stop()
@@ -433,5 +494,5 @@ func exit_stage(stage):
 	active = false
 	visible = false
 	damage_label = null
-	for key in ["tape","black","dread","panic","splash"]:
+	for key in ["tape","black","dread","panic","splash","strike","shutter"]:
 		stage.film.set_shader_parameter(key,0.)

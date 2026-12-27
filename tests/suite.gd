@@ -198,7 +198,9 @@ func audio_and_scares():
 		var level = 0.
 		for mild in [false,true]:
 			options.mild = mild
+			var previous = game.stage.render_target_update_mode
 			fright.enter(id,not mild,options,game.stage,sound)
+			expect(game.stage.render_target_update_mode==(previous if mild else SubViewport.UPDATE_DISABLED),"held shop frame only on full scare")
 			var visible = 0
 			for rig in fright.roots:
 				if rig.visible: visible += 1
@@ -213,12 +215,17 @@ func audio_and_scares():
 				fright.frame(fright.hit_time+.33,game.stage,sound,options)
 				expect((game.stage.film.get_shader_parameter("splash")>.8)==(not mild),"pixel streaks only at full intensity")
 			if fright.shriek: expect(latest_audio("shriek","Scare"),"jaw uses scare controls")
+			expect(game.stage.render_target_update_mode==previous,"viewport resumes at attack")
 			var attack = fright.attack
+			expect((fright.pressure==null) if mild else (fright.pressure.bus=="Scare" and fright.pressure.stream.stereo),"stereo hit respects mild mode")
+			fright.frame(fright.repeat_time,game.stage,sound,options)
+			expect((fright.echo==null) if mild else fright.echo.bus=="Scare","second motion accent")
 			if mild:
 				expect(attack.volume_db<=level-14.9 and game.stage.eye.rotation.is_zero_approx() and not fright.halo.visible and game.stage.film.get_shader_parameter("panic")==0.,"mild impact")
 			else: level = attack.volume_db
 			expect(fright.frame(fright.length,game.stage,sound,options) and attack.volume_db< -50.,"fade before chime")
 			fright.exit_stage(game.stage)
+			expect(fright.echo==null and fright.pressure==null and game.stage.film.get_shader_parameter("strike")==0.,"clear impact effects")
 			expect(game.stage.film.get_shader_parameter("splash")==0. and not attack.playing and not fright.visible and game.stage.film.get_shader_parameter("black")==0.,"return to shop")
 
 func check_fitting_room():

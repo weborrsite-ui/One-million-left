@@ -8,6 +8,8 @@ uniform float contrast = 1.;
 uniform float feed = 0.;
 uniform float interference = 0.;
 uniform float vignette = .55;
+uniform float strike = 0.;
+uniform float shutter = 0.;
 uniform float panic = 0.;
 uniform float black = 0.;
 uniform float dread = 0.;
@@ -15,6 +17,10 @@ uniform float splash = 0.;
 uniform float tape = 0.;
 void fragment(){
  vec2 uv=UV;
+ if(strike>0.){
+   vec2 offset=uv-.5;
+   uv-=offset*dot(offset,offset)*.32*strike;
+ }
  float n=fract(sin(dot(floor(uv*vec2(850.,468.)),vec2(41.123,123.091))+floor(TIME*24.))*43758.5);
  uv.x+=warp*(sin(uv.y*55.+TIME*2.)*0.4+sin(uv.y*5.+TIME)) + panic*.04*sin(uv.y*33.+TIME*22.);
  // Sample the 3D layer on a fixed retro grid. Keep the HUD at native resolution.
@@ -33,6 +39,14 @@ void fragment(){
      c.r=texture(TEXTURE,uv+spread).r;
      c.b=texture(TEXTURE,uv-spread).b;
    }
+   if(strike>0.){
+     vec2 streak=axis*strike*.061;
+     float rim=smoothstep(.12,.48,length(axis));
+     vec3 smear=texture(TEXTURE,uv-streak).rgb+texture(TEXTURE,uv-streak*2.1).rgb;
+     c=mix(c,smear*.5,.53*rim*strike);
+     c*=1.-.44*rim*strike;
+   }
+   c*=1.-shutter*smoothstep(.015,.36,abs(axis.y)+.11*abs(axis.x));
    if(tape>0.) {
      c=dot(c,vec3(.24,.56,.20))*vec3(.48,1.22,1.03);
      c*=.81+.19*cos(uv.y*910.);
