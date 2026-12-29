@@ -101,7 +101,7 @@ func tick(game,dt):
 	if s.perch>=0 and s.time>=s.perch_until:
 		s.perch = -1
 	if s.tutorial==3 and s.time>=s.next_perch:
-		rng.seed = int(s.time*31.)+int(s.profile.name.hash())+91*s.shift
+		rng.seed = int(s.time*31.)+int(s.profile.name.hash())+91*s.visits
 		s.perch = rng.randi_range(0,PERCHES.size()-1)
 		s.perch_until = s.time+42.
 		s.next_perch = s.time+rng.randf_range(111.,213.)

@@ -13,20 +13,20 @@ var s = {}
 func start(profile,seed_value=0):
 	if seed_value: rng.seed = seed_value
 	else: rng.randomize()
-	s = {"version":1,"profile":profile.duplicate(),"cash":Economy.START,"lives":3,"time":0.,"shift":1,
+	s = {"version":1,"profile":profile.duplicate(),"cash":Economy.START,"lives":3,"time":0.,
 		"tutorial":LIGHT,"broom":false,"swept":[],"equipped":false,"earned":0,"sales":0,"spent":0,"served":0,"caught":0,"missed":0,"mistakes":0,
-		"best":Economy.START,"shifts":0,"visits":0,"food":1,"water":1,
+		"best":Economy.START,"visits":0,"food":1,"water":1,
 		"status":"active","million":false,"story":0,"customer":{},"gap":.45,"last_scare":-1,"scare_source":-1,
 		"hound_seen":false,"radio_heard":false,"perch":-1,"next_perch":79.,"perch_until":0.,
 		"event":0,"event_left":0.,"next_event":45.,"pos":[2.62,1.58,.26,0.,-.31],"rng":str(rng.state),
-		"intro":true,"intro_page":0,"reminder":0,"care":0,"follow":false,"summary":false}
+		"intro":true,"intro_page":0,"reminder":0,"care":0,"follow":false}
 	s.profile.dog = DOG_NAME
 
 func load_data(saved):
 	start(saved.profile)
 	for k in s:
 		if k!="profile" and saved.has(k): s[k] = saved[k]
-	# Original store saves resume at the till, without replaying the first shift.
+	# Original store saves resume at the till, without replaying the tutorial.
 	if not saved.has("tutorial"):
 		s.tutorial = 3
 		s.pos = [3.47,1.58,.13,PI,-.19]
@@ -34,7 +34,7 @@ func load_data(saved):
 	if not saved.has("next_perch"):
 		s.next_perch = s.time+79.
 	rng.state = int(s.rng)
-	for key in ["lives","cash","served","missed","mistakes","shifts","shift","visits","caught","story","event","last_scare","earned","spent","sales","best"]:
+	for key in ["lives","cash","served","missed","mistakes","visits","caught","story","event","last_scare","earned","spent","sales","best"]:
 		s[key] = int(s[key])
 
 func save_data():
@@ -93,7 +93,11 @@ func spawn():
 	if s.customer.id==Indicator.APPLE_NOTE and not list.has(4): list[0] = 4
 
 func tick(dt):
+	var previous_time = s.time
 	s.time += dt
+	if int(previous_time/600.) != int(s.time/600.):
+		s.food = 0
+		s.water = 0
 	if s.tutorial<2: return false
 	s.event_left -= dt
 	if s.event_left<=0: s.event = 0
@@ -160,13 +164,6 @@ func _finish(shot):
 	s.equipped = false
 	s.best = maxi(s.best,s.cash)
 	s.story = Mail.chapter(s.best)
-	if s.visits%Economy.SHIFT==0:
-		s.shifts += 1
-		s.shift += 1
-		s.food = 0
-		s.water = 0
-		s.summary = true
-
 	s.gap = Economy.wait_time(rng,level(),s.event)
 	Ending.evaluate(s)
 	return outcome

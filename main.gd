@@ -373,7 +373,6 @@ func restore():
 	if run.s.status=="clinic": clinic()
 	elif not run.active(): stats()
 	elif run.s.intro: story("intro")
-	elif run.s.summary: shift_end()
 	else: play()
 
 func make_hands():
@@ -668,7 +667,6 @@ func finish_customer(outcome,before):
 		leaving.move_speed = 2.25
 		hud()
 		if run.s.status=="clinic": clinic()
-		elif run.s.summary: shift_end()
 		return
 	if outcome=="scare":
 		belt.clear()
@@ -708,7 +706,7 @@ func result_frame(dt):
 			return
 	elif not fright.frame(timer,stage,audio,cfg):
 		return
-	# Recover the shop camera before a shift summary, loss or clinic message.
+	# Recover the shop camera before a loss or clinic message.
 	if fright.active:
 		fright.exit_stage(stage)
 		controls.orient(stage.eye)
@@ -729,22 +727,7 @@ func result_frame(dt):
 		announce(t("Fehlentscheidung   ","Wrong target   ")+euro(delta_cash),3.)
 	if run.s.status=="lost": story("loss")
 	elif run.s.status=="clinic": clinic()
-	elif run.s.summary: shift_end()
 	else: play()
-
-func shift_end():
-	transition("summary")
-	var s = run.s
-	var p = ui.sheet(t("SCHICHT ","SHIFT ")+str(s.shifts)+t(" GESCHAFFT"," COMPLETE"),continue_shift)
-	ui.para(p,letter(s.story),24,ui.WHITE)
-	ui.para(p,t("Guthaben","Balance")+"   /   "+euro(s.cash)+"     ·     "+t("Kunden","Customers")+"   "+str(s.visits))
-	ui.button(p,t("Nächste Schicht","Next shift"),continue_shift,1)
-	ui.button(p,t("Speichern und beenden","Save and leave"),quit_to_menu)
-
-func continue_shift():
-	run.s.summary = false
-	save()
-	play()
 
 func clinic():
 	transition("clinic")
@@ -755,7 +738,6 @@ func clinic():
 
 func ending(stay):
 	Run.Ending.choose(run.s,stay)
-	run.s.summary = false
 	save()
 	if stay: play()
 	else: stats()
@@ -875,7 +857,6 @@ func back():
 		"camera": leave_cameras()
 		"intro","loss": finish_story()
 		"settings": back_settings()
-		"summary": continue_shift()
 		"create":
 			if fitting.tab: choose_actor()
 			else: home()
@@ -943,7 +924,6 @@ func on_resize():
 	elif mode=="settings": options_page(page,true)
 	elif mode=="slots": slots(choosing_slot)
 	elif mode=="confirm": select_slot(confirm_slot,true)
-	elif mode=="summary": shift_end()
 	elif mode=="credits": credits()
 	elif mode=="stats": stats()
 	elif mode=="clinic": clinic()
@@ -986,7 +966,10 @@ func live(dt):
 	if s.tutorial==1 and controls.pos.distance_to(trail.TILL)<1.02 and controls.pos.z<1.:
 		run.reached_till()
 		save()
-	if run.tick(dt):
+	var had_supplies = s.food or s.water
+	var arrived = run.tick(dt)
+	if had_supplies and not (s.food or s.water): shop.update_bowls(s)
+	if arrived:
 		spawn_person()
 		save()
 	if s.event!=old_event:
@@ -1102,7 +1085,7 @@ func _process(delta):
 		power = .68 if fmod(elapsed,4.74)<.13 else 1.
 	if s.event==1 and playing: power = .45 if cfg.flashes else .08
 	if s.event==3 and playing and not cfg.flashes: power = 1.65 if fmod(elapsed,6.)<.28 else 1.
-	var wet = not slot or s.event in [2,3] or s.shift%3==1
+	var wet = not slot or s.event in [2,3] or fmod(s.time,1080.)<360.
 	if slot and s.tutorial==Run.LIGHT and not s.intro: power = 0.
 	shop.animate(dt,elapsed,wet,power,at_door)
 	audio.entrance(at_door,controls.pos.distance_to(shop.points.door),playing)
@@ -1114,7 +1097,7 @@ func _process(delta):
 	elif mode!="pause":
 		if mode=="dog" and dog.mode in ["sleep","rest","lie"]:
 			dog.act("sit",2.)
-		var signal_id = dog.animate(dt,stage.eye.position if mode=="dog" else controls.pos,v,slot and s.shift>3 and v<0)
+		var signal_id = dog.animate(dt,stage.eye.position if mode=="dog" else controls.pos,v,slot and s.visits>=48 and v<0)
 		if mode=="intro": Intro.reaction(dog,selection,timer)
 		if signal_id==0:
 			audio.play("growl","Dog")

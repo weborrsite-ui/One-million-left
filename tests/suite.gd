@@ -710,19 +710,26 @@ func test():
 		else: game.shoot()
 		expect(game.mode=="shot" and game.run.s.caught==id+1,"successful shot "+str(id))
 		for i in 17: game._process(.1)
-		if game.mode=="summary": game.continue_shift()
 		expect(game.mode=="play","next customer")
 		await process_frame
 	game.run.s.million = false
-	game.run.s.shift = 1
-	game.run.s.shifts = 0
 	game.run.s.visits = 15
 	scenario(62)
 	game.equip(true)
 	game.shoot()
 	for i in 17: game._process(.1)
-	expect(game.mode=="summary" and game.run.s.shift==2,"shift end")
-	game.continue_shift()
+	expect(game.mode=="play" and game.run.s.visits==16,"continuous play after customer 16")
+	var previous = game.run.save_data().duplicate(true)
+	previous.merge({"shift":5,"shifts":4,"summary":true,"visits":64},true)
+	game.run.load_data(previous)
+	game.restore()
+	expect(game.mode=="play" and game.run.s.visits==64 and game.run.s.cash==previous.cash and not game.run.s.has("summary") and not game.run.s.has("shift") and not game.run.s.has("shifts"),"legacy break resumes directly")
+	game.run.s.time = 599.95
+	game.run.s.food = 1
+	game.run.s.water = 1
+	game.run.s.gap = .05
+	game.live(.1)
+	expect(game.mode=="play" and not game.run.s.customer.is_empty() and not game.run.s.food and not game.run.s.water,"customer arrives during bowl depletion")
 	game.run.s.cash = Economy.GOAL-1
 	scenario(92)
 	game.equip(true)

@@ -4,7 +4,6 @@ const GOAL = 1000000
 const START = 320
 const FINE = 3200
 const FOOD = 12
-const SHIFT = 16
 const BASKETS = [[50,150],[150,350],[350,600]]
 const BOUNTY = [[1500,3000],[4000,6000]]
 const RARE_CHANCE = .085

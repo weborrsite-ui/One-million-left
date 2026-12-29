@@ -26,7 +26,7 @@ var status
 var prompt
 var coin
 var health
-var shift
+var goal_label
 var caption
 var task
 var task_lines = []
@@ -309,7 +309,7 @@ func home():
 		rect(self,pos,Vector2(4,82),FIRE)
 		glyph(self,"paw",pos+Vector2(17,26),29,FIRE)
 		line_label(self,pos+Vector2(62,8),Vector2(275,34),s.profile.name+"  &  "+game.Run.DOG_NAME,22)
-		line_label(self,pos+Vector2(62,42),Vector2(275,29),t("Schicht ","Shift ")+str(s.shift)+"   /   "+game.euro(s.cash),17,DIM)
+		line_label(self,pos+Vector2(62,42),Vector2(275,29),game.duration(s.time)+"   /   "+game.euro(s.cash),17,DIM)
 
 func counter():
 	if cfg.counter:
@@ -346,7 +346,7 @@ func hud():
 	health = []
 	for i in 3:
 		health.append(glyph(self,"heart",Vector2(229+i*31,36),26,Color("ff3936")))
-	shift = line_label(self,Vector2(58,71),Vector2(263,25),"",16,DIM)
+	goal_label = line_label(self,Vector2(58,71),Vector2(263,25),"",16,DIM)
 	rect(self,Vector2(58,101),Vector2(263,4),Color("42514d"))
 	progress = rect(self,Vector2(58,101),Vector2(2,4),FIRE)
 	rect(self,size*.5-Vector2(5,5),Vector2(10,10),Color("0f1315c2"),5)
@@ -406,7 +406,7 @@ func set_equipped(armed):
 func update_hud(s,context,notice):
 	coin.text = game.euro(s.cash)
 	for i in 3: health[i].modulate = Color.WHITE if i<s.lives else Color("3c565b")
-	shift.text = t("SCHICHT ","SHIFT ")+str(s.shift)+"    /    "+("%.2f" % (maxi(s.cash,0)*.0001))+" %   ·   1 M"
+	goal_label.text = ("%.2f" % (maxi(s.cash,0)*.0001))+" %   ·   1 M"
 	progress.size.x = clampf(s.cash*.000263,2,263)
 	aim_marks.visible = cfg.symbols and game.contact=="shoot"
 	prompt.position.y = size.y*.5+(17 if game.contact=="dog" else 48)

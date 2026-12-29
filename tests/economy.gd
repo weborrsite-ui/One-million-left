@@ -35,9 +35,6 @@ func _initialize():
 					for i in s.customer.items.size():
 						run.scan(i)
 						seconds += 1.6
-				if s.summary:
-					s.summary = false
-					seconds += 13.
 			if run.s.million:
 				duration += seconds
 				visits += run.s.visits
