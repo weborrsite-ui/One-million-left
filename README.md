@@ -1,6 +1,6 @@
 # ONE MILLION LEFT
 
-**Alpha 0.9.2 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
+**Alpha 0.9.3 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
 
 Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern haben dir die Schlüssel zu ihrem alten Laden überlassen. Nachts kommen Kunden, die sich nur durch ein einziges unmögliches Zeichen verraten.
 
@@ -8,7 +8,7 @@ Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern hab
 
 ## Windows-Download
 
-[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.2/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.2/SHA256SUMS)
+[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.3/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.3/SHA256SUMS)
 
 Die EXE enthält alle Spieldaten. Du kannst sie direkt starten und offline spielen. Windows kann bei der unsignierten Datei einen unbekannten Herausgeber melden. Das Spiel nutzt drei lokale Speicherplätze im Ordner `%APPDATA%\Godot\app_userdata\ONE MILLION LEFT`. Es braucht weder ein Konto noch eine Installation.
 
@@ -64,9 +64,11 @@ Die [Liste der 25 besonderen Anomalien](ANOMALIEN.md) verrät die Merkmale und K
 
 ## Die erste Nachtschicht
 
-![Die Pfeilspur führt zu Papas Zettel.](.github/screens/entry.png)
+![Die Pfeilspur führt zum Lichtschalter.](.github/screens/opening.png)
 
-1. Starte ein neues Spiel. Folge den goldenen Pfeilen zu Papas Zettel und richte den Punkt in der Mitte darauf. Drücke **E** oder klicke mit der linken Maustaste.
+Bei einem neuen Spiel stehen oben rechts die offenen Aufgaben. Die größte Zeile zeigt den aktuellen Schritt. Richte den Punkt auf das Ziel und drücke **E** oder klicke mit der linken Maustaste.
+
+1. Schalte das Licht links neben Papas Zettel an. Nimm den Besen hinten neben den Kühlschränken und fege die drei großen Schlammflecken weg. Der Fortschritt wird nach jedem Fleck gespeichert. Lies danach Papas Zettel an der Rückwand.
 2. Folge der Spur zurück hinter die Kasse. Der erste Kunde ist ein Mensch. Er legt Milch, Brot und Kaffee auf das Band.
 3. Ziele auf einen Artikel. Die weiße Umrandung zeigt die Auswahl. Klicke oder drücke **E**, um ihn zu scannen. Die Reihenfolge ist frei. Mit dem letzten Artikel wird der Einkauf bezahlt.
 4. Ab jetzt bist du auf dich gestellt. Du kannst dir Zeit nehmen. Die Kameras erreichst du am Monitor neben dem Band, die Uhr steht direkt an der Kasse. Kunden sprechen von selbst. Achte auch auf den Hund.
@@ -107,13 +109,13 @@ bash scripts/test.sh
 bash scripts/build.sh
 ```
 
-Der [GitHub-Actions-Lauf für 0.9.2](https://github.com/weborrsite-ui/One-million-left/actions/runs/52160841794) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52160841794/artifacts/17996164181) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
+Der [GitHub-Actions-Lauf für 0.9.3](https://github.com/weborrsite-ui/One-million-left/actions/runs/52516259968) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52516259968/artifacts/18142656593) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
 
-4.040 Prüfungen decken unter anderem Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickdauer, Sichtblockaden und die Rückkehr zur Nachtsicht, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
+4.060 Prüfungen decken unter anderem die Aufgabenliste, das Licht, das Fortsetzen beim Fegen, Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickdauer, Sichtblockaden und die Rückkehr zur Nachtsicht, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
 
 Die Wirtschaftssimulation rechnet mit 8 bis 13 Sekunden Beobachtung, 1,6 Sekunden pro Scan und 0,4 % Fehlalarmen bei Menschen. Bei 0,3 % übersehenen Anomalien erreichten 76 von 80 Läufen das Ziel. Die erfolgreichen Läufe dauerten im Mittel 9,30 Stunden bei 24,6 % Verkaufsanteil. Bei 1 % übersehenen Anomalien waren 36 von 80 Läufen erfolgreich. Die Werte hängen stark von Spieltempo und Fehlerquote ab. Die angestrebten 8 bis 10 Stunden müssen in echten Durchläufen überprüft werden.
 
-Die Bilder zeigen Version 0.8.0 unter Linux. Für 0.9.2 sind die Abläufe automatisiert geprüft. Eine Sicht- und Hörprobe der neuen Angriffe auf Windows steht noch aus. Längere Tests auf verschiedenen Windows-Grafikkarten und Messungen der Bildrate stehen aus. Die Kollisionen des Begleiters, Gesten und Laufwege sind vereinfacht. Eigene Spiegel- oder Schattenkategorien sind nicht enthalten.
+Die Bilder zeigen den Schichtbeginn in 0.9.3 und weitere Szenen aus 0.8.0 unter Linux. Für 0.9.3 sind die Abläufe automatisiert geprüft. Eine Sicht- und Hörprobe der neuen Angriffe auf Windows steht noch aus. Längere Tests auf verschiedenen Windows-Grafikkarten und Messungen der Bildrate stehen aus. Die Kollisionen des Begleiters, Gesten und Laufwege sind vereinfacht. Eigene Spiegel- oder Schattenkategorien sind nicht enthalten.
 
 ## Herkunft und Lizenzen
 
