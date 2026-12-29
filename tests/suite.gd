@@ -510,6 +510,22 @@ func test():
 	expect(latest_audio("static","Ambient") and game.ui.caption.text==greeting,"radio noise leaves speech unchanged")
 	for frame in 46: game._process(.1)
 	expect(not game.ui.caption.visible and game.ui.caption.text.is_empty(),"dialogue expires")
+	for kind in [-1,Indicator.SKINWALKER]:
+		game.npc.profile.id = kind
+		game.equip(true)
+		aim(game.npc.face.global_position)
+		for frame in 4: game._process(.1)
+		expect(game.npc.threatened and game.npc.fear==1. and game.npc.at_till,"fear at head aim "+str(kind))
+		expect(game.npc.protest>0 and game.ui.caption.visible and game.talk_left>0,"frightened speech "+str(kind))
+		expect(game.npc.portrait.face_material.get_shader_parameter("fear")==1.,"sweat "+str(kind))
+		aim(game.npc.position+Vector3.UP*1.1)
+		for frame in 54: game._process(.1)
+		expect(not game.npc.threatened and game.npc.fear==0. and game.npc.protest==0.,"calm at torso "+str(kind))
+		game.equip(false)
+		aim(game.npc.face.global_position)
+		game._process(.1)
+		expect(not game.npc.threatened,"unarmed eye contact")
+	game.npc.profile.id = -1
 	var payment = game.run.s.customer.total
 	var balance = game.run.s.cash
 	aim_at_product(1)

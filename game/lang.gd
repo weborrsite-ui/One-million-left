@@ -1,6 +1,9 @@
 extends RefCounted
 
 const FR = {
+	"Please, put that thing down!": "Baisse ça, s’il te plaît !",
+	"What are you doing?": "Qu’est-ce que tu fais ?",
+	"Hey, take it easy!": "Hé, du calme !",
 	"Turn on the lights": "Allume la lumière",
 	"Clean the floor": "Nettoie le sol",
 	"Read Dad’s note": "Lis le mot de papa",

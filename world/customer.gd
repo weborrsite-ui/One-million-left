@@ -13,7 +13,12 @@ var face
 var arms = []
 var feet = []
 var eyes = []
-var mouth
+var portrait = preload("res://world/portrait.gd").new()
+var fear = 0.
+var threatened = false
+var cooldown = 0.
+var protest = 0.
+var phrase = 0
 var bag
 var profile
 var base_scale
@@ -29,7 +34,8 @@ func create(data,model):
 	quality = model
 	var r = RandomNumberGenerator.new()
 	r.seed = int(data.seed)
-	var skin = SKIN[data.get("skin",r.randi()%6)]
+	var shade = data.get("skin",r.randi()%6)
+	var skin = SKIN[shade]
 	var hair = HAIR[data.get("hair",r.randi()%6)]
 	complexion = skin
 	locks = hair
@@ -61,9 +67,9 @@ func create(data,model):
 		if cut in [1,5]: box(body,Vector3(s*.098,1.296,-.181),Vector3(.012,.221,.016),"ded3b0")
 	face = group(body,Vector3(0,1.65,-.018))
 	var width = r.randf_range(.303,.36)
-	oval(face,Vector3.ZERO,Vector3(width,.405,.326),skin)
-	oval(face,Vector3(0,-.074,-.045),Vector3(.26,.256,.242),skin)
-	oval(face,Vector3(0,.102,.016),Vector3(width+.04,.267,.35),hair)
+	face.add_child(portrait)
+	portrait.build(width,skin,[0,1,2,0,1,0][shade],int(data.seed/17)%3)
+	oval(face,Vector3(0,.15,.022),Vector3(width+.025,.176,.33),hair)
 	oval(face,Vector3(0,-.002,.097),Vector3(width,.34 if cut!=1 else .59,.195),hair)
 	if cut==2 or data.special:
 		drum(face,Vector3(0,.156,0),Vector3(.39,.162,.384),coat)
@@ -100,8 +106,6 @@ func create(data,model):
 		for j in 3:
 			box(leg,Vector3(0,-.693,-.099-j*.024),Vector3(.096,.012,.014),"746452")
 		oval(leg,Vector3(0,-.76,-.044),Vector3(.218,.163,.336),"211f22")
-	oval(face,Vector3(0,-.042,-.163),Vector3(.054,.083,.061),skin)
-	mouth = oval(face,Vector3(0,-.111,-.165),Vector3(.108,.017,.013),"633533")
 	bag = group(arms[0],Vector3(-.057,-.64,0))
 	box(bag,Vector3(0,-.161,0),Vector3(.286,.351,.361),"b58a54")
 	for s in [-1,1]:
@@ -120,8 +124,20 @@ func arrive():
 	at_till = true
 	profile.ready = true
 
+func react(dt,targeted):
+	cooldown = maxf(0.,cooldown-dt)
+	protest = maxf(0.,protest-dt)
+	var speak = targeted and not threatened and cooldown<=0.
+	threatened = targeted
+	fear = move_toward(fear,1. if targeted else 0.,dt*(5. if targeted else .85))
+	if speak:
+		protest = 2.45
+		cooldown = 5.
+		phrase = (phrase+1)%3
+	return speak
+
 func travel(dt):
-	if at_till:
+	if at_till or threatened:
 		return false
 	if pause>0:
 		pause -= dt
@@ -141,7 +157,7 @@ func travel(dt):
 	return false
 
 func pose(dt, effect=-1, speaking=false):
-	var walking = not at_till and pause<=0.
+	var walking = not threatened and not at_till and pause<=0.
 	phase += dt*(move_speed if walking else 1.)
 	var swing = sin(phase*(5.2+.22*profile.mood))*.48 if walking else 0.
 	var pulse = sin(phase*3)
@@ -157,12 +173,21 @@ func pose(dt, effect=-1, speaking=false):
 	body.scale = base_scale
 	face.rotation = Vector3(.045*sin(phase*1.6)+(.09 if profile.mood==2 else 0.),.13*sin(phase*.96),0)
 	face.scale = Vector3.ONE
-	mouth.scale.y = .019+(.045*absf(sin(phase*19)) if speaking else 0.)
+	var tremor = sin(phase*49.)+.42*sin(phase*73.)
+	body.position.x += fear*.008*tremor
+	face.rotation.z += fear*.022*tremor
+	face.rotation.x -= fear*.08
+	portrait.face_material.set_shader_parameter("blink",float(fmod(phase+profile.mood*.69,4.21)<.098))
+	portrait.face_material.set_shader_parameter("speech",absf(sin(phase*19)) if speaking else 0.)
+	portrait.face_material.set_shader_parameter("fear",fear)
+	portrait.face_material.set_shader_parameter("clock",phase)
 	for i in 2:
 		var s = -1 if i==0 else 1
 		feet[i].rotation.x = s*swing
 		arms[i].rotation = Vector3(-s*swing*.65,0,s*.077)
 		arms[i].scale = Vector3.ONE
+		arms[i].rotation.x += fear*(.34+.055*tremor)
+		eyes[i].visible = effect>=12 and effect<=15 and effect%2==i
 		eyes[i].scale = Vector3.ONE
 		if fmod(phase+profile.mood*.69,4.21)<.098: eyes[i].scale.y = .16
 		if not walking: arms[i].rotation.x += .048*sin(phase*2.5+i)

@@ -785,9 +785,11 @@ func context():
 	return ""
 
 func hud():
-	if elapsed<dialogue_until and is_instance_valid(npc):
-		if not ui.caption.visible:
-			ui.display(ui.caption,"„"+Indicator.words(npc.profile,cfg.en,run.s.profile.name,cfg.fr)+"“")
+	if is_instance_valid(npc) and npc.protest>0.:
+		var words = [t("Bitte, nimm das Ding runter!","Please, put that thing down!"),t("Was wird das?","What are you doing?"),t("Hey, ganz ruhig!","Hey, take it easy!")]
+		ui.display(ui.caption,"„"+words[npc.phrase]+"“")
+	elif elapsed<dialogue_until and is_instance_valid(npc):
+		ui.display(ui.caption,"„"+Indicator.words(npc.profile,cfg.en,run.s.profile.name,cfg.fr)+"“")
 	elif ui.caption.visible:
 		ui.display(ui.caption,"")
 	contact = context()
@@ -992,27 +994,38 @@ func live(dt):
 				var dist = controls.pos.distance_to(belt.ORIGIN)
 				audio.play("carton","Effects",.87+i*.14,-9.-minf(28.,dist*1.8))
 	if is_instance_valid(leaving):
+		leaving.react(dt,false)
 		if leaving.travel(dt):
 			leaving.free()
 			leaving = null
 		else:
 			leaving.pose(dt)
 	if is_instance_valid(npc):
+		var head = npc.face.global_position
+		var targeted = (mode=="play" and s.equipped
+			and aimed(head,Vector3(.32,.405,.32)*npc.base_scale,3.7)
+			and encounters.can_see(stage.eye,head))
+		if npc.react(dt,targeted):
+			var frightened_pitch = .97+.07*(npc.profile.seed%8)
+			audio.play("voice","Voices",frightened_pitch,-13.)
+			talk_left = audio.bank.voice.get_length()/frightened_pitch
+			dialogue_until = 0.
+			speech_delay = 2.75
 		var last_z = npc.position.z
 		if npc.travel(dt):
 			belt.put_down(s.customer,false,s.profile.name)
 			audio.play("bag","Effects",1.,-17.-minf(25.,npc.position.distance_to(controls.pos)))
-			speech_delay = .45
+			speech_delay = maxf(.45,npc.protest+.25)
 			save()
 		if npc.at_till:
 			speech_delay -= dt
-			if speech_delay<=0. and mode=="play" and controls.pos.distance_to(npc.position)<4.4:
+			if speech_delay<=0. and npc.protest<=0. and mode=="play" and controls.pos.distance_to(npc.position)<4.4:
 				speech_delay = 9.
 				var pitch = .74+.08*(npc.profile.seed%8)
 				audio.play("voice","Voices",pitch,-17.)
 				talk_left = audio.bank.voice.get_length()/pitch
 				dialogue_until = elapsed+4.4
-		if last_z<=4. and not npc.at_till and npc.pause<=0:
+		if last_z<=4. and not npc.threatened and not npc.at_till and npc.pause<=0:
 			next_customer_step -= dt
 			if next_customer_step<=0:
 				audio.customer_step(npc.position.distance_to(controls.pos))
