@@ -385,7 +385,7 @@ func animate(dt,t,wet,power,open):
 	if opts.reflection: pavement.set_shader_parameter("door_x",door.position.x)
 	if rain.visible!=wet:
 		pavement.set_shader_parameter("rain",wet)
-		if moon_fog: moon_fog.set_shader_parameter("moisture",1. if wet else .62)
+		if moon_fog: moon_fog.set_shader_parameter("moisture",1. if wet else .78)
 	rain.visible = wet
 	rain.position.y = -fmod(t*7.,7.)
 	ceiling_tubes.visible = power>0.

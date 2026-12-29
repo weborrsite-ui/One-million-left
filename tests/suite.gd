@@ -379,6 +379,7 @@ func test():
 	expect(game.shop.tiles.shader==preload("res://world/surface.gdshader") and game.shop.tiles.shader!=game.shop.pavement.shader,"indoor flooring stays matte")
 	game.shop.animate(.01,2.,false,1.,false)
 	expect(not game.shop.pavement.get_shader_parameter("rain"),"dry asphalt disables reflections")
+	expect(is_equal_approx(game.shop.moon_fog.get_shader_parameter("moisture"),.78),"dense banks persist in dry weather")
 	game.shop.animate(.01,2.,true,1.,false)
 	expect(game.shop.pavement.get_shader_parameter("rain") and game.shop.moon_fog.get_shader_parameter("moisture")==1.,"rain restores outdoor reflections and deep mist")
 	game.option("fog",false)

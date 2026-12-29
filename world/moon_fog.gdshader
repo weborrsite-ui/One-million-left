@@ -34,7 +34,7 @@ void fragment(){
  float dt=(reach-start)/float(samples);
  float jitter=fract(52.982*fract(dot(FRAGCOORD.xy,vec2(.06711,.005837))));
  vec2 wind=vec2(.006,-.003)*TIME;
- float phase=.21+.63*facing*facing+1.62*pow(facing,14.);
+ float phase=.2+.42*facing*facing+.72*pow(facing,14.);
  float transmit=1.;
  vec3 scatter=vec3(0.);
  for(int i=0;i<samples;i++){
@@ -45,8 +45,14 @@ void fragment(){
    float cloud=textureLod(clouds,drift,0.).r;
    float veil=textureLod(clouds,drift*2.7-wind*1.6,0.).r;
    float bank=smoothstep(.22,.78,.69*cloud+.31*veil);
-   float ground=exp(-h*(.74+.63*veil));
-   float density=(.010*exp(-h*.28)+ground*(.018+.152*bank))*moisture;
+   // Broad drifting banks obscure the road at eye height. The layer thins
+   // above the signs and close to the viewer so the player can still navigate.
+   float ground=exp(-h*(.48+.38*veil));
+   float ceiling=1.45+2.55*cloud+.55*veil;
+   float rolling=1.-smoothstep(ceiling-1.45,ceiling+.82,h);
+   float near_fade=smoothstep(.35,3.8,t-start);
+   float density=(.024*exp(-h*.28)+ground*(.045+.18*bank)
+                 +rolling*(.048+.145*bank))*moisture*near_fade;
    // Project a broken cloud field along the moon direction. The shop casts a long shadow.
    vec2 projected=p.xy+p.z*vec2(.268,.357);
    float gap=textureLod(clouds,projected*vec2(.127,.071)+wind*.38,0.).r;
@@ -54,11 +60,12 @@ void fragment(){
    float wall=p.z-4.;
    float shadow=step(0.,wall)*(1.-smoothstep(5.42,5.75,abs(p.x+.268*wall-1.335)))*(1.-smoothstep(3.55,3.98,p.y+.357*wall));
    float direct=(.045+.955*shaft)*(1.-shadow);
-   vec3 light=vec3(.017,.108,.174)+direct*phase*vec3(.32,.68,.89);
-   light+=vec3(.06,.27,.39)*exp(-.086*abs(p.z-16.))*ground;
+   vec3 light=vec3(.034,.15,.235)+direct*phase*vec3(.32,.68,.89);
+   light+=vec3(.07,.24,.34)*exp(-.086*abs(p.z-16.))*ground;
    float alpha=1.-exp(-density*dt);
    scatter+=transmit*alpha*light;
    transmit*=1.-alpha;
+   if(transmit<.006) break;
  }
  ALBEDO=scatter/max(.0001,1.-transmit);
  ALPHA=1.-transmit;
