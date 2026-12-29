@@ -1,5 +1,7 @@
 extends Node
 const BUS = ["Master","Music","Effects","Scare","Ambient","Voices","Dog","Steps"]
+const FOOTSTEP_TRIM_DB = -14.
+const DOOR_TRIM_DB = -14.
 const RATE = 22050
 var bank = {}
 var pool = []
@@ -116,6 +118,11 @@ func play(key,bus="Effects",pitch=1.,db=-10.):
 	p.stream = bank[key]
 	p.bus = bus
 	p.pitch_scale = pitch
+	# Apply before the mixer so existing volume preferences still work.
+	if key=="step" and bus in ["Effects","Steps"]:
+		db += FOOTSTEP_TRIM_DB
+	elif key in ["slide","door","hinge","chime"]:
+		db += DOOR_TRIM_DB
 	p.volume_db = db
 	p.play()
 	return p
