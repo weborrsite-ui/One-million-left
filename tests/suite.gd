@@ -228,6 +228,11 @@ func audio_and_scares():
 			fright.frame(fright.cue_time-.01,game.stage,sound,options)
 			expect(not fright.struck and game.stage.film.get_shader_parameter("splash")==0.,"no splash before attack")
 			fright.frame(fright.hit_time,game.stage,sound,options)
+			var face = fright.faces[fright.family][0]
+			expect(face.get_shader_parameter("atlas")==preload("res://assets/nightmares.png"),"human face atlas")
+			expect(fright.rigs[fright.family][0].position.y<-.1,"animated lower jaw")
+			expect(fright.enamel.get_shader_parameter("stain")==(0. if mild else 1.),"reduced mode clears stains")
+			expect((face.get_shader_parameter("surge")>0.)==(not mild and not options.flashes),"impact lighting respects reduced flashes")
 			expect(fright.struck and fright.attack.stream==sound.bank.jumpscare and fright.attack.bus=="Scare" and start!=fright.actor.position,"motion and impact")
 			expect((fright.accent!=null)==(not mild),"family accent only in full mode")
 			if id/4==6:

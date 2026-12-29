@@ -9,6 +9,8 @@ void vertex(){
 }
 
 void fragment(){
+ // The isolated scare stage is below the shop, outside the weather volume.
+ if(CAMERA_POSITION_WORLD.y < -50.) discard;
  vec2 uv=SCREEN_UV;
  float z=texture(scene_depth,uv).r;
  vec4 view=INV_PROJECTION_MATRIX*vec4(vec3(uv,z)*2.-1.,1.);
