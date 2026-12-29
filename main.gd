@@ -72,6 +72,7 @@ func _ready():
 	var smoke = DisplayServer.get_name()=="headless" and OS.get_cmdline_user_args().has("--smoke-test")
 	if smoke: files.folder = "user://smoke_"+str(Time.get_ticks_usec())+"_"
 	settings.initialize(files.read("prefs"))
+	get_window().mode = Window.MODE_FULLSCREEN if cfg.fullscreen else Window.MODE_WINDOWED
 	controls.setup(cfg)
 	stage.start(self)
 	stage.scene.add_child(belt)
@@ -453,6 +454,7 @@ func change(id,value):
 		cfg[id] = value
 		if id in Setting.FIELDS: cfg.preset = 4
 		if id in ["texture","model","reflection","lighting","particles","fog","en"]: must_rebuild = true
+		if id=="fullscreen": get_window().mode = Window.MODE_FULLSCREEN if value else Window.MODE_WINDOWED
 	if id in ["res","dynamic"]: settings.reduced = 0
 	settings.apply(stage)
 	audio.apply(cfg)
@@ -881,6 +883,10 @@ func back():
 
 func _input(e):
 	if mode.is_empty(): return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_F11:
+		option("fullscreen",get_window().mode!=Window.MODE_FULLSCREEN)
+		get_viewport().set_input_as_handled()
+		return
 	if binding!="" and e is InputEventKey and e.pressed and not e.echo:
 		for other in Setting.Controls.KEYS:
 			if cfg[other]==e.physical_keycode: cfg[other] = cfg[binding]
@@ -892,8 +898,7 @@ func _input(e):
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_ENTER and e.alt_pressed:
-		var fullscreen = get_window().mode==Window.MODE_FULLSCREEN
-		get_window().mode = Window.MODE_WINDOWED if fullscreen else Window.MODE_FULLSCREEN
+		option("fullscreen",get_window().mode!=Window.MODE_FULLSCREEN)
 		get_viewport().set_input_as_handled()
 		return
 	if e.is_action_pressed("pause") or (e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE and not e.echo):

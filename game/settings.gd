@@ -17,7 +17,7 @@ const SLIDERS = {
 	"text":[.85,1.25,.05]}
 var v = {"version":1,"fr":false,"en":false,"preset":2,"shake":true,"blur":false,"brightness":1.12,"contrast":1.04,"counter":false,"dynamic":false,
 	"mouse":1.,"sensitivity":1.,"fov":72,"invert":false,"toggle":false,
-	"text":1.,"mild":false,"flashes":true,"symbols":true,"latest":0}
+	"text":1.,"fullscreen":false,"mild":false,"flashes":true,"symbols":true,"latest":0}
 var reduced = 0
 var elapsed = 0.
 var good = 0
