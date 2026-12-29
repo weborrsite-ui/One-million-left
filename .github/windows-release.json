@@ -4,5 +4,6 @@
   "head_sha": "c7b0ccc50376c1a04cd018e0435765e1cb55ad50",
   "archive_sha256": "6d5a6bc2b3cfedbd1edd576f425058f6a9e5c3e9944004bedc0427d3e2eed250",
   "publish_prerelease": true,
-  "release_target": "verified_manifest_commit"
+  "release_target": "verified_manifest_commit",
+  "change": "F11 fullscreen toggle and saved Graphics setting"
 }
