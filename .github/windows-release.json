@@ -1,9 +1,9 @@
 {
-  "tag": "v0.9.11",
-  "run": 52538521207,
-  "head_sha": "83a2a73f9f58027a7dc306674088041c591c67f6",
-  "archive_sha256": "f579dee983e1ebca9c55fb5ef8f78d05c7af71b0540e808727e218bd2847a150",
+  "tag": "v0.9.12",
+  "run": 52589588016,
+  "head_sha": "a163621f8000a2ff1b9e34165da4206861875b04",
+  "archive_sha256": "5866f078a226ef687cef2e45b53838c1161e2dfd5a7badda71ceb839fd38b9cf",
   "publish_prerelease": true,
   "release_target": "verified_manifest_commit",
-  "change": "Continuous customer flow and direct resume from older shift saves"
+  "change": "Textured customer faces and shared fear response"
 }
