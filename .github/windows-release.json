@@ -1,9 +1,9 @@
 {
-  "tag": "v0.9.13",
-  "run": 52590749112,
-  "head_sha": "38999461d0155e52571cc0ed23ed5d01b4af08ca",
-  "archive_sha256": "56972552e5fb40443fcbc37098500c342bedcf8e4545ff1190ff1e5149a64b5c",
+  "tag": "v0.9.14",
+  "run": 52593482102,
+  "head_sha": "2e40dd95cece150c0e016d0b47b28c745b47951a",
+  "archive_sha256": "8ca5c2e28ec4d28d77bfa424bd4135686ff7146ef0e9b7bdb4f49bd60ad98710",
   "publish_prerelease": true,
   "release_target": "verified_manifest_commit",
-  "change": "Quieter player and customer footsteps, doors and shop bell"
+  "change": "Quieter rain and synchronized jumpscare audio"
 }
