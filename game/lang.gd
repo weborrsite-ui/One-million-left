@@ -1,6 +1,13 @@
 extends RefCounted
 
 const FR = {
+	"Turn on the lights": "Allume la lumière",
+	"Clean the floor": "Nettoie le sol",
+	"Read Dad’s note": "Lis le mot de papa",
+	"Serve the first customer": "Sers le premier client",
+	"Lights on": "Allumer",
+	"Take broom": "Prendre le balai",
+	"Sweep": "Balayer",
 	"Quit game": "Quitter le jeu",
 	"Route 13   /   Last service 31 years ago": "Ligne 13   /   Dernier départ il y a 31 ans",
 	"REPLACE SAVE?": "REMPLACER LA SAUVEGARDE ?",

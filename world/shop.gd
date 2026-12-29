@@ -7,6 +7,7 @@ var sight_heights = {}
 var points = {}
 var bowl_contents = {}
 var lamps = []
+var ceiling_tubes
 var door
 var dust
 var rain
@@ -62,13 +63,14 @@ func build(settings):
 	sign_text(self,"NACHTMARKT",Vector3(.44,2.21,-5.89),.49,"d79363")
 	for i in range(-4,ceili(right),2):
 		box(self,Vector3(i,3.56,-1),Vector3(.05,.07,10),METAL)
+	ceiling_tubes = group(self)
 	for x in range(-3,ceili(right),4):
 		for z in [-4,1]:
 			box(self,Vector3(x,3.43,z),Vector3(2.1,.14,.49),METAL)
 			for k in [-.13,.13]:
 				if k>0 and x==1:
 					continue
-				box(self,Vector3(x,3.34,z+k),Vector3(1.98,.06,.085),"!bbcec7")
+				box(ceiling_tubes,Vector3(x,3.34,z+k),Vector3(1.98,.06,.085),"!bbcec7")
 	for p in [Vector3(3.2,2.8,1.75),Vector3(-3,2.75,-1.8),Vector3(2,2.89,-4.5),Vector3(-2,2.7,-8),Vector3(4,2.7,-8)]:
 		var l = lamp(self,p,"fff2da" if p.x>0 else "b2e2f1",1.,6.3)
 		lamps.append(l)
@@ -88,6 +90,7 @@ func build(settings):
 		var p = Vector3(rng.randf_range(-1.9,1.9),rng.randf_range(.2,3.3),-5.905)
 		box(self,p,Vector3(.014,rng.randf_range(.15,.55),.012),"40382e").rotation.z = rng.randf_range(-.8,.8)
 	batch(self)
+	batch(ceiling_tubes)
 	batch(dust)
 	batch(outside)
 	update_visuals()
@@ -351,6 +354,7 @@ func animate(dt,t,wet,power,open):
 		pavement.set_shader_parameter("rain",wet)
 	rain.visible = wet
 	rain.position.y = -fmod(t*7.,7.)
+	ceiling_tubes.visible = power>0.
 	for l in lamps:
 		l.light_energy = (1.025)*power
 

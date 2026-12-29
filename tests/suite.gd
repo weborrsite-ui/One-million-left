@@ -44,6 +44,15 @@ func logic():
 		expect((Indicator.effect(id,false)>=0)==(Indicator.channel(id)=="body"),"direct isolation")
 	var seen = {}
 	var scares = {}
+	var practice = Run.new()
+	practice.start({},42)
+	practice.s.tutorial = 2
+	practice.spawn()
+	practice.s.customer.ready = true
+	practice.s.equipped = true
+	expect(practice.shoot()=="fine" and practice.s.tutorial==2,"wrong decision cannot finish tutorial")
+	practice.spawn()
+	expect(practice.s.customer.id==-1,"practice remains safe until first sale")
 	var initial = r.s.cash
 	for i in 30000:
 		r.s.visits = 700
@@ -387,7 +396,7 @@ func test():
 	expect(game.mode=="play","skip button")
 	game.play()
 	for i in 120: game._process(.1)
-	expect(game.run.s.customer.is_empty() and game.run.s.tutorial==0,"no queue before reading")
+	expect(game.run.s.customer.is_empty() and game.run.s.tutorial==Run.LIGHT,"no queue before reading")
 	# The nearest arrow fades as it passes under the player.
 	expect(game.trail.arrows.filter(func(arrow): return arrow.visible).size()>=7,"visible tutorial trail")
 	aim(game.trail.NOTE)
@@ -396,6 +405,35 @@ func test():
 	for i in 33: game._process(.05)
 	Input.action_release("forward")
 	expect(game.controls.pos.z< -4.25,"arrow path is walkable")
+	aim(game.trail.NOTE)
+	expect(game.contact=="" and game.shop.lamps[0].light_energy==0,"dark shop and note locked")
+	expect(game.ui.task.text=="Turn on the lights" and game.ui.task_lines[3].visible,"four tasks")
+	expect(game.ui.task.get_theme_font_size("font_size")>game.ui.task_lines[1].get_theme_font_size("font_size"),"current objective is larger")
+	aim(game.trail.SWITCH)
+	press_key(KEY_E)
+	game._process(.05)
+	expect(game.shop.lamps[0].light_energy>0 and latest_audio("breaker","Effects"),"switch powers shop")
+	expect(game.ui.task.text=="Clean the floor" and not game.ui.task_lines[3].visible,"remove completed task")
+	expect(not game.run.sweep(0),"broom required")
+	game.controls.pos = Vector3(4.5,1.58,-4.64)
+	aim(game.trail.BROOM)
+	click_primary()
+	expect(game.run.s.broom,"pick up broom")
+	for i in Run.MUD.size():
+		game.controls.pos = Run.MUD[i]+Vector3(0,1.572,-1.15)
+		aim(Run.MUD[i])
+		press_key(KEY_E)
+		expect(latest_audio("sweep","Effects") and not game.run.sweep(i),"sweep once")
+		for frame in 8: game._process(.1)
+		expect(not game.trail.stains[i].visible,"mud removed")
+		if i==0:
+			game.pause()
+			game.quit_to_menu()
+			game.resume_last()
+			game._process(.1)
+			expect(game.run.s.broom and game.run.s.swept==[0] and game.ui.task.text.ends_with("1/3"),"resume mid-clean")
+	expect(game.run.s.tutorial==0 and not game.run.s.broom and game.run.s.customer.is_empty(),"cleaning complete")
+	game.controls.pos = Vector3(2.62,1.58,-4.44)
 	aim(game.trail.NOTE)
 	expect(game.ui.prompt.text.contains("Read"),"read prompt")
 	for line in [game.ui.prompt,game.ui.caption,game.ui.message,game.ui.task]:
@@ -433,7 +471,7 @@ func test():
 		for j in 4: game._process(.1)
 	expect(game.mode=="play" and game.run.s.served==1 and game.run.s.tutorial==3 and game.belt.packages.is_empty(),"sale")
 	expect(latest_audio("drawer","Effects"),"cash drawer")
-	expect(game.run.s.cash==balance+payment and game.ui.task.text.is_empty(),"exact price and tutorial complete")
+	expect(game.run.s.cash==balance+payment and game.ui.task.text.is_empty() and game.ui.task_lines.all(func(row): return not row.visible),"exact price and tutorial complete")
 	game.controls.pos = Vector3(4.58,1.58,-.62)
 	aim(game.dog.position+Vector3.UP*.38)
 	expect(game.contact=="dog" and game.ui.prompt.visible and game.ui.prompt.text=="Hapsi","name only over dog")

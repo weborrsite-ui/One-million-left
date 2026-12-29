@@ -1,4 +1,7 @@
 extends RefCounted
+const LIGHT = -2
+const CLEAN = -1
+const MUD = [Vector3(4.44,.008,-3.61),Vector3(2.84,.008,-2.14),Vector3(3.96,.008,-.53)]
 const DOG_NAME = "Hapsi"
 const Economy = preload("res://game/economy_config.gd")
 const Mail = preload("res://game/mail.gd")
@@ -11,7 +14,7 @@ func start(profile,seed_value=0):
 	if seed_value: rng.seed = seed_value
 	else: rng.randomize()
 	s = {"version":1,"profile":profile.duplicate(),"cash":Economy.START,"lives":3,"time":0.,"shift":1,
-		"tutorial":0,"equipped":false,"earned":0,"sales":0,"spent":0,"served":0,"caught":0,"missed":0,"mistakes":0,
+		"tutorial":LIGHT,"broom":false,"swept":[],"equipped":false,"earned":0,"sales":0,"spent":0,"served":0,"caught":0,"missed":0,"mistakes":0,
 		"best":Economy.START,"shifts":0,"visits":0,"food":1,"water":1,
 		"status":"active","million":false,"story":0,"customer":{},"gap":.45,"last_scare":-1,"scare_source":-1,
 		"hound_seen":false,"radio_heard":false,"perch":-1,"next_perch":79.,"perch_until":0.,
@@ -43,6 +46,22 @@ func level():
 
 func active():
 	return s.get("status","") in ["active","endless"]
+
+func switch_on():
+	if s.tutorial==LIGHT: s.tutorial = CLEAN
+
+func take_broom():
+	if s.tutorial==CLEAN:
+		s.broom = true
+		s.equipped = false
+
+func sweep(index):
+	if s.tutorial!=CLEAN or not s.broom or index<0 or index>=MUD.size() or index in s.swept: return false
+	s.swept.append(index)
+	if s.swept.size()==MUD.size():
+		s.tutorial = 0
+		s.broom = false
+	return true
 
 func read_note():
 	if s.tutorial==0: s.tutorial = 1
@@ -137,7 +156,7 @@ func _finish(shot):
 	s.cash += income
 	s.visits += 1
 	s.customer = {}
-	s.tutorial = 3
+	if s.tutorial!=2 or outcome=="sale": s.tutorial = 3
 	s.equipped = false
 	s.best = maxi(s.best,s.cash)
 	s.story = Mail.chapter(s.best)

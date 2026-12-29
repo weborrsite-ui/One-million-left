@@ -29,6 +29,8 @@ var health
 var shift
 var caption
 var task
+var task_lines = []
+var goals = []
 var direction
 var aim_marks
 var slot_button
@@ -331,7 +333,7 @@ func display(line,copy):
 	if line.text==copy: return
 	line.text = copy
 	var width = line.get_theme_font("font").get_string_size(copy,HORIZONTAL_ALIGNMENT_LEFT,-1,line.get_theme_font_size("font_size")).x
-	var limit = 546. if line==task else 650. if line==caption else 604.
+	var limit = 650. if line==caption else 604.
 	line.size = Vector2(minf(width+8.,limit),0.)
 	line.position.x = (size.x-line.size.x)*.5
 
@@ -359,7 +361,17 @@ func hud():
 	prompt = banner(220,h*.5+48,15,WHITE)
 	message = banner(600,120,18,MINT)
 	caption = banner(640,h-196,20,WHITE)
-	task = banner(546,45,17,Color("ffdb93"))
+	goals = [t("Mach das Licht an","Turn on the lights"),t("Putz den Boden","Clean the floor"),t("Lies Papas Zettel","Read Dad’s note"),t("Bedien den ersten Kunden","Serve the first customer")]
+	task_lines.clear()
+	var y = 27.
+	for i in goals.size():
+		var row = banner(490,y,25 if i==0 else 17,WHITE if i==0 else Color("cdc9bf"))
+		row.position.x = w-531
+		row.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if i==0: row.add_theme_font_override("font",BOLD)
+		task_lines.append(row)
+		y += (38 if i==0 else 25)*f
+	task = task_lines[0]
 	direction = preload("res://ui/trail_pointer.gd").new()
 	direction.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(direction)
@@ -382,7 +394,6 @@ func hud():
 			glyph(self,"frame",at+Vector2(10,11),Vector2(52,52),Color("84959022"))
 			rect(self,at+Vector2(32,36),Vector2(9,2),Color("637170"))
 	set_equipped(game.run.s.equipped)
-	label(Vector2(w-288,39),game.key("pause")+"   /   Pause",15,DIM,TEXT,235,2)
 	counter()
 
 func set_equipped(armed):
@@ -391,7 +402,7 @@ func set_equipped(armed):
 	slot_button.add_theme_stylebox_override("normal",style)
 	slot_button.add_theme_stylebox_override("hover",style)
 
-func update_hud(s,context,notice,subtitle,hint):
+func update_hud(s,context,notice,subtitle):
 	coin.text = game.euro(s.cash)
 	for i in 3: health[i].modulate = Color.WHITE if i<s.lives else Color("3c565b")
 	shift.text = t("SCHICHT ","SHIFT ")+str(s.shift)+"    /    "+("%.2f" % (maxi(s.cash,0)*.0001))+" %   ·   1 M"
@@ -401,10 +412,17 @@ func update_hud(s,context,notice,subtitle,hint):
 	display(prompt,context)
 	display(message,notice)
 	display(caption,subtitle)
-	display(task,hint)
+	var first = 4 if s.tutorial>=3 else mini(3,s.tutorial+2)
+	for i in task_lines.size():
+		var row = task_lines[i]
+		var copy = goals[first+i] if first+i<goals.size() else ""
+		if i==0 and s.tutorial==-1 and s.broom:
+			copy += "   %d/%d" % [s.swept.size(),game.Run.MUD.size()]
+		row.visible = not copy.is_empty()
+		if row.text!=copy: row.text = copy
 	direction.visible = false
 	if s.tutorial<2:
-		var point = game.trail.NOTE if s.tutorial==0 else Vector3(3.47,1.3,1.53)
+		var point = game.trail.waypoint(s,game.controls.pos)
 		direction.track(game.stage.eye,point,size)
 
 func character(profile):

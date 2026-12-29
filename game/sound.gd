@@ -39,7 +39,7 @@ func init(options):
 	for kind in 4: make_impact(kind)
 	apply(options)
 	music.play()
-	for params in [["hum",50,2.,.09],["wind",81,2.,.67],["fridge",92,1.,.11],["chime",880,.7,0.],["step",101,.17,.58],["growl",84,.55,.31],["bark",330,.21,.23],["scan",1175,.12,0.],["static",200,.43,1.],["voice",153,.53,.12],["knock",86,.29,.2]]:
+	for params in [["breaker",240,.2,.44],["sweep",88,.62,.97],["hum",50,2.,.09],["wind",81,2.,.67],["fridge",92,1.,.11],["chime",880,.7,0.],["step",101,.17,.58],["growl",84,.55,.31],["bark",330,.21,.23],["scan",1175,.12,0.],["static",200,.43,1.],["voice",153,.53,.12],["knock",86,.29,.2]]:
 		synth(params[0],params[1],params[2],params[3])
 	for key in ["hum","wind","rain","fridge"]:
 		var p = AudioStreamPlayer.new()
@@ -74,6 +74,12 @@ func synth(key,freq,duration,noise):
 		smooth = lerpf(smooth,hiss,.052)
 		if key in ["wind","growl","knock"]: hiss = 3.*smooth
 		match key:
+			"breaker":
+				env = exp(-48.*fmod(t,.09))*(1.-u)
+				pitch *= 1.6-u
+			"sweep":
+				env = pow(absf(sin(TAU*u)),1.4)*(.95-.38*u)
+				hiss = .32*hiss+2.6*smooth
 			"voice":
 				pitch *= .83+.22*sin(t*34)+.17*sin(t*13)
 				env = (.7+.26*sin(t*56))*minf(1.,u*44)*minf(1.,(1.-u)*18)

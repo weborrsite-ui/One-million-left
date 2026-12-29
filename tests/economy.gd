@@ -12,11 +12,14 @@ func _initialize():
 		for trial in trials:
 			var run = Run.new()
 			run.start({},trial+83)
+			run.switch_on()
+			run.take_broom()
+			for i in Run.MUD.size(): run.sweep(i)
 			run.read_note()
 			run.reached_till()
 			var r = RandomNumberGenerator.new()
 			r.seed = trial+96
-			var seconds = 28.
+			var seconds = 62.
 			var examine = r.randf_range(8.,13.)
 			while run.active() and run.s.visits<4000:
 				var s = run.s

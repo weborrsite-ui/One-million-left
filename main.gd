@@ -780,7 +780,15 @@ func aimed(at,dims,reach):
 func context():
 	target_index = -1
 	if not is_instance_valid(shop): return ""
-	if aimed(trail.NOTE,Vector3(1.,1.24,.11),2.35): return "note"
+	if run.s.tutorial==Run.LIGHT and aimed(trail.SWITCH,Vector3(.4,.51,.22),2.3): return "switch"
+	if run.s.tutorial==Run.CLEAN:
+		if not run.s.broom and aimed(trail.BROOM,Vector3(.59,1.72,.38),2.4): return "broom"
+		if run.s.broom and trail.sweep_time<=0:
+			for i in Run.MUD.size():
+				if i not in run.s.swept and aimed(Run.MUD[i],Vector3(1.34,.1,1.14),2.8):
+					target_index = i
+					return "sweep"
+	if run.s.tutorial>=0 and aimed(trail.NOTE,Vector3(1.,1.24,.11),2.35): return "note"
 	if controls.pos.z<1.23 and aimed(shop.points.monitor,Vector3(.9,.74,.27),2.53):
 		return "monitor"
 	if is_instance_valid(npc) and npc.at_till:
@@ -795,31 +803,18 @@ func context():
 	if aimed(dog.position+Vector3.UP*.38,Vector3(.96,.93,1.08),2.58): return "dog"
 	return ""
 
-func tutorial_hint():
-	match run.s.tutorial:
-		0:
-			if contact=="note": return t("Lies Papas Zettel.","Read Dad’s note.")
-			if controls.pos.z>-.7:
-				var keys = key("forward")+key("left")+key("back")+key("right")
-				return keys+t(" zum Laufen. Folge den Pfeilen."," to move. Follow the arrows.")
-			return t("Folge den Pfeilen zum Zettel.","Follow the arrows to the note.")
-		1: return t("Geh hinter die Kasse.","Go behind the counter.")
-		2:
-			if not is_instance_valid(npc) or not npc.at_till:
-				return t("Warte, bis die Ware auf dem Band liegt.","Wait for the items to land on the belt.")
-			var done = run.s.customer.scanned.size()
-			return t("Artikel anklicken   %d / 3","Click each item   %d / 3") % done
-	return ""
-
 func hud():
 	contact = context()
-	belt.highlight(target_index)
+	belt.highlight(target_index if contact=="scan" else -1)
 	var hint = ""
 	match contact:
+		"switch": hint = key("use")+" · "+t("Licht an","Lights on")
+		"broom": hint = key("use")+" · "+t("Besen nehmen","Take broom")
+		"sweep": hint = key("use")+" · "+t("Fegen","Sweep")
 		"note": hint = key("use")+" · "+t("Lesen","Read")
 		"monitor": hint = key("use")+" · "+t("Kameras","CCTV")
 		"dog": hint = run.s.profile.dog
-	ui.update_hud(run.s,hint,notice if elapsed<notice_until else "",subtitle if elapsed<subtitle_until else "",tutorial_hint())
+	ui.update_hud(run.s,hint,notice if elapsed<notice_until else "",subtitle if elapsed<subtitle_until else "")
 
 func equip(value):
 	audio.play("latch","Effects",.68 if value else .96,-13.)
@@ -835,10 +830,24 @@ func action(id):
 		"run":
 			if cfg.toggle: controls.running = not controls.running
 		"pistol","prev","next":
-			equip(not run.s.equipped)
+			if not run.s.broom and trail.sweep_time<=0: equip(not run.s.equipped)
 		"use","primary":
 			var focus = context()
 			match focus:
+				"switch","broom","sweep":
+					if focus=="switch":
+						run.switch_on()
+						audio.play("breaker","Effects",1.,-6.)
+					elif focus=="broom":
+						if run.s.equipped: equip(false)
+						run.take_broom()
+						audio.play("latch","Effects",.8,-13.)
+					elif run.sweep(target_index):
+						trail.sweeping = target_index
+						trail.sweep_time = .62
+						audio.play("sweep","Effects",randf_range(.96,1.04),-7.)
+					save()
+					hud()
 				"note": read_note()
 				"monitor": switch_camera(1)
 				"scan":
@@ -1074,7 +1083,8 @@ func _process(delta):
 			ambush(family)
 			return
 	if mode in ["scare","shot"]: result_frame(dt)
-	trail.update(s.tutorial if mode=="play" else 3,elapsed,controls.pos)
+	if slot: trail.chores(s,dt,stage.eye,mode=="play")
+	trail.update(s.tutorial if mode=="play" else 3,elapsed,controls.pos,trail.waypoint(s,controls.pos))
 	if mode in ["intro","loss"]: movie(dt)
 	if mode=="home":
 		menu_shot()
@@ -1100,6 +1110,7 @@ func _process(delta):
 	if s.event==1 and playing: power = .45 if cfg.flashes else .08
 	if s.event==3 and playing and not cfg.flashes: power = 1.65 if fmod(elapsed,6.)<.28 else 1.
 	var wet = not slot or s.event in [2,3] or s.shift%3==1
+	if slot and s.tutorial==Run.LIGHT and not s.intro: power = 0.
 	shop.animate(dt,elapsed,wet,power,at_door)
 	audio.entrance(at_door,controls.pos.distance_to(shop.points.door),playing)
 	var cam_pos = stage.eye.position
