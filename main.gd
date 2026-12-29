@@ -1113,5 +1113,6 @@ func _process(delta):
 		if mode=="intro": Intro.reaction(dog,selection,timer)
 		if signal_id==0:
 			audio.play("growl","Dog")
+	shop.update_reflections(npc if is_instance_valid(npc) else leaving,dog)
 	if is_instance_valid(ui.fps):
 		ui.fps.text = str(Engine.get_frames_per_second())+" FPS"

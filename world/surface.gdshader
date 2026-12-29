@@ -9,6 +9,7 @@ uniform float detail = 32.;
 varying vec3 wp;
 void vertex(){ wp = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
 float hash(vec2 p){vec3 a = fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+#include "res://world/tile_trace.gdshaderinc"
 void fragment(){
  vec2 uv=pattern==2.?vec2(wp.x+wp.z,wp.y):wp.xz;
  vec2 p=floor(uv*detail)/detail;
@@ -61,10 +62,18 @@ void fragment(){
    EMISSION=glass*(window*glow+vec3(.055,.105,.17));
    shade*=1.-wetness*.44;
  }
- if(pattern==1. && wp.y<.03 && wp.z>-.3){
-   float stripe=step(.16,fract((p.x+.36*p.y)*.65));
-   float fall=smoothstep(.25,3.98,p.y);
-   EMISSION=vec3(.16,.27,.39)*fall*stripe*(.67+.33*patch);
+ if(trace_tiles && wp.y<.03 && wp.z> -5.93 && CAMERA_POSITION_WORLD.y>.02){
+   vec3 incident=normalize(wp-CAMERA_POSITION_WORLD);
+   vec2 grout=abs(fract(uv*1.62)-.5);
+   float intact=1.-smoothstep(.45,.49,max(grout.x,grout.y));
+   float wet=.6+.4*smoothstep(.2,.8,.42*patch+.28*speck+.3*grime);
+   vec2 slope=vec2(speck-.5,hash(p.yx+9.)-.5)*(.038-.024*wet);
+   vec3 ray=reflect(incident,normalize(vec3(slope.x,1.,slope.y)));
+   ray.y=max(.008,ray.y);
+   float fresnel=.62+.38*pow(1.-abs(incident.y),3.);
+   float gloss=wet*intact*(1.-.7*wear);
+   shade*=1.-.77*gloss;
+   EMISSION=bounce(wp,ray)*gloss*fresnel*1.14;
  }
  ALBEDO=base*shade;
  ROUGHNESS=.89;

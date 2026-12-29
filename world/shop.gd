@@ -1,4 +1,5 @@
 extends "res://world/kit.gd"
+const SERVICE_LIGHTS = [Vector3(3.,3.12,.54),Vector3(-.25,3.12,-4.55)]
 const METAL = "303a3e"
 const PAINTS = ["ba4e32","dfb866","538487","729059","c6824e","d6d3c5","6986ad"]
 var rng = RandomNumberGenerator.new()
@@ -21,6 +22,9 @@ var opts = {}
 var lights = []
 var outside
 var street
+var tiles
+var powered_haze = []
+var last_power = -1.
 var pavement
 var receipt
 var picture
@@ -40,8 +44,9 @@ func build(settings):
 	var cx = width/2.+left
 	var detail = [14,22,32][int(opts.get("texture",1))]
 	var wall = concrete("b5a689",.56,2,detail)
-	var floor_mat = concrete("aea48e",.46,1,detail)
-	box(self,Vector3(cx,-.052,(4+deep)/2),Vector3(width,.1,4-deep),floor_mat)
+	tiles = concrete("aea48e",.46,1,detail)
+	tiles.set_shader_parameter("trace_tiles",opts.reflection)
+	box(self,Vector3(cx,-.052,(4+deep)/2),Vector3(width,.1,4-deep),tiles)
 	box(self,Vector3(cx,3.68,(4+deep)/2),Vector3(width,.16,4-deep),concrete("666253",.41,1))
 	for x in [left,right]:
 		solid(Vector3(x,1.8,(deep+4)/2),Vector3(.19,3.65,4-deep),wall)
@@ -71,6 +76,13 @@ func build(settings):
 				if k>0 and x==1:
 					continue
 				box(ceiling_tubes,Vector3(x,3.34,z+k),Vector3(1.98,.06,.085),"!bbcec7")
+	# Two low service strips over the clear walking lanes.
+	for point in SERVICE_LIGHTS:
+		box(self,point+Vector3.UP*.075,Vector3(1.71,.12,.32),METAL)
+		for side in [-1,1]:
+			box(ceiling_tubes,point+Vector3.BACK*.085*side,Vector3(1.54,.065,.067),"!c5e1dd")
+			box(self,point+Vector3(.67*side,.276,0),Vector3(.023,.367,.023),METAL)
+		lamps.append(lamp(self,point-Vector3.UP*.16,"9cd8dc",.7,3.64))
 	for p in [Vector3(3.2,2.8,1.75),Vector3(-3,2.75,-1.8),Vector3(2,2.89,-4.5),Vector3(-2,2.7,-8),Vector3(4,2.7,-8)]:
 		var l = lamp(self,p,"fff2da" if p.x>0 else "b2e2f1",1.,6.3)
 		lamps.append(l)
@@ -348,8 +360,25 @@ func update_visuals():
 	for l in lights:
 		l.visible = opts.get("lighting",1)>0 or absf(l.position.z)<6
 
+func update_reflections(customer,pet):
+	if not opts.reflection: return
+	var hidden = Vector3(0,-50,0)
+	var person = is_instance_valid(customer) and customer.is_visible_in_tree()
+	tiles.set_shader_parameter("shopper",customer.body.global_position+Vector3.UP*1.08 if person else hidden)
+	tiles.set_shader_parameter("shopper_head",customer.face.global_position if person and customer.face.visible and customer.face.scale.y>.01 else hidden)
+	var companion = is_instance_valid(pet) and pet.is_visible_in_tree()
+	tiles.set_shader_parameter("pet",pet.torso.global_position if companion else hidden)
+	tiles.set_shader_parameter("pet_head",pet.head.global_position if companion else hidden)
+
 func animate(dt,t,wet,power,open):
+	if power!=last_power:
+		last_power = power
+		tiles.set_shader_parameter("circuit",power)
+		for beam in powered_haze:
+			beam.visible = power>0.
+			beam.material_override.set_shader_parameter("circuit",power)
 	door.position.x = move_toward(door.position.x,1.94 if open else 0.,dt*3.)
+	if opts.reflection: tiles.set_shader_parameter("door_x",door.position.x)
 	if rain.visible!=wet:
 		pavement.set_shader_parameter("rain",wet)
 	rain.visible = wet
@@ -372,8 +401,8 @@ func shaft(top:Vector3, bottom:Vector3, width:float, color:String, energy:float)
 	cylinder.top_radius = .14
 	cylinder.bottom_radius = width
 	cylinder.height = top.distance_to(bottom)
-	cylinder.cap_top = false
-	cylinder.cap_bottom = false
+	cylinder.cap_top = true
+	cylinder.cap_bottom = true
 	var node = MeshInstance3D.new()
 	node.mesh = cylinder
 	node.position = (top+bottom)*.5
@@ -383,11 +412,21 @@ func shaft(top:Vector3, bottom:Vector3, width:float, color:String, energy:float)
 	haze.shader = preload("res://world/haze.gdshader")
 	haze.set_shader_parameter("tint",Color(color))
 	haze.set_shader_parameter("strength",energy)
+	haze.set_shader_parameter("radius",width)
+	haze.set_shader_parameter("length_m",cylinder.height)
+	haze.set_shader_parameter("samples",16 if opts.lighting==2 else 10)
 	node.material_override = haze
 	add_child(node)
+	return node
 
 func add_haze():
 	if not opts.fog or opts.lighting==0: return
+	for x in [-3.,1.,5.]:
+		for z in [-4.,1.]:
+			powered_haze.append(shaft(Vector3(x,3.32,z),Vector3(x-.27,.01,z+.15),1.72,"b2d8d0",.105))
+	for point in SERVICE_LIGHTS:
+		powered_haze.append(shaft(point,point+Vector3(-.47,-3.11,-.66),1.52,"96e1ea",.24))
+	shaft(Vector3(4.53,1.76,-2.16),Vector3(3.42,.03,-2.06),1.23,"ffad58",.18)
 	shaft(Vector3(2.42,2.78,-9.66),Vector3(2.42,0,-10.54),1.85,"83eaff",.32)
 	for x in [15.34,21.88]:
 		for z in [2.81,7.91]:
@@ -399,5 +438,5 @@ func add_haze():
 	for x in [-2.4,-.14,4.72]:
 		shaft(Vector3(x,2.77,4.8),Vector3(x,.12,5.33),1.35,"ffcf93",.2)
 	for x in [-3.35,-1.7,1.95,3.54]:
-		shaft(Vector3(x,2.31,3.95),Vector3(x-.85,.02,.57),.88,"86cdff",.118)
+		shaft(Vector3(x,2.31,3.95),Vector3(x-.85,.02,.57),.88,"86cdff",.26)
 	shaft(Vector3(-16,2.66,24.64),Vector3(-16,.04,24.24),1.68,"84efff",.37)
