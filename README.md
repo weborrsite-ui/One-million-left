@@ -1,6 +1,6 @@
 # ONE MILLION LEFT
 
-**Alpha 0.9.4 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
+**Alpha 0.9.5 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
 
 Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern haben dir die Schlüssel zu ihrem alten Laden überlassen. Nachts kommen Kunden, die sich nur durch ein einziges unmögliches Zeichen verraten.
 
@@ -8,7 +8,7 @@ Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern hab
 
 ## Windows-Download
 
-[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.4/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.4/SHA256SUMS)
+[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.5/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.5/SHA256SUMS)
 
 Die EXE enthält alle Spieldaten. Du kannst sie direkt starten und offline spielen. Windows kann bei der unsignierten Datei einen unbekannten Herausgeber melden. Das Spiel nutzt drei lokale Speicherplätze im Ordner `%APPDATA%\Godot\app_userdata\ONE MILLION LEFT`. Es braucht weder ein Konto noch eine Installation.
 
@@ -19,7 +19,7 @@ Jumpscares treten auf, wenn du eine Anomalie triffst, ihren Einkauf abschließt 
 
 ## Vor der ersten Schicht
 
-Wähle oben rechts über die Flaggen Deutsch, Englisch oder Französisch. Die Sprache kannst du später im Pausenmenü wechseln. Die Dialoge erscheinen als Text mit stilisierten Lauten.
+Wähle oben rechts über die Flaggen Deutsch, Englisch oder Französisch. Die Sprache kannst du später im Pausenmenü wechseln. Untertitel erscheinen nur in den Zwischensequenzen. Im Laden hörst du Stimmen und Geräusche ohne Texteinblendungen.
 
 | Figur erstellen | Hund auf dem Parkplatz wählen |
 |---|---|
@@ -77,7 +77,7 @@ Bei einem neuen Spiel stehen oben rechts die offenen Aufgaben. Die größte Zeil
 1. Schalte das Licht links neben Papas Zettel an. Nimm den Besen hinten neben den Kühlschränken und fege die drei großen Schlammflecken weg. Der Fortschritt wird nach jedem Fleck gespeichert. Lies danach Papas Zettel an der Rückwand.
 2. Folge der Spur zurück hinter die Kasse. Der erste Kunde ist ein Mensch. Er legt Milch, Brot und Kaffee auf das Band.
 3. Ziele auf einen Artikel. Die weiße Umrandung zeigt die Auswahl. Klicke oder drücke **E**, um ihn zu scannen. Die Reihenfolge ist frei. Mit dem letzten Artikel wird der Einkauf bezahlt.
-4. Ab jetzt bist du auf dich gestellt. Du kannst dir Zeit nehmen. Die Kameras erreichst du am Monitor neben dem Band, die Uhr steht direkt an der Kasse. Kunden sprechen von selbst. Achte auch auf den Hund.
+4. Ab jetzt bist du auf dich gestellt. Du kannst dir Zeit nehmen. Die Kameras erreichst du am Monitor neben dem Band, die Uhr steht direkt an der Kasse. Kunden sprechen von selbst. Achte auf kurze, exakt wiederholte Laute und den Rhythmus der Lippenbewegungen. Achte auch auf den Hund.
 5. Eine Anomalie hat genau ein unmögliches Merkmal. Sprich sie nicht an und scanne ihren Einkauf nicht. Wähle die Pistole in Fach 1, richte den Punkt an der Kasse auf die Anomalie und schieße mit Linksklick oder **E**. Auf den kurzen Schreckmoment folgt bei einem Treffer ein heller Bestätigungston.
 
 ![Auf dem Kassenband ist das Brot weiß umrandet.](.github/screens/belt.png)
@@ -115,13 +115,13 @@ bash scripts/test.sh
 bash scripts/build.sh
 ```
 
-Der [GitHub-Actions-Lauf für 0.9.4](https://github.com/weborrsite-ui/One-million-left/actions/runs/52517259217) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52517259217/artifacts/18143191402) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
+Der [GitHub-Actions-Lauf für 0.9.5](https://github.com/weborrsite-ui/One-million-left/actions/runs/52517996228) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52517996228/artifacts/18143506296) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
 
-4.071 Prüfungen decken unter anderem die drei Intro-Stimmen, das Anheben des Schlüsselbunds, Hapsis Weg zum Zettel, die Aufgabenliste, das Licht, das Fortsetzen beim Fegen, Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickdauer, Sichtblockaden und die Rückkehr zur Nachtsicht, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
+4.270 Prüfungen decken unter anderem die Stimmwiederholungen, die Anzeige an der Kasse, die drei Intro-Stimmen, das Anheben des Schlüsselbunds, Hapsis Weg zum Zettel, die Aufgabenliste, das Licht, das Fortsetzen beim Fegen, Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickdauer, Sichtblockaden und die Rückkehr zur Nachtsicht, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
 
 Die Wirtschaftssimulation rechnet mit 8 bis 13 Sekunden Beobachtung, 1,6 Sekunden pro Scan und 0,4 % Fehlalarmen bei Menschen. Bei 0,3 % übersehenen Anomalien erreichten 76 von 80 Läufen das Ziel. Die erfolgreichen Läufe dauerten im Mittel 9,30 Stunden bei 24,6 % Verkaufsanteil. Bei 1 % übersehenen Anomalien waren 36 von 80 Läufen erfolgreich. Die Werte hängen stark von Spieltempo und Fehlerquote ab. Die angestrebten 8 bis 10 Stunden müssen in echten Durchläufen überprüft werden.
 
-Die Bilder zeigen das Intro in 0.9.4, den Schichtbeginn in 0.9.3 und weitere Szenen aus 0.8.0 unter Linux. Für 0.9.4 sind die Abläufe automatisiert geprüft. Eine Sicht- und Hörprobe der neuen Angriffe auf Windows steht noch aus. Längere Tests auf verschiedenen Windows-Grafikkarten und Messungen der Bildrate stehen aus. Die Kollisionen des Begleiters, Gesten und Laufwege sind vereinfacht. Eigene Spiegel- oder Schattenkategorien sind nicht enthalten.
+Die Bilder zeigen das Intro in 0.9.4, den Schichtbeginn in 0.9.3 und weitere Szenen aus 0.8.0 unter Linux. Für 0.9.5 sind die Abläufe automatisiert geprüft. Eine Sicht- und Hörprobe der neuen Angriffe auf Windows steht noch aus. Längere Tests auf verschiedenen Windows-Grafikkarten und Messungen der Bildrate stehen aus. Die Kollisionen des Begleiters, Gesten und Laufwege sind vereinfacht. Eigene Spiegel- oder Schattenkategorien sind nicht enthalten.
 
 ## Herkunft und Lizenzen
 
