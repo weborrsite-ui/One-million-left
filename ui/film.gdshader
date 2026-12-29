@@ -1,4 +1,5 @@
 shader_type canvas_item;
+uniform bool full_precision=false;
 uniform float grain = .04;
 uniform float lines = .06;
 uniform float warp = .001;
@@ -26,7 +27,7 @@ void fragment(){
  // Sample the 3D layer on a fixed retro grid. Keep the HUD at native resolution.
  vec2 grid = vec2(504. * TEXTURE_PIXEL_SIZE.y/TEXTURE_PIXEL_SIZE.x,504.);
  grid = min(grid,1./TEXTURE_PIXEL_SIZE);
- uv = (floor(uv*grid)+.5)/grid;
+ if(!full_precision) uv = (floor(uv*grid)+.5)/grid;
  if(panic>0.) {
    float strip=fract(sin(floor(uv.y*34.)+floor(TIME*19.))*3429.279);
    uv.x+=step(.83,strip)*(strip-.91)*.41*panic;
@@ -64,7 +65,7 @@ void fragment(){
    float drop=step(.73,n*.15+paint*splash);
    c=mix(c,vec3(.39+.17*rand,.028,.049),(.55*paint+.37*drop)*splash);
  }
- c=floor(c*48.+.5)/48.;
+ if(!full_precision) c=floor(c*48.+.5)/48.;
  if(trail>0.0001) c=(c*2.+texture(TEXTURE,uv+vec2(trail,0)).rgb+texture(TEXTURE,uv-vec2(trail,0)).rgb)*.25;
  if(feed>0.) {
    float grey=dot(c,vec3(.3,.55,.15));

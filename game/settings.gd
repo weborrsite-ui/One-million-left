@@ -44,10 +44,12 @@ func apply(stage):
 	stage.resize_view(v.res-reduced)
 	stage.eye.far = v.distance
 	stage.env.fog_enabled = v.fog
+	stage.env.fog_density = .006 if v.lighting>0 else .017
+	stage.film.set_shader_parameter("full_precision",v.lighting==2)
 	stage.sun.shadow_enabled = v.shadow>0
 	stage.sun.directional_shadow_max_distance = 13 if v.shadow==1 else 28
 	stage.msaa_3d = [0,2,4].find(v.aa)
-	for pair in [["light",v.brightness],["contrast",v.contrast],["grain",.054 if v.grain else 0.],["lines",.07 if v.vhs else 0.],["warp",.0012 if v.warp else 0.]]:
+	for pair in [["light",v.brightness],["contrast",v.contrast],["grain",(.018 if v.lighting==2 else .054) if v.grain else 0.],["lines",.07 if v.vhs else 0.],["warp",.0012 if v.warp else 0.]]:
 		stage.film.set_shader_parameter(pair[0],pair[1])
 
 func adapt(stage,dt):

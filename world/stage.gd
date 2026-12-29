@@ -15,9 +15,9 @@ func start(root):
 	add_child(scene)
 	scene.add_child(eye)
 	scene.add_child(sun)
-	sun.rotation_degrees = Vector3(-48,-34,0)
+	sun.rotation_degrees = Vector3(-19.,165.,0)
 	sun.light_energy = 0.26
-	sun.light_color = Color("99b8cf")
+	sun.light_color = Color("7bc8ff")
 	eye.current = true
 	eye.near = 0.035
 	env.background_mode = Environment.BG_SKY
@@ -31,7 +31,7 @@ func start(root):
 	env.ambient_light_color = Color("a6c1d6")
 	env.ambient_light_energy = .41
 	env.fog_enabled = true
-	env.fog_light_color = Color("203044")
+	env.fog_light_color = Color("0c2940")
 	env.fog_density = .017
 	eye.environment = env
 	root.add_child(screen)

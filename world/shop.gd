@@ -22,6 +22,8 @@ var opts = {}
 var lights = []
 var outside
 var street
+var moon_fog
+static var sky_noise: ImageTexture
 var tiles
 var powered_haze = []
 var last_power = -1.
@@ -45,7 +47,6 @@ func build(settings):
 	var detail = [14,22,32][int(opts.get("texture",1))]
 	var wall = concrete("b5a689",.56,2,detail)
 	tiles = concrete("aea48e",.46,1,detail)
-	tiles.set_shader_parameter("trace_tiles",opts.reflection)
 	box(self,Vector3(cx,-.052,(4+deep)/2),Vector3(width,.1,4-deep),tiles)
 	box(self,Vector3(cx,3.68,(4+deep)/2),Vector3(width,.16,4-deep),concrete("666253",.41,1))
 	for x in [left,right]:
@@ -123,7 +124,7 @@ func add_district_details():
 	for point in [Vector3(-18,4.32,-10),Vector3(-13,4.32,10),Vector3(21.7,4.32,-6),Vector3(-2,4.32,-15)]:
 		lights.append(lamp(self,point,"ff9d57",2.35,7.6))
 		if opts.fog and opts.lighting>0:
-			shaft(point+Vector3.UP*.26,Vector3(point.x,.02,point.z),2.15,"ffc086",.25)
+			shaft(point+Vector3.UP*.26,Vector3(point.x,.02,point.z),2.15,"90c6eb",.17)
 	for x in [15.34,21.88]:
 		lights.append(lamp(self,Vector3(x,3.8,5.51),"7be1ef",2.5,7.6))
 	for x in [6.4,16.3,21.6]:
@@ -316,7 +317,10 @@ func shelf(x,z):
 
 func grounds():
 	outside = group(self)
-	pavement = concrete("363943",.7)
+	pavement = ShaderMaterial.new()
+	pavement.shader = preload("res://world/asphalt.gdshader")
+	pavement.set_shader_parameter("tint",Color("303a42"))
+	pavement.set_shader_parameter("worn",.7)
 	pavement.set_shader_parameter("sheen",opts.get("reflection",true))
 	box(outside,Vector3(0,-.16,1),Vector3(75,.2,67),pavement)
 	box(outside,Vector3(0,-.04,4.92),Vector3(15,.065,1.83),"72685a")
@@ -350,7 +354,7 @@ func grounds():
 		m.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3(.009,rng.randf_range(.09,.2),.009)),at))
 	rain.multimesh = m
 	rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rain.material_override = material("!aacde377")
+	rain.material_override = material("!98cde754")
 	add_child(rain)
 
 func update_visuals():
@@ -361,26 +365,27 @@ func update_visuals():
 		l.visible = opts.get("lighting",1)>0 or absf(l.position.z)<6
 
 func update_reflections(customer,pet):
-	if not opts.reflection: return
+	if not opts.reflection or not rain.visible: return
 	var hidden = Vector3(0,-50,0)
 	var person = is_instance_valid(customer) and customer.is_visible_in_tree()
-	tiles.set_shader_parameter("shopper",customer.body.global_position+Vector3.UP*1.08 if person else hidden)
-	tiles.set_shader_parameter("shopper_head",customer.face.global_position if person and customer.face.visible and customer.face.scale.y>.01 else hidden)
+	pavement.set_shader_parameter("shopper",customer.body.global_position+Vector3.UP*1.08 if person else hidden)
+	pavement.set_shader_parameter("shopper_head",customer.face.global_position if person and customer.face.visible and customer.face.scale.y>.01 else hidden)
 	var companion = is_instance_valid(pet) and pet.is_visible_in_tree()
-	tiles.set_shader_parameter("pet",pet.torso.global_position if companion else hidden)
-	tiles.set_shader_parameter("pet_head",pet.head.global_position if companion else hidden)
+	pavement.set_shader_parameter("pet",pet.torso.global_position if companion else hidden)
+	pavement.set_shader_parameter("pet_head",pet.head.global_position if companion else hidden)
 
 func animate(dt,t,wet,power,open):
 	if power!=last_power:
 		last_power = power
-		tiles.set_shader_parameter("circuit",power)
+		pavement.set_shader_parameter("circuit",power)
 		for beam in powered_haze:
 			beam.visible = power>0.
 			beam.material_override.set_shader_parameter("circuit",power)
 	door.position.x = move_toward(door.position.x,1.94 if open else 0.,dt*3.)
-	if opts.reflection: tiles.set_shader_parameter("door_x",door.position.x)
+	if opts.reflection: pavement.set_shader_parameter("door_x",door.position.x)
 	if rain.visible!=wet:
 		pavement.set_shader_parameter("rain",wet)
+		if moon_fog: moon_fog.set_shader_parameter("moisture",1. if wet else .62)
 	rain.visible = wet
 	rain.position.y = -fmod(t*7.,7.)
 	ceiling_tubes.visible = power>0.
@@ -394,6 +399,29 @@ func animate(dt,t,wet,power,open):
 		var pulse = (.61+.39*sin(a*2.99)) if opts.flashes else (.06 if a<.17 or (a>.29 and a<.34) or (a>3.32 and a<3.51) else 1.)
 		tubes[i].modulate = Color("553228").lerp(Color("ffd994"),pulse)
 		lights[i].light_energy = .83+.79*pulse
+
+	if opts.reflection and wet:
+		pavement.set_shader_parameter("flicker",Vector2(tubes[0].modulate.r,tubes[1].modulate.r))
+
+func add_moon_fog():
+	if not sky_noise:
+		var noise = FastNoiseLite.new()
+		noise.seed = 503
+		noise.frequency = .036
+		noise.fractal_octaves = 5
+		sky_noise = ImageTexture.create_from_image(noise.get_seamless_image(256,256))
+	var plane = MeshInstance3D.new()
+	plane.mesh = QuadMesh.new()
+	plane.mesh.size = Vector2(2,2)
+	plane.extra_cull_margin = 160.
+	plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	moon_fog = ShaderMaterial.new()
+	moon_fog.shader = preload("res://world/moon_fog.gdshader")
+	moon_fog.render_priority = -20
+	moon_fog.set_shader_parameter("clouds",sky_noise)
+	moon_fog.set_shader_parameter("samples",60 if opts.lighting==2 else 28)
+	plane.material_override = moon_fog
+	add_child(plane)
 
 func shaft(top:Vector3, bottom:Vector3, width:float, color:String, energy:float):
 	var cylinder = CylinderMesh.new()
@@ -414,13 +442,14 @@ func shaft(top:Vector3, bottom:Vector3, width:float, color:String, energy:float)
 	haze.set_shader_parameter("strength",energy)
 	haze.set_shader_parameter("radius",width)
 	haze.set_shader_parameter("length_m",cylinder.height)
-	haze.set_shader_parameter("samples",16 if opts.lighting==2 else 10)
+	haze.set_shader_parameter("samples",32 if opts.lighting==2 else 14)
 	node.material_override = haze
 	add_child(node)
 	return node
 
 func add_haze():
 	if not opts.fog or opts.lighting==0: return
+	add_moon_fog()
 	for x in [-3.,1.,5.]:
 		for z in [-4.,1.]:
 			powered_haze.append(shaft(Vector3(x,3.32,z),Vector3(x-.27,.01,z+.15),1.72,"b2d8d0",.105))
@@ -432,9 +461,9 @@ func add_haze():
 		for z in [2.81,7.91]:
 			shaft(Vector3(x,4,z),Vector3(x,.09,z),1.71,"8ae6ff",.21)
 	for x in [-9.3,9.3]:
-		shaft(Vector3(x,6.34,8.5),Vector3(x,.02,8.5),2.6,"ffb774",.28)
+		shaft(Vector3(x,6.34,8.5),Vector3(x,.02,8.5),2.6,"c1d9e8",.125)
 	for x in [-25,-9,9,25]:
-		shaft(Vector3(x,5.29,16.18),Vector3(x,.02,16.18),2.3,"ffb468",.29)
+		shaft(Vector3(x,5.29,16.18),Vector3(x,.02,16.18),2.3,"b4d7f0",.13)
 	for x in [-2.4,-.14,4.72]:
 		shaft(Vector3(x,2.77,4.8),Vector3(x,.12,5.33),1.35,"ffcf93",.2)
 	for x in [-3.35,-1.7,1.95,3.54]:
