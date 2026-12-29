@@ -1,9 +1,9 @@
 {
-  "tag": "v0.9.10",
-  "run": 52537166707,
-  "head_sha": "c7b0ccc50376c1a04cd018e0435765e1cb55ad50",
-  "archive_sha256": "6d5a6bc2b3cfedbd1edd576f425058f6a9e5c3e9944004bedc0427d3e2eed250",
+  "tag": "v0.9.11",
+  "run": 52538521207,
+  "head_sha": "83a2a73f9f58027a7dc306674088041c591c67f6",
+  "archive_sha256": "f579dee983e1ebca9c55fb5ef8f78d05c7af71b0540e808727e218bd2847a150",
   "publish_prerelease": true,
   "release_target": "verified_manifest_commit",
-  "change": "F11 fullscreen toggle and saved Graphics setting"
+  "change": "Continuous customer flow and direct resume from older shift saves"
 }
