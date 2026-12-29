@@ -1,6 +1,6 @@
 # ONE MILLION LEFT
 
-**Alpha 0.9.7 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
+**Alpha 0.9.8 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
 
 Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern haben dir die Schlüssel zu ihrem alten Laden überlassen. Nachts kommen Kunden, die sich nur durch ein einziges unmögliches Zeichen verraten.
 
@@ -8,7 +8,7 @@ Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern hab
 
 ## Windows-Download
 
-[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.7/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.7/SHA256SUMS)
+[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.8/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.8/SHA256SUMS)
 
 Die EXE enthält alle Spieldaten. Du kannst sie direkt starten und offline spielen. Windows kann bei der unsignierten Datei einen unbekannten Herausgeber melden. Das Spiel nutzt drei lokale Speicherplätze im Ordner `%APPDATA%\Godot\app_userdata\ONE MILLION LEFT`. Es braucht weder ein Konto noch eine Installation.
 
@@ -54,17 +54,19 @@ Der Nachtmarkt steht an einer Landstraße zwischen einem alten Wasserturm und ei
 
 ### Licht und Reflexionen
 
-![Lichtstreifen auf den abgenutzten Fliesen](.github/screens/wet_tiles.png)
+![Mondlicht über dem Markt](.github/screens/moonlight.png)
 
-Unter **Grafik** aktivierst du mit **Mittel** oder **Hoch** beide Effekte. Bei eigenen Einstellungen brauchst du **Reflexionen** für die nassen Fliesen und **Nebel** mit mindestens mittlerer **Beleuchtung** für die Lichtkegel.
+Unter **Grafik → Hoch** laufen die Beleuchtung und der Nebel mit der höchsten Qualität. Die 3D-Ansicht nutzt dabei die eingestellte Renderauflösung ohne das alte Raster mit 504 Zeilen. Die Texturen im Markt behalten ihren abgenutzten Look. Für weniger leistungsstarke Geräte gibt es **Mittel** mit weniger Abtastungen und dem bisherigen Retro-Raster.
 
-Der Shader verfolgt pro sichtbarem Bodenpunkt einen reflektierten Strahl im Raum. Regale, Theke, Fenster, Lampen, der Kunde und Hapsi haben dafür vereinfachte Formen. Kleine Details und einzelne Waren fehlen im Spiegelbild. Das Verfahren läuft im Compatibility-Renderer ohne spezielle Raytracing-Hardware. Die Lichtkegel werden mit 10 oder 16 Abtastungen entlang des Sichtstrahls bis zur sichtbaren Oberfläche berechnet. Der Lichtschalter steuert auch das Streulicht und die Reflexionen der Leuchtstoffröhren.
+Reflexionen entstehen nur draußen auf regennassem Asphalt. Pro sichtbarem Punkt verfolgt der Shader einen reflektierten Strahl durch vereinfachte Formen der Fassade, Autos, Lampen und Figuren. Tropfen verzerren das Spiegelbild. Kleine Gegenstände und einzelne Schriftzeichen sind angenähert. Der trockene Parkplatz und die Fliesen im Laden bleiben matt. Spezielle Raytracing-Hardware ist dafür nicht erforderlich.
 
-| Licht an | Licht aus |
+Der Mond beleuchtet bewegliche Nebelbänke. Der Shader berücksichtigt den Schatten des Ladens und die Tiefe sichtbarer Oberflächen. Auf **Hoch** nutzt er 60 Abtastungen für den Außennebel und 32 für lokale Lichtkegel. Auf **Mittel** sind es 28 und 14. Bei eigenen Einstellungen lässt sich **Nebel** unabhängig von **Reflexionen** schalten.
+
+| Regen | Trocken |
 |---|---|
-| ![Licht an der Kasse](.github/screens/aisle_lit.png) | ![Gleicher Blick bei Stromausfall](.github/screens/aisle_dark.png) |
+| ![Nasser Parkplatz](.github/screens/lot_rain.png) | ![Gleicher Blick ohne Regen](.github/screens/lot_dry.png) |
 
-Der Himmel zeigt Wolken, Mond und Sterne. Die Fenster werfen kühles Licht auf die Fliesen. Die Lichtkegel sind bei aktiviertem Nebel ab mittlerer Beleuchtungsqualität sichtbar. Die Reklame spiegelt sich vereinfacht im nassen Asphalt. Das Pixelraster der 3D-Ansicht hat jetzt bis zu 504 Zeilen. Die Benutzeroberfläche bleibt in Fensterauflösung.
+![Matte Fliesen im Laden](.github/screens/dry_tiles.png)
 
 ## Karte in Blender bearbeiten
 
@@ -127,13 +129,13 @@ bash scripts/test.sh
 bash scripts/build.sh
 ```
 
-Der [GitHub-Actions-Lauf für 0.9.7](https://github.com/weborrsite-ui/One-million-left/actions/runs/52533391963) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52533391963/artifacts/18150175883) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
+Der [GitHub-Actions-Lauf für 0.9.8](https://github.com/weborrsite-ui/One-million-left/actions/runs/52535705232) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52535705232/artifacts/18148979807) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
 
-4.333 Prüfungen decken unter anderem das Schalten der Lichtkegel und Reflexionen, die Kundenuntertitel bei gleichzeitigem Radiorauschen, die Anzeige an der Kasse, die drei Intro-Stimmen, das Anheben des Schlüsselbunds, Hapsis Weg zum Zettel, die Aufgabenliste, das Licht, das Fortsetzen beim Fegen, Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickdauer, Sichtblockaden und die Rückkehr zur Nachtsicht, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
+4.338 Prüfungen decken unter anderem Regen, trockenes Pflaster, den matten Ladenboden, Nebel und Lichtkegel, die Kundenuntertitel bei gleichzeitigem Radiorauschen, die Anzeige an der Kasse, die drei Intro-Stimmen, das Anheben des Schlüsselbunds, Hapsis Weg zum Zettel, die Aufgabenliste, das Licht, das Fortsetzen beim Fegen, Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickdauer, Sichtblockaden und die Rückkehr zur Nachtsicht, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
 
 Die Wirtschaftssimulation rechnet mit 8 bis 13 Sekunden Beobachtung, 1,6 Sekunden pro Scan und 0,4 % Fehlalarmen bei Menschen. Bei 0,3 % übersehenen Anomalien erreichten 76 von 80 Läufen das Ziel. Die erfolgreichen Läufe dauerten im Mittel 9,30 Stunden bei 24,6 % Verkaufsanteil. Bei 1 % übersehenen Anomalien waren 36 von 80 Läufen erfolgreich. Die Werte hängen stark von Spieltempo und Fehlerquote ab. Die angestrebten 8 bis 10 Stunden müssen in echten Durchläufen überprüft werden.
 
-Die Bilder zeigen die Beleuchtung in 0.9.7, das Intro in 0.9.4, den Schichtbeginn in 0.9.3 und weitere Szenen aus 0.8.0 unter Linux. Für 0.9.7 sind die Abläufe automatisiert geprüft. Eine Sicht- und Hörprobe der neuen Angriffe auf Windows steht noch aus. Längere Tests auf verschiedenen Windows-Grafikkarten und Messungen der Bildrate stehen aus. Die Kollisionen des Begleiters, Gesten und Laufwege sind vereinfacht. Eigene Spiegel- oder Schattenkategorien sind nicht enthalten.
+Die Bilder zeigen die Beleuchtung in 0.9.8, das Intro in 0.9.4, den Schichtbeginn in 0.9.3 und weitere Szenen aus 0.8.0 unter Linux. Für 0.9.8 sind die Abläufe automatisiert geprüft. Eine Sicht- und Hörprobe der neuen Angriffe auf Windows steht noch aus. Längere Tests auf verschiedenen Windows-Grafikkarten und Messungen der Bildrate stehen aus. Die Kollisionen des Begleiters, Gesten und Laufwege sind vereinfacht. Eigene Spiegel- oder Schattenkategorien sind nicht enthalten.
 
 ## Herkunft und Lizenzen
 
