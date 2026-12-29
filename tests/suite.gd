@@ -346,7 +346,7 @@ func test():
 	expect(game.t("Zurück","Back")=="Retour" and game.files.read("prefs").fr,"French flag")
 	expect(game.trail.page[0]=="NUIT DE GARDE" and game.belt.language==2,"localized world")
 	expect(game.letter(0).begins_with("CLINIQUE") and game.letter(0).contains("Hapsi"),"French letters")
-	for item in Indicator.LINES+Indicator.SMALLTALK+Economy.PRODUCTS+game.Clerk.CUTS+game.ui.CHANNELS:
+	for item in Economy.PRODUCTS+game.Clerk.CUTS+game.ui.CHANNELS:
 		expect(game.Lang.FR.has(item[1]),"French "+item[1])
 	await click_button(game.ui.flags[0])
 	expect(game.t("Zurück","Back")=="Zurück","German flag")
@@ -377,6 +377,10 @@ func test():
 	await check_fitting_room()
 	game.run.rng.seed = 419
 	expect(game.mode=="intro","new game")
+	expect(game.ui.find_children("*","Label",true,false).any(func(l): return l.text.contains("1,000,000")),"intro subtitles retained")
+	var old_settings = Settings.new()
+	old_settings.initialize({"sub":true,"captions":true})
+	expect(not old_settings.v.has("sub") and not old_settings.v.has("captions"),"old caption preferences ignored")
 	var narrator = game.audio.narrator
 	expect(narrator.bus=="Voices" and narrator.playing and narrator.stream==game.audio.MESSAGES[0],"clinic message starts on Voices")
 	for clip in game.audio.MESSAGES:
@@ -455,7 +459,7 @@ func test():
 	game.controls.pos = Vector3(2.62,1.58,-4.44)
 	aim(game.trail.NOTE)
 	expect(game.ui.prompt.text.contains("Read"),"read prompt")
-	for line in [game.ui.prompt,game.ui.caption,game.ui.message,game.ui.task]:
+	for line in [game.ui.prompt,game.ui.message,game.ui.task]:
 		expect(line.get_theme_stylebox("normal") is StyleBoxEmpty and line.mouse_filter==Control.MOUSE_FILTER_IGNORE,"transparent HUD text")
 	expect(game.ui.prompt.get_theme_font_size("font_size")==roundi(15*game.ui.f),"small focus label follows text setting")
 	press_key(KEY_E)
@@ -652,7 +656,13 @@ func test():
 	for id in Indicator.COUNT:
 		scenario(id)
 		game._process(.05)
-		var is_clock = game.clock_text() in Indicator.DISPLAY
+		var is_clock = game.clock_text() in Indicator.DISPLAY or game.clock_text().begins_with("ERR//")
+		if id==Indicator.HACKER:
+			expect(game.shop.receipt.text=="ERR//"+game.run.s.profile.name,"hacker appears on register")
+		game.speech_delay = 0.
+		game._process(.05)
+		expect((game.syllables>0)==(Indicator.channel(id)=="voice"),"voice repetition isolated "+str(id))
+		expect(game.talk_left>0. and latest_audio("voice","Voices"),"audible till conversation "+str(id))
 		expect(is_clock==(Indicator.channel(id)=="display"),"clock isolation "+str(id))
 		if id>=Indicator.SKINWALKER:
 			verify_case(id)
@@ -706,10 +716,6 @@ func verify_case(id):
 		expect(fx.visible==(Indicator.channel(id)=="body"),"direct case "+str(id))
 	else:
 		expect(id in [108,109,112],"no missing model")
-	var phrase = Indicator.words(npc.profile,false,who)
-	if id==108: expect(phrase.contains(who) and phrase.contains("ERR//"),"fictional login")
-	elif id==109: expect(phrase.begins_with("Sschk"),"gibberish")
-	else: expect(phrase==Indicator.SMALLTALK[npc.profile.mood][0],"no second speech tell")
 	if id==112:
 		expect(game.belt.tag.visible and game.belt.tag.get_child(2).text==who,"signed apple")
 		game.scan_product(0)
@@ -750,12 +756,6 @@ func verify_case(id):
 	game._process(.1)
 	expect(npc.visible and game.stage.film.get_shader_parameter("interference")==0.,"no remaining interference")
 	if fx: expect(fx.visible==(Indicator.channel(id)=="body"),"restore direct view")
-	if id in [108,109]:
-		game.cfg.sub = false
-		game.speech_delay = 0.
-		game._process(.05)
-		expect(is_instance_valid(npc.speech) and npc.speech.text.contains(Indicator.words(npc.profile,game.cfg.en,who)),"world dialogue")
-		game.cfg.sub = true
 	if id==104 or id==106:
 		for i in 12:
 			game.switch_camera(i%6)

@@ -33,8 +33,8 @@ Bei jeder Begegnung gilt genau ein Zeichen. Manche sind auf mehreren Wegen sicht
 | Fall | Das eine Zeichen |
 |---|---|
 | Two Faces | Ein zweites Gesicht sitzt am Hinterkopf. Auch über Kanal 06 erkennbar. |
-| The Hacker | Der Kunde spricht dich in einem fehlerhaften Dialog mit dem selbst gewählten Spielnamen an. |
-| Gibberish Speaker | Anstelle eines normalen Satzes kommt eine wiederkehrende Folge fremder Silben. |
+| The Hacker | Die Kassenuhr zeigt „ERR//“ und deinen Spielnamen. |
+| Gibberish Speaker | Sieben kurze Laute wechseln zwischen zwei Tonhöhen. Die Lippen bewegen sich im selben Takt. |
 | Black Holes | Auf dem Rücken sitzt ein Feld tiefschwarzer Öffnungen. Auch über Kanal 06 erkennbar. |
 | Scrapes and Cuts | Beide Schlüsselbeine tragen auffällig symmetrische, stilisierte Kratzspuren. |
 | Death Note / Apfeletikett | An den Äpfeln steckt ein Etikett mit deinem Spielnamen. Äpfel allein sind ein normaler Einkauf. |
@@ -51,4 +51,4 @@ Bei jeder Begegnung gilt genau ein Zeichen. Manche sind auf mehreren Wegen sicht
 | Slug Man | Anstelle eines menschlichen Körpers bewegt sich ein Schneckenwesen mit Augenstielen und langem Hinterleib. |
 | Cupid | Eine unmögliche geflügelte Gestalt mit einem durchbohrten Herzsymbol steht an der Kasse. |
 
-Die Namen auf dem Etikett und im Dialog stammen ausschließlich aus der lokalen Charaktererstellung. Das Spiel liest keine Kontonamen oder persönlichen Gerätedaten dafür aus.
+Die Namen auf dem Etikett und der Kassenuhr stammen ausschließlich aus der lokalen Charaktererstellung. Das Spiel liest keine Kontonamen oder persönlichen Gerätedaten dafür aus.

@@ -27,7 +27,6 @@ var prompt
 var coin
 var health
 var shift
-var caption
 var task
 var task_lines = []
 var goals = []
@@ -60,7 +59,6 @@ func clear():
 	scroll = null
 	reslabel = null
 	message = null
-	caption = null
 
 func put(parent,n,at=Vector2.ZERO,dims=Vector2.ZERO):
 	parent.add_child(n)
@@ -333,7 +331,7 @@ func display(line,copy):
 	if line.text==copy: return
 	line.text = copy
 	var width = line.get_theme_font("font").get_string_size(copy,HORIZONTAL_ALIGNMENT_LEFT,-1,line.get_theme_font_size("font_size")).x
-	var limit = 650. if line==caption else 604.
+	var limit = 604.
 	line.size = Vector2(minf(width+8.,limit),0.)
 	line.position.x = (size.x-line.size.x)*.5
 
@@ -360,7 +358,6 @@ func hud():
 			rect(aim_marks,size*.5+Vector2(12*side-3,edge*7-1),Vector2(6,2),WHITE)
 	prompt = banner(220,h*.5+48,15,WHITE)
 	message = banner(600,120,18,MINT)
-	caption = banner(640,h-196,20,WHITE)
 	goals = [t("Mach das Licht an","Turn on the lights"),t("Putz den Boden","Clean the floor"),t("Lies Papas Zettel","Read Dad’s note"),t("Bedien den ersten Kunden","Serve the first customer")]
 	task_lines.clear()
 	var y = 27.
@@ -402,7 +399,7 @@ func set_equipped(armed):
 	slot_button.add_theme_stylebox_override("normal",style)
 	slot_button.add_theme_stylebox_override("hover",style)
 
-func update_hud(s,context,notice,subtitle):
+func update_hud(s,context,notice):
 	coin.text = game.euro(s.cash)
 	for i in 3: health[i].modulate = Color.WHITE if i<s.lives else Color("3c565b")
 	shift.text = t("SCHICHT ","SHIFT ")+str(s.shift)+"    /    "+("%.2f" % (maxi(s.cash,0)*.0001))+" %   ·   1 M"
@@ -411,7 +408,6 @@ func update_hud(s,context,notice,subtitle):
 	prompt.position.y = size.y*.5+(17 if game.contact=="dog" else 48)
 	display(prompt,context)
 	display(message,notice)
-	display(caption,subtitle)
 	var first = 4 if s.tutorial>=3 else mini(3,s.tutorial+2)
 	for i in task_lines.size():
 		var row = task_lines[i]
@@ -444,12 +440,12 @@ func settings_page(page):
 		["Master","Music","Effects","Steps","Scare","Ambient","Voices","Dog","MusicOn","EffectsOn","ScareOn","limiter"],
 		["res","dynamic","texture","model","shadow","distance","lighting","aa","fog","vhs","grain","warp","shake","blur","reflection","particles","camres","camfps","brightness","contrast","fps","counter"],
 		["mouse","sensitivity","fov","invert","toggle"],
-		["sub","text","mild","flashes","shake","blur","symbols","captions"]]
+		["text","mild","flashes","shake","blur","symbols"]]
 	var labels = [
 		["Gesamt|Master","Musik|Music","Effekte|Effects","Kundenschritte|Customer steps","Jumpscares","Umgebung|Ambience","Stimmen|Voices","Hund|Dog","Musik aktiv|Enable music","Effekte aktiv|Enable effects","Schreckton aktiv|Enable scare sounds","Lautstärke begrenzen|Limit volume"],
 		["3D-Auflösung|3D resolution","Dynamische Auflösung|Dynamic resolution","Texturen|Textures","Modelle|Models","Schatten|Shadows","Sichtweite|View distance","Licht|Lighting","MSAA","Nebel|Fog","VHS","Filmkorn|Grain","Verzerrung|Distortion","Kamerawackeln|Camera motion","Bewegungsunschärfe|Motion blur","Reflexionen|Reflections","Partikel|Particles","Kamerabreite|CCTV width","Kamera-FPS|CCTV fps","Helligkeit|Brightness","Kontrast|Contrast","FPS-Limit|FPS cap","FPS anzeigen|Show FPS"],
 		["Maus|Mouse","Kamera|Camera","Sichtfeld|Field of view","Y invertieren|Invert Y","Sprint umschalten|Toggle sprint"],
-		["Untertitel|Subtitles","Textgröße|Text size","Sanfte Jumpscares|Mild scares","Blitze reduzieren|Reduce flashes","Kamerawackeln|Camera motion","Bewegungsunschärfe|Motion blur","Hinweise mit Symbolen|Symbol cues","Geräusche als Text|Sound captions"]]
+		["Textgröße|Text size","Sanfte Jumpscares|Mild scares","Blitze reduzieren|Reduce flashes","Kamerawackeln|Camera motion","Bewegungsunschärfe|Motion blur","Hinweise mit Symbolen|Symbol cues"]]
 	if page==4:
 		for i in 3:
 			button(p,["Deutsch","English","Français"][i],game.language.bind(i),1 if i==game.language_id() else 0)

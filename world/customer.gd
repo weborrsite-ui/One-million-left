@@ -195,21 +195,7 @@ func pose(dt, effect=-1, speaking=false):
 			else:
 				body.scale.x *= 2.45
 
-var speech
-var speaking_left = 0.
-
-func say(line):
-	if not is_instance_valid(speech):
-		speech = sign_text(self,"",Vector3(0,2.21,0),.074,"ffedc6",180,TEXT)
-		speech.outline_size = 12
-		speech.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	speech.text = line
-	speaking_left = 4.5
-
-func unload(amount,dt,camera):
+func unload(amount):
 	if at_till and amount>0.:
 		arms[1].rotation.x += 1.55*amount
 		body.rotation.x = -.105*amount
-	if is_instance_valid(speech):
-		speaking_left -= dt
-		speech.visible = not camera and speaking_left>0.

@@ -42,13 +42,12 @@ var target_index = -1
 var delta_cash = 0
 var leaving
 var speech_delay = 0.
+var syllables = 0
 var settings_origin = ""
 var page = 0
 var binding = ""
 var notice = ""
 var notice_until = 0.
-var subtitle = ""
-var subtitle_until = 0.
 var contact = ""
 var next_customer_step = .25
 var effect_left = 0.
@@ -357,7 +356,6 @@ func restore():
 	rebuild()
 	make_pet(run.s.profile.breed,run.s.profile.get("collar",0))
 	notice_until = 0.
-	subtitle_until = 0.
 	var p = run.s.pos
 	controls.pos = Vector3(p[0],p[1],p[2])
 	for wall in shop.walls:
@@ -584,11 +582,13 @@ func spawn_person():
 		npc.pause = r[2]
 		npc.rotation.y = r[3]
 		npc.bag.visible = r[4]
+	syllables = 0
+	talk_left = 0.
 	speech_delay = .3
 	if npc.at_till: belt.put_down(run.s.customer,true,run.s.profile.name)
 
 func clock_text():
-	return Indicator.display(run.s.customer.get("id",-1),int(run.s.time/6))
+	return Indicator.display(run.s.customer.get("id",-1),int(run.s.time/6),run.s.profile.name)
 
 func read_note():
 	if mode!="paper": audio.play("paper","Effects",1.,-9.)
@@ -647,10 +647,10 @@ func finish_customer(outcome,before):
 	ghost = npc
 	npc = null
 	talk_left = 0.
-	subtitle_until = 0.
 	notice_until = 0.
 	belt.highlight(-1)
 	shop.receipt.text = clock_text()
+	shop.receipt.scale.x = 1.
 	last_clock = shop.receipt.text
 	if outcome=="sale":
 		audio.play("drawer","Effects",1.,-9.)
@@ -722,7 +722,6 @@ func result_frame(dt):
 	if defeat=="caught":
 		audio.play("ding","Effects",1.,-7.)
 		announce(t("Anomalie erledigt   +","Anomaly down   +")+euro(delta_cash),3.)
-		sound_caption(t("Heller Bestätigungston","High chime"))
 	elif defeat=="fine":
 		audio.play("knock","Effects",.52)
 		announce(t("Fehlentscheidung   ","Wrong target   ")+euro(delta_cash),3.)
@@ -770,11 +769,6 @@ func announce(line,seconds=3.):
 	notice = line
 	notice_until = elapsed+seconds
 
-func sound_caption(line):
-	if cfg.captions:
-		subtitle = "[ "+line+" ]"
-		subtitle_until = elapsed+2.6
-
 func aimed(at,dims,reach):
 	var eye = stage.eye
 	var p = AABB(at-dims*.5,dims).intersects_ray(eye.position,-eye.global_basis.z)
@@ -817,7 +811,7 @@ func hud():
 		"note": hint = key("use")+" · "+t("Lesen","Read")
 		"monitor": hint = key("use")+" · "+t("Kameras","CCTV")
 		"dog": hint = run.s.profile.dog
-	ui.update_hud(run.s,hint,notice if elapsed<notice_until else "",subtitle if elapsed<subtitle_until else "")
+	ui.update_hud(run.s,hint,notice if elapsed<notice_until else "")
 
 func equip(value):
 	audio.play("latch","Effects",.68 if value else .96,-13.)
@@ -993,10 +987,8 @@ func live(dt):
 			4: audio.play("short_circuit","Ambient",1.,-16.)
 			5:
 				audio.play("static","Ambient",.26,-18.)
-				sound_caption(t("Radio rauscht","Radio static"))
 			6: audio.play("hinge","Ambient",.63,-15.)
 			7: announce(t("Stoßzeit","Rush hour"))
-			8: sound_caption(t("Schritte auf dem Parkplatz","Steps outside"))
 			9: announce(reminder(),5.)
 	var last_age = belt.age
 	belt.advance(dt)
@@ -1022,16 +1014,16 @@ func live(dt):
 		if npc.at_till:
 			speech_delay -= dt
 			if speech_delay<=0. and mode=="play" and controls.pos.distance_to(npc.position)<4.4:
-				speech_delay = 9.
-				audio.play("voice","Voices",.74+.08*(npc.profile.seed%8),-17.)
-				talk_left = 1.
-				var words = "„"+Indicator.words(npc.profile,cfg.en,s.profile.name,cfg.fr)+"“"
-				if cfg.sub:
-					subtitle = words
-					subtitle_until = elapsed+4.4
-				else:
-					# Necessary speech is still legible as a line in the world when subtitles are off.
-					npc.say(words)
+				var variant = Indicator.read(npc.profile.id,"voice")
+				var pitch = .74+.08*(npc.profile.seed%8)
+				if variant>=0:
+					# One stuttering voice, with the same beats visible on the lips.
+					if syllables==0: syllables = 7 if variant==Indicator.GIBBERISH else 3+variant%4
+					pitch = (1.55 if syllables%2 else 2.45) if variant==Indicator.GIBBERISH else 1.52+.21*int(variant/4)
+					syllables -= 1
+				audio.play("voice","Voices",pitch,-17.)
+				talk_left = audio.bank.voice.get_length()/pitch
+				speech_delay = talk_left+.16 if syllables>0 else 9.
 		if last_z<=4. and not npc.at_till and npc.pause<=0:
 			next_customer_step -= dt
 			if next_customer_step<=0:
@@ -1039,10 +1031,10 @@ func live(dt):
 				next_customer_step = .46
 		if last_z>4. and npc.position.z<=4.:
 			audio.play("chime")
-			sound_caption(t("Ladenglocke","Door chime"))
 	var clock = clock_text()
 	if last_clock!=clock:
 		shop.receipt.text = clock
+		shop.receipt.scale.x = minf(1.,8./maxi(1,clock.length()))
 		last_clock = clock
 	autosave += dt
 	if autosave>12.: save()
@@ -1096,7 +1088,7 @@ func _process(delta):
 		at_door = at_door or npc.position.distance_to(Vector3(0,0,4))<2.1
 		var effect = Indicator.effect(npc.profile.id,cctv,feed.night,feed.channel)
 		npc.pose(dt,effect if effect<Indicator.SKINWALKER else -1,talk_left>0.)
-		npc.unload(belt.placing,dt,cctv)
+		npc.unload(belt.placing)
 		if npc.manifestation:
 			npc.manifestation.animate(npc,dt,effect,stage.eye,cfg)
 			if cctv and effect==Indicator.SCREAMER:
@@ -1122,6 +1114,5 @@ func _process(delta):
 		if mode=="intro": Intro.reaction(dog,selection,timer)
 		if signal_id==0:
 			audio.play("growl","Dog")
-			sound_caption(run.s.profile.dog+t(" knurrt"," growls"))
 	if is_instance_valid(ui.fps):
 		ui.fps.text = str(Engine.get_frames_per_second())+" FPS"
