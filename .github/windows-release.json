@@ -1,9 +1,9 @@
 {
-  "tag": "v0.9.14",
-  "run": 52593482102,
-  "head_sha": "2e40dd95cece150c0e016d0b47b28c745b47951a",
-  "archive_sha256": "8ca5c2e28ec4d28d77bfa424bd4135686ff7146ef0e9b7bdb4f49bd60ad98710",
+  "tag": "v0.9.15",
+  "run": 52596972186,
+  "head_sha": "0d66db728f5cca685427f27fa9b2181ddcd052ea",
+  "archive_sha256": "ca18a71b4f5e59bb7596dec17e44de0982a23318a371846fe1e6c87335ee178a",
   "publish_prerelease": true,
   "release_target": "verified_manifest_commit",
-  "change": "Quieter rain and synchronized jumpscare audio"
+  "change": "Human-faced jumpscares with sculpted fangs and moving lights"
 }
