@@ -1,6 +1,6 @@
 # ONE MILLION LEFT
 
-**Alpha 0.9.3 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
+**Alpha 0.9.4 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
 
 Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern haben dir die Schlüssel zu ihrem alten Laden überlassen. Nachts kommen Kunden, die sich nur durch ein einziges unmögliches Zeichen verraten.
 
@@ -8,7 +8,7 @@ Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern hab
 
 ## Windows-Download
 
-[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.3/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.3/SHA256SUMS)
+[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.4/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.4/SHA256SUMS)
 
 Die EXE enthält alle Spieldaten. Du kannst sie direkt starten und offline spielen. Windows kann bei der unsignierten Datei einen unbekannten Herausgeber melden. Das Spiel nutzt drei lokale Speicherplätze im Ordner `%APPDATA%\Godot\app_userdata\ONE MILLION LEFT`. Es braucht weder ein Konto noch eine Installation.
 
@@ -28,6 +28,12 @@ Wähle oben rechts über die Flaggen Deutsch, Englisch oder Französisch. Die Sp
 1. Gib deinen Namen ein. Wähle Hautfarbe, Frisur, Haarfarbe und Jacke. Ziehe mit der Maus über die Vorschau, um deine Figur zu drehen. Die Lupe zeigt eine Nahansicht.
 2. Drücke **Weiter**. Golden Retriever, Deutscher Schäferhund und Beagle warten auf dem Parkplatz. Fahre mit der Maus über einen Hund, damit er sich dreht. Mit **Esc** kannst du vor der Auswahl zur Figur zurückkehren.
 3. Klicke direkt auf einen der drei Hunde. Damit wählst du Hapsis Rasse, speicherst das Spiel und startest das Intro. In den Zwischenszenen blätterst du per Linksklick, Leertaste oder Eingabe weiter. **Überspringen** findest du unten rechts.
+
+Die Tierklinik, Mama und Papa haben jeweils eine eigene Stimme. Du hörst einmal pro Szene ein wortloses Gemurmel und kannst in Ruhe weiterlesen. Unter **Einstellungen → Audio → Stimmen** regelst du die Lautstärke. Beim Weiterklicken wechselt die Stimme sofort.
+
+| Nachricht der Klinik | Mamas Schlüssel | Papas Zettel |
+|---|---|---|
+| ![Hapsi blickt hoch](.github/screens/clinic.png) | ![Die Schlüssel schwingen](.github/screens/keys.png) | ![Hapsi läuft zur Rückwand](.github/screens/aisle_intro.png) |
 
 ## Nachts an der Landstraße
 
@@ -109,16 +115,16 @@ bash scripts/test.sh
 bash scripts/build.sh
 ```
 
-Der [GitHub-Actions-Lauf für 0.9.3](https://github.com/weborrsite-ui/One-million-left/actions/runs/52516259968) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52516259968/artifacts/18142656593) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
+Der [GitHub-Actions-Lauf für 0.9.4](https://github.com/weborrsite-ui/One-million-left/actions/runs/52517259217) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52517259217/artifacts/18143191402) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
 
-4.060 Prüfungen decken unter anderem die Aufgabenliste, das Licht, das Fortsetzen beim Fegen, Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickdauer, Sichtblockaden und die Rückkehr zur Nachtsicht, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
+4.071 Prüfungen decken unter anderem die drei Intro-Stimmen, das Anheben des Schlüsselbunds, Hapsis Weg zum Zettel, die Aufgabenliste, das Licht, das Fortsetzen beim Fegen, Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickdauer, Sichtblockaden und die Rückkehr zur Nachtsicht, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
 
 Die Wirtschaftssimulation rechnet mit 8 bis 13 Sekunden Beobachtung, 1,6 Sekunden pro Scan und 0,4 % Fehlalarmen bei Menschen. Bei 0,3 % übersehenen Anomalien erreichten 76 von 80 Läufen das Ziel. Die erfolgreichen Läufe dauerten im Mittel 9,30 Stunden bei 24,6 % Verkaufsanteil. Bei 1 % übersehenen Anomalien waren 36 von 80 Läufen erfolgreich. Die Werte hängen stark von Spieltempo und Fehlerquote ab. Die angestrebten 8 bis 10 Stunden müssen in echten Durchläufen überprüft werden.
 
-Die Bilder zeigen den Schichtbeginn in 0.9.3 und weitere Szenen aus 0.8.0 unter Linux. Für 0.9.3 sind die Abläufe automatisiert geprüft. Eine Sicht- und Hörprobe der neuen Angriffe auf Windows steht noch aus. Längere Tests auf verschiedenen Windows-Grafikkarten und Messungen der Bildrate stehen aus. Die Kollisionen des Begleiters, Gesten und Laufwege sind vereinfacht. Eigene Spiegel- oder Schattenkategorien sind nicht enthalten.
+Die Bilder zeigen das Intro in 0.9.4, den Schichtbeginn in 0.9.3 und weitere Szenen aus 0.8.0 unter Linux. Für 0.9.4 sind die Abläufe automatisiert geprüft. Eine Sicht- und Hörprobe der neuen Angriffe auf Windows steht noch aus. Längere Tests auf verschiedenen Windows-Grafikkarten und Messungen der Bildrate stehen aus. Die Kollisionen des Begleiters, Gesten und Laufwege sind vereinfacht. Eigene Spiegel- oder Schattenkategorien sind nicht enthalten.
 
 ## Herkunft und Lizenzen
 
-Die Musik und die 22 Geräuschdateien in `assets/audio/` wurden mit OpenAI Sound für das Spiel erzeugt, geschnitten, in der Lautstärke angepasst und nach Ogg Vorbis konvertiert. Der Regen enthält eine Überblendung für die Endlosschleife. Die übrigen Effekte, darunter Schritte und Hundelaute, erzeugt Godot zur Laufzeit. Modelle, Materialshader, Animationen, Oberfläche und Symbol wurden für das Projekt erstellt.
+Die Musik und die 22 Geräuschdateien in `assets/audio/` wurden mit OpenAI Sound für das Spiel erzeugt, geschnitten, in der Lautstärke angepasst und nach Ogg Vorbis konvertiert. Der Regen enthält eine Überblendung für die Endlosschleife. Die drei wortlosen Intro-Stimmen entstanden per Formantsynthese mit dem eigenen Skript `art_source/murmurs.py` (NumPy, SciPy und FFmpeg). Die übrigen Effekte, darunter Schritte und Hundelaute, erzeugt Godot zur Laufzeit. Modelle, Materialshader, Animationen, Oberfläche und Symbol wurden für das Projekt erstellt.
 
 Die Schriften [Anton](https://github.com/google/fonts/tree/main/ofl/anton) und [Barlow](https://github.com/google/fonts/tree/main/ofl/barlow) stammen aus Google Fonts und sind unter SIL Open Font License 1.1 eingebunden. Die Lizenztexte liegen in `assets/Anton-OFL.txt` und `assets/Barlow-OFL.txt`. [Godot](https://godotengine.org/license/) steht unter der MIT-Lizenz. Der Lizenztext liegt in `assets/Godot-LICENSE.txt`. Die [Hinweise zu Drittkomponenten von Godot](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt) gelten zusätzlich. Die Lizenzdateien der Schriften und der Engine sind im Spiel unter Mitwirkende aufrufbar.
