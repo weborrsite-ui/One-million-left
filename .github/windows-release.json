@@ -1,9 +1,9 @@
 {
-  "tag": "v0.9.12",
-  "run": 52589588016,
-  "head_sha": "a163621f8000a2ff1b9e34165da4206861875b04",
-  "archive_sha256": "5866f078a226ef687cef2e45b53838c1161e2dfd5a7badda71ceb839fd38b9cf",
+  "tag": "v0.9.13",
+  "run": 52590749112,
+  "head_sha": "38999461d0155e52571cc0ed23ed5d01b4af08ca",
+  "archive_sha256": "56972552e5fb40443fcbc37098500c342bedcf8e4545ff1190ff1e5149a64b5c",
   "publish_prerelease": true,
   "release_target": "verified_manifest_commit",
-  "change": "Textured customer faces and shared fear response"
+  "change": "Quieter player and customer footsteps, doors and shop bell"
 }
