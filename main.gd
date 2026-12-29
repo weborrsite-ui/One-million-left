@@ -42,7 +42,7 @@ var target_index = -1
 var delta_cash = 0
 var leaving
 var speech_delay = 0.
-var syllables = 0
+var dialogue_until = 0.
 var settings_origin = ""
 var page = 0
 var binding = ""
@@ -582,13 +582,13 @@ func spawn_person():
 		npc.pause = r[2]
 		npc.rotation.y = r[3]
 		npc.bag.visible = r[4]
-	syllables = 0
+	dialogue_until = 0.
 	talk_left = 0.
 	speech_delay = .3
 	if npc.at_till: belt.put_down(run.s.customer,true,run.s.profile.name)
 
 func clock_text():
-	return Indicator.display(run.s.customer.get("id",-1),int(run.s.time/6),run.s.profile.name)
+	return Indicator.display(run.s.customer.get("id",-1),int(run.s.time/6))
 
 func read_note():
 	if mode!="paper": audio.play("paper","Effects",1.,-9.)
@@ -650,7 +650,7 @@ func finish_customer(outcome,before):
 	notice_until = 0.
 	belt.highlight(-1)
 	shop.receipt.text = clock_text()
-	shop.receipt.scale.x = 1.
+	dialogue_until = 0.
 	last_clock = shop.receipt.text
 	if outcome=="sale":
 		audio.play("drawer","Effects",1.,-9.)
@@ -801,6 +801,11 @@ func context():
 	return ""
 
 func hud():
+	if elapsed<dialogue_until and is_instance_valid(npc):
+		if not ui.caption.visible:
+			ui.display(ui.caption,"„"+Indicator.words(npc.profile,cfg.en,run.s.profile.name,cfg.fr)+"“")
+	elif ui.caption.visible:
+		ui.display(ui.caption,"")
 	contact = context()
 	belt.highlight(target_index if contact=="scan" else -1)
 	var hint = ""
@@ -1014,16 +1019,11 @@ func live(dt):
 		if npc.at_till:
 			speech_delay -= dt
 			if speech_delay<=0. and mode=="play" and controls.pos.distance_to(npc.position)<4.4:
-				var variant = Indicator.read(npc.profile.id,"voice")
+				speech_delay = 9.
 				var pitch = .74+.08*(npc.profile.seed%8)
-				if variant>=0:
-					# One stuttering voice, with the same beats visible on the lips.
-					if syllables==0: syllables = 7 if variant==Indicator.GIBBERISH else 3+variant%4
-					pitch = (1.55 if syllables%2 else 2.45) if variant==Indicator.GIBBERISH else 1.52+.21*int(variant/4)
-					syllables -= 1
 				audio.play("voice","Voices",pitch,-17.)
 				talk_left = audio.bank.voice.get_length()/pitch
-				speech_delay = talk_left+.16 if syllables>0 else 9.
+				dialogue_until = elapsed+4.4
 		if last_z<=4. and not npc.at_till and npc.pause<=0:
 			next_customer_step -= dt
 			if next_customer_step<=0:
@@ -1034,7 +1034,6 @@ func live(dt):
 	var clock = clock_text()
 	if last_clock!=clock:
 		shop.receipt.text = clock
-		shop.receipt.scale.x = minf(1.,8./maxi(1,clock.length()))
 		last_clock = clock
 	autosave += dt
 	if autosave>12.: save()

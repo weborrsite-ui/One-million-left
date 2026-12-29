@@ -27,6 +27,7 @@ var prompt
 var coin
 var health
 var shift
+var caption
 var task
 var task_lines = []
 var goals = []
@@ -59,6 +60,7 @@ func clear():
 	scroll = null
 	reslabel = null
 	message = null
+	caption = null
 
 func put(parent,n,at=Vector2.ZERO,dims=Vector2.ZERO):
 	parent.add_child(n)
@@ -331,7 +333,7 @@ func display(line,copy):
 	if line.text==copy: return
 	line.text = copy
 	var width = line.get_theme_font("font").get_string_size(copy,HORIZONTAL_ALIGNMENT_LEFT,-1,line.get_theme_font_size("font_size")).x
-	var limit = 604.
+	var limit = 650. if line==caption else 604.
 	line.size = Vector2(minf(width+8.,limit),0.)
 	line.position.x = (size.x-line.size.x)*.5
 
@@ -358,6 +360,8 @@ func hud():
 			rect(aim_marks,size*.5+Vector2(12*side-3,edge*7-1),Vector2(6,2),WHITE)
 	prompt = banner(220,h*.5+48,15,WHITE)
 	message = banner(600,120,18,MINT)
+	caption = banner(650,h-196,20,WHITE)
+	caption.visible = false
 	goals = [t("Mach das Licht an","Turn on the lights"),t("Putz den Boden","Clean the floor"),t("Lies Papas Zettel","Read Dad’s note"),t("Bedien den ersten Kunden","Serve the first customer")]
 	task_lines.clear()
 	var y = 27.

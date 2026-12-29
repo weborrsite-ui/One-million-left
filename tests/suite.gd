@@ -346,7 +346,7 @@ func test():
 	expect(game.t("Zurück","Back")=="Retour" and game.files.read("prefs").fr,"French flag")
 	expect(game.trail.page[0]=="NUIT DE GARDE" and game.belt.language==2,"localized world")
 	expect(game.letter(0).begins_with("CLINIQUE") and game.letter(0).contains("Hapsi"),"French letters")
-	for item in Economy.PRODUCTS+game.Clerk.CUTS+game.ui.CHANNELS:
+	for item in Indicator.LINES+Indicator.SMALLTALK+Economy.PRODUCTS+game.Clerk.CUTS+game.ui.CHANNELS:
 		expect(game.Lang.FR.has(item[1]),"French "+item[1])
 	await click_button(game.ui.flags[0])
 	expect(game.t("Zurück","Back")=="Zurück","German flag")
@@ -459,7 +459,7 @@ func test():
 	game.controls.pos = Vector3(2.62,1.58,-4.44)
 	aim(game.trail.NOTE)
 	expect(game.ui.prompt.text.contains("Read"),"read prompt")
-	for line in [game.ui.prompt,game.ui.message,game.ui.task]:
+	for line in [game.ui.prompt,game.ui.caption,game.ui.message,game.ui.task]:
 		expect(line.get_theme_stylebox("normal") is StyleBoxEmpty and line.mouse_filter==Control.MOUSE_FILTER_IGNORE,"transparent HUD text")
 	expect(game.ui.prompt.get_theme_font_size("font_size")==roundi(15*game.ui.f),"small focus label follows text setting")
 	press_key(KEY_E)
@@ -477,6 +477,16 @@ func test():
 	for i in 300: game._process(.1)
 	expect(is_instance_valid(game.npc) and game.npc.at_till,"shopper reaches register")
 	expect(game.run.s.tutorial==2 and game.run.s.customer.id==-1 and game.belt.packages.size()==3,"safe practice basket")
+	game.speech_delay = 0.
+	game._process(.05)
+	var greeting = game.ui.caption.text
+	expect(game.ui.caption.visible and greeting.contains(Indicator.SMALLTALK[game.npc.profile.mood][1]),"normal shopper subtitle")
+	game.run.s.event = 5
+	game.run.s.event_left = 1.
+	game._process(.1)
+	expect(latest_audio("static","Ambient") and game.ui.caption.text==greeting,"radio noise leaves speech unchanged")
+	for frame in 46: game._process(.1)
+	expect(not game.ui.caption.visible and game.ui.caption.text.is_empty(),"dialogue expires")
 	var payment = game.run.s.customer.total
 	var balance = game.run.s.cash
 	aim_at_product(1)
@@ -656,12 +666,11 @@ func test():
 	for id in Indicator.COUNT:
 		scenario(id)
 		game._process(.05)
-		var is_clock = game.clock_text() in Indicator.DISPLAY or game.clock_text().begins_with("ERR//")
-		if id==Indicator.HACKER:
-			expect(game.shop.receipt.text=="ERR//"+game.run.s.profile.name,"hacker appears on register")
+		var is_clock = game.clock_text() in Indicator.DISPLAY
 		game.speech_delay = 0.
 		game._process(.05)
-		expect((game.syllables>0)==(Indicator.channel(id)=="voice"),"voice repetition isolated "+str(id))
+		var dialogue = Indicator.words(game.npc.profile,game.cfg.en,game.run.s.profile.name,game.cfg.fr)
+		expect(game.ui.caption.visible and game.ui.caption.text=="„"+dialogue+"“","spoken dialogue "+str(id))
 		expect(game.talk_left>0. and latest_audio("voice","Voices"),"audible till conversation "+str(id))
 		expect(is_clock==(Indicator.channel(id)=="display"),"clock isolation "+str(id))
 		if id>=Indicator.SKINWALKER:
@@ -716,6 +725,10 @@ func verify_case(id):
 		expect(fx.visible==(Indicator.channel(id)=="body"),"direct case "+str(id))
 	else:
 		expect(id in [108,109,112],"no missing model")
+	var phrase = Indicator.words(npc.profile,false,who)
+	if id==108: expect(phrase.contains(who) and phrase.contains("ERR//"),"fictional login")
+	elif id==109: expect(phrase.begins_with("Sschk"),"gibberish")
+	else: expect(phrase==Indicator.SMALLTALK[npc.profile.mood][0],"no second speech tell")
 	if id==112:
 		expect(game.belt.tag.visible and game.belt.tag.get_child(2).text==who,"signed apple")
 		game.scan_product(0)
