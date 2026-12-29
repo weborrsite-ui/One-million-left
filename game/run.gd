@@ -1,7 +1,7 @@
 extends RefCounted
 const LIGHT = -2
 const CLEAN = -1
-const MUD = [Vector3(4.44,.008,-3.61),Vector3(2.84,.008,-2.14),Vector3(3.96,.008,-.53)]
+const MUD = [Vector3(3.38,.008,-3.86),Vector3(2.84,.008,-2.14),Vector3(3.37,.008,-.48)]
 const DOG_NAME = "Hapsi"
 const Economy = preload("res://game/economy_config.gd")
 const Mail = preload("res://game/mail.gd")

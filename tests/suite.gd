@@ -420,6 +420,8 @@ func test():
 	click_primary()
 	expect(game.run.s.broom,"pick up broom")
 	for i in Run.MUD.size():
+		var floor_point = Vector2(Run.MUD[i].x,Run.MUD[i].z)
+		expect(game.shop.walls.all(func(rect): return not rect.grow(.55).has_point(floor_point)),"mud clear of shop fixtures")
 		game.controls.pos = Run.MUD[i]+Vector3(0,1.572,-1.15)
 		aim(Run.MUD[i])
 		press_key(KEY_E)
