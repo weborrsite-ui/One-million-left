@@ -1,6 +1,6 @@
 # ONE MILLION LEFT
 
-**Alpha 0.9.10 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
+**Alpha 0.9.11 · Windows x64 · Godot 4.7.2 · GDScript · Compatibility-Renderer**
 
 Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern haben dir die Schlüssel zu ihrem alten Laden überlassen. Nachts kommen Kunden, die sich nur durch ein einziges unmögliches Zeichen verraten.
 
@@ -8,7 +8,7 @@ Dein Hund Hapsi braucht eine Behandlung für eine Million Euro. Deine Eltern hab
 
 ## Windows-Download
 
-[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.10/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.10/SHA256SUMS)
+[OneMillionLeft.exe herunterladen](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.11/OneMillionLeft.exe) · [SHA-256](https://github.com/weborrsite-ui/One-million-left/releases/download/v0.9.11/SHA256SUMS)
 
 Die EXE enthält alle Spieldaten. Du kannst sie direkt starten und offline spielen. Windows kann bei der unsignierten Datei einen unbekannten Herausgeber melden. Das Spiel nutzt drei lokale Speicherplätze im Ordner `%APPDATA%\Godot\app_userdata\ONE MILLION LEFT`. Es braucht weder ein Konto noch eine Installation.
 
@@ -17,7 +17,7 @@ Das Spiel enthält plötzliche laute Geräusche, flackerndes Licht und stilisier
 
 Jumpscares treten auf, wenn du eine Anomalie triffst, ihren Einkauf abschließt oder eine versteckte Gestalt länger direkt ansiehst. Kurz vor dem Angriff bleibt das Bild einen Moment stehen. Die Kreatur springt innerhalb von 81 bis 134 Millisekunden ins Blickfeld. Die acht Modelle haben eigene Bewegungsabläufe und vier verschiedene Anflugrichtungen. Beim zweiten Angriff bewegen sich Augen, Kiefer und Klauen im Takt mit einem weiteren Geräusch. Bei einem erfolgreichen Treffer folgt der Bestätigungston.
 
-## Vor der ersten Schicht
+## Vor dem Spielstart
 
 Wähle oben rechts über die Flaggen Deutsch, Englisch oder Französisch. Die Sprache kannst du später im Pausenmenü wechseln. Untertitel erscheinen in Zwischensequenzen und wenn Kunden an der Kasse sprechen. Geräusche werden ohne Text abgespielt.
 
@@ -84,7 +84,7 @@ Nach dem Tutorial können Gestalten an sechs Orten erscheinen, etwa am Fenster, 
 
 Die [Liste der 25 besonderen Anomalien](ANOMALIEN.md) verrät die Merkmale und Kamerakanäle. Im Spiel bleibt die Entscheidung bei dir.
 
-## Die erste Nachtschicht
+## Die ersten Aufgaben
 
 ![Die Pfeilspur führt zum Lichtschalter.](.github/screens/opening.png)
 
@@ -115,11 +115,11 @@ Ein Schuss auf einen Menschen kostet 3.200 €. Wer den letzten Artikel einer An
 
 ### Fortschritt und frühere Spielstände
 
-Eine Schicht dauert 16 Entscheidungen. Die Schwierigkeit wächst mit der Zahl der Kunden. Es gibt keine Umbauten, Putzaufgaben oder Warenbestellungen mehr. Büro und Lager sind abgesperrt. Bei einer Million Euro verfügbarem Guthaben meldet sich die Klinik. Du kannst den Laden verlassen oder im Endlosmodus weiterspielen. Die Geschichte des Hundes bleibt offen.
+Der Laden bleibt durchgehend offen. Nach jedem Kunden geht es automatisch weiter. Nachrichten der Klinik kannst du im Pausenmenü lesen. Die Schwierigkeit wächst mit der Zahl der Kunden. Es gibt keine Umbauten oder Warenbestellungen mehr. Büro und Lager sind abgesperrt. Bei einer Million Euro verfügbarem Guthaben meldet sich die Klinik. Du kannst den Laden verlassen oder im Endlosmodus weiterspielen. Die Geschichte des Hundes bleibt offen.
 
 Auch bei älteren Spielständen heißt dein Hund ab dem nächsten Laden **Hapsi**. Rasse, Halsband und Spielfortschritt bleiben erhalten.
 
-Das Spiel speichert unter anderem nach jedem gescannten Artikel, jeder Entscheidung und beim Pausieren. Drei lokale Plätze und die separaten Einstellungen liegen in `user://`. Spielstände aus 0.1.0 setzen an der Kasse ohne Tutorial wieder ein. Guthaben, Leben, Schichten und Story bleiben erhalten. Frühere Umbau- und Bestandsdaten entfallen. Für die Pfeilspur einen neuen Spielstand verwenden.
+Das Spiel speichert unter anderem nach jedem gescannten Artikel, jeder Entscheidung und beim Pausieren. Drei lokale Plätze und die separaten Einstellungen liegen in `user://`. Spielstände aus 0.1.0 setzen an der Kasse ohne Tutorial wieder ein. Auch Spielstände vom früheren Schichtende öffnen sich direkt im Laden. Guthaben, Leben, Kundenzahl und Story bleiben erhalten. Frühere Umbau- und Bestandsdaten entfallen. Für die Pfeilspur einen neuen Spielstand verwenden.
 
 ## Entwicklung und Tests
 
@@ -131,13 +131,13 @@ bash scripts/test.sh
 bash scripts/build.sh
 ```
 
-Der [GitHub-Actions-Lauf für 0.9.10](https://github.com/weborrsite-ui/One-million-left/actions/runs/52536292409) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, öffnet die Schicht, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52536292409/artifacts/18151262032) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
+Der [GitHub-Actions-Lauf für 0.9.11](https://github.com/weborrsite-ui/One-million-left/actions/runs/52538521207) prüft Engine und Exportvorlagen per SHA-512. Er führt die Tests aus, baut eine eigenständige EXE und startet diese unter Windows ohne Bildausgabe. Der Starttest wechselt auf Französisch, durchläuft die Personalisierung, wählt den Schäferhund, betritt den Laden, prüft den Spielstand und beendet das Spiel regulär. Das [Windows-Artefakt](https://github.com/weborrsite-ui/One-million-left/actions/runs/52538521207/artifacts/18151773242) bleibt 14 Tage verfügbar und erfordert bei GitHub eine Anmeldung. Für die EXE oben ist keine Anmeldung nötig.
 
-4.339 Prüfungen decken unter anderem Regen, trockenes Pflaster, den matten Ladenboden, Nebel und Lichtkegel, die Kundenuntertitel bei gleichzeitigem Radiorauschen, die Anzeige an der Kasse, die drei Intro-Stimmen, das Anheben des Schlüsselbunds, Hapsis Weg zum Zettel, die Aufgabenliste, das Licht, das Fortsetzen beim Fegen, Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickdauer, Sichtblockaden und die Rückkehr zur Nachtsicht, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
+4.341 Prüfungen decken unter anderem das durchgehende Spiel, alte Spielstände vom Schichtende, Regen, trockenes Pflaster, den matten Ladenboden, Nebel und Lichtkegel, die Kundenuntertitel bei gleichzeitigem Radiorauschen, die Anzeige an der Kasse, die drei Intro-Stimmen, das Anheben des Schlüsselbunds, Hapsis Weg zum Zettel, die Aufgabenliste, das Licht, das Fortsetzen beim Fegen, Maus und Tastatur, die drei Flaggen, die Hundeauswahl per Mausklick auf das animierte Modell, den Wiedereinstieg ins Intro, alle 125 Hinweis-IDs, sechs Kameras, 32 Schreckvarianten in voller und reduzierter Intensität, die Blickdauer, Sichtblockaden und die Rückkehr zur Nachtsicht, Audio, Spielstände, die weiße Kontur beim Scannen, die Tipps am Fadenkreuz, beide Näpfe und das Millionenziel ab. Bei zehn lokalen Durchgängen durch die Personalisierung blieben nach der Rückkehr ins Hauptmenü jeweils 973 aktive und null verwaiste Szenenknoten.
 
-Die Wirtschaftssimulation rechnet mit 8 bis 13 Sekunden Beobachtung, 1,6 Sekunden pro Scan und 0,4 % Fehlalarmen bei Menschen. Bei 0,3 % übersehenen Anomalien erreichten 76 von 80 Läufen das Ziel. Die erfolgreichen Läufe dauerten im Mittel 9,30 Stunden bei 24,6 % Verkaufsanteil. Bei 1 % übersehenen Anomalien waren 36 von 80 Läufen erfolgreich. Die Werte hängen stark von Spieltempo und Fehlerquote ab. Die angestrebten 8 bis 10 Stunden müssen in echten Durchläufen überprüft werden.
+Die Wirtschaftssimulation rechnet mit 8 bis 13 Sekunden Beobachtung, 1,6 Sekunden pro Scan und 0,4 % Fehlalarmen bei Menschen. Bei 0,3 % übersehenen Anomalien erreichten 76 von 80 Läufen das Ziel. Die erfolgreichen Läufe dauerten im Mittel 9,08 Stunden bei 24,6 % Verkaufsanteil. Bei 1 % übersehenen Anomalien waren 36 von 80 Läufen erfolgreich. Die Werte hängen stark von Spieltempo und Fehlerquote ab. Die angestrebten 8 bis 10 Stunden müssen in echten Durchläufen überprüft werden.
 
-Die Bilder zeigen die Beleuchtung in 0.9.10, das Intro in 0.9.4, den Schichtbeginn in 0.9.3 und weitere Szenen aus 0.8.0 unter Linux. Für 0.9.10 sind die Abläufe automatisiert geprüft. Eine Sicht- und Hörprobe der neuen Angriffe auf Windows steht noch aus. Längere Tests auf verschiedenen Windows-Grafikkarten und Messungen der Bildrate stehen aus. Die Kollisionen des Begleiters, Gesten und Laufwege sind vereinfacht. Eigene Spiegel- oder Schattenkategorien sind nicht enthalten.
+Die Bilder zeigen die Beleuchtung in 0.9.10, das Intro in 0.9.4, den Schichtbeginn in 0.9.3 und weitere Szenen aus 0.8.0 unter Linux. Für 0.9.11 sind die Abläufe automatisiert geprüft. Eine Sicht- und Hörprobe der neuen Angriffe auf Windows steht noch aus. Längere Tests auf verschiedenen Windows-Grafikkarten und Messungen der Bildrate stehen aus. Die Kollisionen des Begleiters, Gesten und Laufwege sind vereinfacht. Eigene Spiegel- oder Schattenkategorien sind nicht enthalten.
 
 ## Herkunft und Lizenzen
 
