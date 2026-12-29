@@ -205,6 +205,11 @@ func audio_and_scares():
 	expect(sound.gap>0. and not sound.music.playing,"no restart during scare")
 	sound.ambience(.9,true,true,1.,"play")
 	expect(sound.music.playing and sound.duck==0.,"resume score")
+	expect(sound.loopers.rain.volume_db==-23.,"indoor rain")
+	sound.ambience(.1,true,false,1.,"play")
+	expect(sound.loopers.rain.volume_db==-17.,"outdoor rain")
+	sound.ambience(.1,false,false,1.,"play")
+	expect(sound.loopers.rain.volume_db<=-80.,"dry weather")
 	var fright = game.fright
 	var options = game.cfg.duplicate()
 	options.warp = true
@@ -223,12 +228,12 @@ func audio_and_scares():
 			fright.frame(fright.cue_time-.01,game.stage,sound,options)
 			expect(not fright.struck and game.stage.film.get_shader_parameter("splash")==0.,"no splash before attack")
 			fright.frame(fright.hit_time,game.stage,sound,options)
-			expect(fright.struck and fright.attack.stream==sound.bank[Settings.Sound.IMPACT[id/4]] and fright.attack.bus=="Scare" and start!=fright.actor.position,"motion and impact")
-			expect((fright.shriek!=null)==(not mild and fright.family in [0,3,5,6,7]),"second layer only on full jaw attacks")
+			expect(fright.struck and fright.attack.stream==sound.bank.jumpscare and fright.attack.bus=="Scare" and start!=fright.actor.position,"motion and impact")
+			expect((fright.accent!=null)==(not mild),"family accent only in full mode")
 			if id/4==6:
 				fright.frame(fright.hit_time+.33,game.stage,sound,options)
 				expect((game.stage.film.get_shader_parameter("splash")>.8)==(not mild),"pixel streaks only at full intensity")
-			if fright.shriek: expect(latest_audio("shriek","Scare"),"jaw uses scare controls")
+			if fright.accent: expect(fright.accent.bus=="Scare" and fright.accent.stream==sound.bank[Settings.Sound.IMPACT[id/4]] and fright.accent.volume_db< -14.,"quiet family accent")
 			expect(game.stage.render_target_update_mode==previous,"viewport resumes at attack")
 			var attack = fright.attack
 			expect((fright.pressure==null) if mild else (fright.pressure.bus=="Scare" and fright.pressure.stream.stereo),"stereo hit respects mild mode")

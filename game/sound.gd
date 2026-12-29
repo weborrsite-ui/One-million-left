@@ -9,7 +9,7 @@ var loopers = {}
 var cursor = 0
 var rng = RandomNumberGenerator.new()
 const IMPACT = ["howl","tube","chatter","splinter","void","howl","splinter","chatter"]
-const FX = ["shot","shriek","ding","rain","paper","carton","bag","keys","drawer","switch","latch","door","slide","rush","thunder","short_circuit","hinge"]
+const FX = ["shot","jumpscare","ding","rain","paper","carton","bag","keys","drawer","switch","latch","door","slide","rush","thunder","short_circuit","hinge"]
 const MESSAGES = [preload("res://assets/audio/intro_clinic.ogg"),preload("res://assets/audio/intro_mum.ogg"),preload("res://assets/audio/intro_dad.ogg")]
 var narrator = AudioStreamPlayer.new()
 var music = AudioStreamPlayer.new()
@@ -176,11 +176,11 @@ func make_impact(kind):
 	stream.data = data
 	bank["impact"+str(kind)] = stream
 
-func hit(family,variation,mild):
+func accent(family,variation):
 	# The attack on every layer passes through Scare, including CCTV.
 	var pitch = [1.04,1.14,1.,1.09][variation]*[1.,1.,1.,1.,1.,.68,.78,1.25][family]
 	var gain = [-2.,1.,2.,2.,-1.,.6,2.,1.][family]-1.5
-	return play(IMPACT[family],"Scare",pitch,gain-(18. if mild else 0.))
+	return play(IMPACT[family],"Scare",pitch,gain-16.)
 
 func ambience(dt,wet,inside,dist,mode):
 	# The music never signals an individual visitor. Only lower it after a decision.
@@ -193,7 +193,7 @@ func ambience(dt,wet,inside,dist,mode):
 		gap -= dt
 		if gap<=0. and not shock: music.play()
 		elif gap<=0.: gap = .5
-	loopers.rain.volume_db = ((-15. if inside else -9.) if wet else -80.)-28.*duck-(6. if speaking else 0.)
+	loopers.rain.volume_db = ((-23. if inside else -17.) if wet else -80.)-28.*duck-(6. if speaking else 0.)
 	loopers.wind.volume_db = (-33. if inside else -26.)-28.*duck
 	loopers.fridge.volume_db = -22.-minf(48.,dist*3.)-28.*duck
 	loopers.hum.volume_db = (-32. if inside else -52.)-28.*duck

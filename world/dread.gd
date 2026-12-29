@@ -28,8 +28,8 @@ var wrists = []
 var actor
 var attack
 var attack_level = 0.
-var shriek
-var shriek_level = 0.
+var accent
+var accent_level = 0.
 var lids
 var focus
 var wings = []
@@ -356,28 +356,26 @@ func enter(id,success,options,stage,sound,indicator=-1):
 	frame(0.,stage,sound,options)
 
 func frame(t,stage,sound,options):
-	if not struck and t>=cue_time:
+	if not mild and accent==null and t>=cue_time:
+		accent = sound.accent(family,variant)
+		accent_level = accent.volume_db
+	if not struck and t>=hit_time-.025:
 		struck = true
-		attack = sound.hit(family,variant,mild)
+		attack = sound.play("jumpscare","Scare",1.,-18. if mild else 0.)
 		attack_level = attack.volume_db
 	if not mild and pressure==null and t>=hit_time-.012:
-		pressure = sound.play("impact"+str((family+variant)%4),"Scare",1.+.037*variant,-6.)
+		pressure = sound.play("impact"+str((family+variant)%4),"Scare",1.+.037*variant,-13.)
 	if not mild and echo==null and t>=repeat_time:
 		var tail = ["knock","short_circuit","chatter","splinter","void","growl","knock","chatter"][family]
-		echo = sound.play(tail,"Scare",.72+.1*variant,-13.)
-	# A second accent lands as the jaw opens. The soft mode omits it.
-	if not mild and family in [0,3,5,6,7] and shriek==null and t>=hit_time-.058:
-		shriek_level = -2.5 if family in [0,6] else -5.
-		var pitch = [1.13,1.,1.,.65,1.,.56,.86,1.32][family]+.035*variant
-		shriek = sound.play("shriek","Scare",pitch,shriek_level)
+		echo = sound.play(tail,"Scare",.72+.1*variant,-19.)
 	# Leave a clean gap for the confirmation chime, even for long samples.
 	var fade = 56.*smoothstep(length-.21,length-.035,t)
-	if is_instance_valid(shriek) and shriek.bus=="Scare":
-		shriek.volume_db = shriek_level-fade
+	if is_instance_valid(accent) and accent.bus=="Scare":
+		accent.volume_db = accent_level-fade
 	if is_instance_valid(attack) and attack.bus=="Scare":
 		attack.volume_db = attack_level-fade
-	if is_instance_valid(echo) and echo.bus=="Scare": echo.volume_db = -13.-fade
-	if is_instance_valid(pressure) and pressure.bus=="Scare": pressure.volume_db = -6.-fade
+	if is_instance_valid(echo) and echo.bus=="Scare": echo.volume_db = -19.-fade
+	if is_instance_valid(pressure) and pressure.bus=="Scare": pressure.volume_db = -13.-fade
 	var ease = smoothstep(hit_time-(.23 if mild else BURST[variant]),hit_time,t)
 	var after = maxf(0.,t-hit_time)
 	var feint = smoothstep(repeat_time-.236,repeat_time-.087,t)*(1.-smoothstep(repeat_time-.087,repeat_time,t))
@@ -490,8 +488,8 @@ func exit_stage(stage):
 	echo = null
 	if is_instance_valid(attack) and attack.bus=="Scare": attack.stop()
 	attack = null
-	if is_instance_valid(shriek) and shriek.bus=="Scare": shriek.stop()
-	shriek = null
+	if is_instance_valid(accent) and accent.bus=="Scare": accent.stop()
+	accent = null
 	active = false
 	visible = false
 	damage_label = null
