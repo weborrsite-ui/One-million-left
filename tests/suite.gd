@@ -377,23 +377,40 @@ func test():
 	await check_fitting_room()
 	game.run.rng.seed = 419
 	expect(game.mode=="intro","new game")
+	var narrator = game.audio.narrator
+	expect(narrator.bus=="Voices" and narrator.playing and narrator.stream==game.audio.MESSAGES[0],"clinic message starts on Voices")
+	for clip in game.audio.MESSAGES:
+		expect(not clip.loop and clip.get_length()>4.,"finite murmured message")
+	game.audio.suspend(true)
+	expect(narrator.stream_paused,"narration pauses with game audio")
+	game.audio.suspend(false)
+	var opening_eye = game.stage.eye.position
 	for i in 12: game._process(.1)
 	expect(game.dog.position.distance_to(Vector3(.38,0,4.91))<.1,"dog stays in intro frame")
 	for i in 190: game._process(.1)
 	expect(game.mode=="intro" and game.selection==0,"intro waits indefinitely")
+	expect(game.stage.eye.position.distance_to(opening_eye)>1. and game.hero.face.rotation.x<-.3 and not game.key_ring.visible,"camera pushes in and clerk looks down")
 	var click = InputEventMouseButton.new()
 	click.position = Vector2(181,299)
 	click.pressed = true
 	click.button_index = MOUSE_BUTTON_LEFT
 	game._input(click)
 	expect(game.selection==1 and latest_audio("keys","Effects"),"click for keys")
+	expect(narrator.stream==game.audio.MESSAGES[1] and game.key_ring.visible,"mum and keys")
+	var hand = game.key_ring.global_position
+	for i in 12: game._process(.1)
+	expect(game.key_ring.global_position.y>hand.y+.15,"lift keys")
 	game.home()
+	expect(not narrator.playing,"leaving intro stops narration")
 	game.resume_last()
 	expect(game.mode=="intro" and game.selection==1,"return to unread intro card")
 	game._input(click)
 	expect(game.selection==2,"click for shop")
+	expect(narrator.stream==game.audio.MESSAGES[2] and narrator.playing,"dad at the store")
+	for i in 56: game._process(.1)
+	expect(game.dog.position.z< -4.7 and game.stage.eye.position.z< -3.,"track Hapsi to note")
 	await click_button(game.ui.skip_button)
-	expect(game.mode=="play","skip button")
+	expect(game.mode=="play" and not narrator.playing and game.dog.position==game.dog.rest,"skip stops voice and returns dog to bed")
 	game.play()
 	for i in 120: game._process(.1)
 	expect(game.run.s.customer.is_empty() and game.run.s.tutorial==Run.LIGHT,"no queue before reading")

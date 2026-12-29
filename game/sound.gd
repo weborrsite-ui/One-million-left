@@ -8,6 +8,8 @@ var cursor = 0
 var rng = RandomNumberGenerator.new()
 const IMPACT = ["howl","tube","chatter","splinter","void","howl","splinter","chatter"]
 const FX = ["shot","shriek","ding","rain","paper","carton","bag","keys","drawer","switch","latch","door","slide","rush","thunder","short_circuit","hinge"]
+const MESSAGES = [preload("res://assets/audio/intro_clinic.ogg"),preload("res://assets/audio/intro_mum.ogg"),preload("res://assets/audio/intro_dad.ogg")]
+var narrator = AudioStreamPlayer.new()
 var music = AudioStreamPlayer.new()
 var gap = 0.
 var door_open = false
@@ -31,6 +33,9 @@ func init(options):
 	for key in FX+IMPACT:
 		if bank.has(key): continue
 		bank[key] = load("res://assets/audio/"+key+".ogg")
+	add_child(narrator)
+	narrator.bus = "Voices"
+	narrator.volume_db = -7.
 	add_child(music)
 	music.bus = "Music"
 	music.volume_db = -6.
@@ -49,6 +54,11 @@ func init(options):
 		add_child(p)
 		loopers[key] = p
 		p.play()
+
+func speak_intro(page):
+	narrator.stop()
+	narrator.stream = MESSAGES[page]
+	narrator.play()
 
 func apply(opts):
 	for bus in BUS:
@@ -114,7 +124,7 @@ func _music_finished():
 	gap = rng.randf_range(12.,28.)
 
 func suspend(value):
-	for player in pool+loopers.values()+[music]:
+	for player in pool+loopers.values()+[music,narrator]:
 		player.stream_paused = value
 
 func customer_step(distance):
@@ -169,19 +179,20 @@ func ambience(dt,wet,inside,dist,mode):
 	# The music never signals an individual visitor. Only lower it after a decision.
 	var shock = mode=="scare" or mode=="shot"
 	duck = move_toward(duck,1. if shock else 0.,dt*(12. if shock else 1.25))
+	var speaking = mode=="intro" and narrator.playing
 	var bed = -10. if mode in ["pause","settings","camera"] else -6.
-	music.volume_db = bed-36.*duck
+	music.volume_db = bed-36.*duck-(5. if speaking else 0.)
 	if gap>0.:
 		gap -= dt
 		if gap<=0. and not shock: music.play()
 		elif gap<=0.: gap = .5
-	loopers.rain.volume_db = ((-15. if inside else -9.) if wet else -80.)-28.*duck
+	loopers.rain.volume_db = ((-15. if inside else -9.) if wet else -80.)-28.*duck-(6. if speaking else 0.)
 	loopers.wind.volume_db = (-33. if inside else -26.)-28.*duck
 	loopers.fridge.volume_db = -22.-minf(48.,dist*3.)-28.*duck
 	loopers.hum.volume_db = (-32. if inside else -52.)-28.*duck
 
 func silence():
-	for p in pool+loopers.values()+[music]:
+	for p in pool+loopers.values()+[music,narrator]:
 		p.stop()
 		p.stream = null
 	bank.clear()

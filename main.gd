@@ -1,4 +1,5 @@
 extends Control
+const Intro = preload("res://world/intro.gd")
 const Manifestation = preload("res://world/manifestation.gd")
 const Clerk = preload("res://world/clerk.gd")
 const Fitting = preload("res://world/fitting.gd")
@@ -148,6 +149,7 @@ func key(id):
 	return OS.get_keycode_string(cfg[id])
 
 func transition(next):
+	if mode=="intro": audio.narrator.stop()
 	if is_instance_valid(fitting) and next!="create":
 		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 		fitting.free()
@@ -498,6 +500,7 @@ func story(kind):
 		dog.act("wait",999999.)
 		dog.look = Vector3(0,0,4)
 	show_story(clampi(run.s.intro_page,0,2) if kind=="intro" else 0)
+	if kind=="intro": Intro.enter(self)
 	audio.play("paper" if kind=="intro" else "hinge","Effects",.81,-12.)
 
 func show_story(i):
@@ -522,7 +525,7 @@ func advance_story():
 	save()
 	show_story(run.s.intro_page)
 	audio.play("keys" if selection==1 else "door","Effects",.92,-9.)
-	movie(0.)
+	Intro.enter(self)
 
 func finish_story():
 	if mode=="loss":
@@ -1058,13 +1061,7 @@ func movie(dt):
 	var glide = 1.-exp(-timer*.35)
 	var sway = sin(timer*.74)
 	if mode=="intro":
-		key_ring.rotation.z = .13*sin(timer*4.3)
-		hero.pose(dt)
-		dog.look = Vector3(-.27+.54*sway,0,6.1)
-		match selection:
-			0: stage.shot(Vector3(1.21,.95,7.77-glide*.29),Vector3(-.06,.975+.02*sway,4.91),43.)
-			1: stage.shot(Vector3(-1.43+.06*glide,.72,5.65),key_ring.global_position-Vector3.UP*.135,38.)
-			2: stage.shot(Vector3(-.25,1.5,2.79),Vector3(1.+glide*2.7,1.+.04*sway,-.8),68.)
+		Intro.shot(self,dt)
 	else:
 		stage.shot(Vector3(2.51,.94,-.44-glide*.71),Vector3(.57,.74+.02*sway,2.28),55.)
 
@@ -1122,6 +1119,7 @@ func _process(delta):
 		if mode=="dog" and dog.mode in ["sleep","rest","lie"]:
 			dog.act("sit",2.)
 		var signal_id = dog.animate(dt,stage.eye.position if mode=="dog" else controls.pos,v,slot and s.shift>3 and v<0)
+		if mode=="intro": Intro.reaction(dog,selection,timer)
 		if signal_id==0:
 			audio.play("growl","Dog")
 			sound_caption(run.s.profile.dog+t(" knurrt"," growls"))
